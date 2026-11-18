@@ -52,6 +52,24 @@ keep every page and synthetic scan of a paper in the same split. Include real
 scans in evaluation if available. Preserve page order for later document-level
 work such as linking captions or continuing text across pages.
 
+## Qwen layout review pilot
+
+Send a small sample of pages from two Monroe papers to a self-hosted Qwen vision
+model and ask for labeled bounding boxes in a fixed, top-left-origin coordinate
+system. Save the raw response, validated JSON, and generated LaTeX alongside each
+review PDF under `testing/layout/`. Flag invalid boxes rather than silently
+correcting them.
+
+Produce one three-page review PDF per source page, with identical page dimensions:
+
+1. The exact rendered image sent to Qwen.
+2. A LaTeX/TikZ drawing of the predicted boxes and labels on a blank page.
+3. The same TikZ boxes and labels overlaid on the input image, with transparent
+   boxes so the underlying content stays visible.
+
+Reuse the same drawing and coordinate transform for pages 2 and 3 so the overlay
+shows how the predictions align, not a second interpretation of the output.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
