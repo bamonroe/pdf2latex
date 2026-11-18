@@ -1,6 +1,6 @@
 # pdf2latex
 
-Convert PDFs—primarily academic papers, including scans—into editable LaTeX. The goal is to reproduce the paper as closely as possible: the same words and equations, in the same places on the page, with plots redrawn in native LaTeX where the source supports it.
+Reconstruct academic papers from PDFs, especially scans. The goal is two outputs: a faithful, searchable PDF with vector text, equations, and graphics wherever possible, and editable LaTeX that an AI can read as structured source. The LaTeX should compile into the reconstructed PDF; it need not match the author's original source.
 
 There is no converter to build or run yet. See [the architecture](docs/architecture.md) for the proposed pipeline and [the task list](TODO.toml) for planned work.
 

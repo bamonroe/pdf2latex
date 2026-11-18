@@ -17,14 +17,20 @@ source page numbers, coordinates, and region IDs through to the generated LaTeX.
    symbols and grouping, and use figure-specific passes to recover labels, axes,
    legends, and plotted marks. Keep uncertainty tied to the source region.
 4. **Generate LaTeX.** Assemble recognized content and page geometry into an
-   editable, compilable document. Recreate plots in PGFPlots/TikZ or a comparable
+   editable, compilable document. Keep prose in reading order and equations as
+   semantic LaTeX, with page-positioning details separate from the content as far
+   as practical. Use real PDF text and vector drawing commands rather than
+   flattening pages into images. Recreate plots in PGFPlots/TikZ or a comparable
    native LaTeX library where there is enough evidence. A PDF may not contain the
    original plot data: label digitized values as estimates and fall back to a
    figure crop when a native reconstruction would require guessing.
 5. **Measure fidelity.** Compare the compiled output to the original. Score
    region labels and coordinates, reading order, text accuracy, equation
    accuracy, plot reconstruction, and page placement separately so a good visual
-   match cannot conceal wrong content.
+   match cannot conceal wrong content. Check that text is extractable from the
+   compiled PDF and can be read in order from the LaTeX, and report which regions
+   still depend on raster assets. A full-page image with hidden OCR does not count
+   as a reconstruction.
 
 ## Model distillation and repeatability
 
@@ -41,7 +47,6 @@ and test repeatability separately from fidelity. Do not assume bitwise agreement
 across hardware or runtime versions without verifying it.
 
 ## Repository layout
-
 
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling.
