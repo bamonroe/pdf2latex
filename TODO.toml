@@ -1,0 +1,21 @@
+# TODO — active task list for this project.
+#
+# Single source of truth for active work (see CLAUDE.md -> documentation map).
+# Edit through the todo skill so ids, ordering, and metadata stay consistent:
+#   scripts/todo.sh <command>      (see .claude/skills/todo/SKILL.md)
+# Hand-editing works too — it is plain TOML — but the skill keeps it tidy.
+
+schema_version = 1
+
+[meta]
+title = "TODO"
+kind = "todo"
+purpose = "The live task list and journal for this project — active work only."
+documentation_map = "CLAUDE.md"
+archive = "FINISHED.toml"
+
+[meta.rules]
+add_proposed_work = "Add proposed work as a new task rather than losing it."
+remove_dropped_items = "Remove dropped items with a one-line why."
+finish_work = "When a task is fully finished (built, tested, documented), run `scripts/todo.sh done <id>` to move it to FINISHED.toml."
+scope = "PDF-to-LaTeX conversion and the tooling, tests, and documentation that support it."
