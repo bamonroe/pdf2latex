@@ -45,19 +45,21 @@ Train one shared layout detector with pages as examples, not a separate model
 per page. Its first target is a set of bounding boxes and region classes;
 evaluate reading order separately. The raw PDFs are inputs, not layout labels:
 start with predictions from an existing detector, then hand-check a small,
-representative benchmark before using teacher-generated labels for training.
+representative benchmark. Use the first 100 labeled pages to refine the
+annotation rules and evaluate the baseline, not as the full training set.
 Group duplicate copies and versions of a paper before assigning splits, and
 keep every page and synthetic scan of a paper in the same split. Include real
 scans in evaluation if available. Preserve page order for later document-level
 work such as linking captions or continuing text across pages.
 
-## Model distillation and repeatability
+## Model strategy and repeatability
 
-The intent is to distill a local model using many PDFs, mostly academic papers.
-Evaluate which passes benefit from a distilled model and which are better served
-by direct PDF extraction or conventional tools. Use documents with reference
-LaTeX or human-checked annotations where possible. Split training and evaluation
-by paper, not page, to keep near-identical material out of the held-out set.
+Run existing models locally with their published weights unchanged. If the
+layout baseline falls short, consider training a task-specific detector from
+random initialization on a larger labeled set. Do not fine-tune pretrained
+weights. An existing model can still serve as a baseline or generate candidate
+labels for review without being modified. Evaluate other passes separately:
+direct PDF extraction or conventional tools may be a better fit for some.
 
 Set determinism as an acceptance criterion: the same PDF with pinned weights,
 preprocessing, settings, and runtime should produce identical LaTeX and assets
