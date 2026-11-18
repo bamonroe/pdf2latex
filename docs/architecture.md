@@ -32,6 +32,25 @@ source page numbers, coordinates, and region IDs through to the generated LaTeX.
    still depend on raster assets. A full-page image with hidden OCR does not count
    as a reconstruction.
 
+## Local corpus and page-layout training
+
+The owner's academic PDF library lives in `data/` (1,167 PDF files at initial
+inventory, not necessarily 1,167 distinct papers). Git ignores the corpus.
+Keep the original PDFs intact; a page manifest can reference each original by
+document ID and page number. Render individual pages on demand or cache them
+if profiling shows a benefit. Record the render settings and coordinate
+transform so box predictions can be mapped back to PDF coordinates.
+
+Train one shared layout detector with pages as examples, not a separate model
+per page. Its first target is a set of bounding boxes and region classes;
+evaluate reading order separately. The raw PDFs are inputs, not layout labels:
+start with predictions from an existing detector, then hand-check a small,
+representative benchmark before using teacher-generated labels for training.
+Group duplicate copies and versions of a paper before assigning splits, and
+keep every page and synthetic scan of a paper in the same split. Include real
+scans in evaluation if available. Preserve page order for later document-level
+work such as linking captions or continuing text across pages.
+
 ## Model distillation and repeatability
 
 The intent is to distill a local model using many PDFs, mostly academic papers.
