@@ -18,6 +18,19 @@ Run other commands inside that shell or pass them after `scripts/dev.sh run`.
 See [tools and build pipelines](docs/tools.md) for included tools, isolation,
 and the Podman fallback.
 
+## Layout review pilot
+
+With the development image built and local Ollama serving `default:labeller`,
+run from the checkout root:
+
+```sh
+python3 scripts/layout-pilot.py 'data/2020 - Monroe = The statistical power of individual-level risk preference estimation.pdf' testing/layout/statistical-power-2020
+```
+
+Each `page-NNN/review.pdf` has the model input, the predicted boxes, and the
+boxes overlaid on the input. See [the review format](docs/architecture.md#qwen-layout-review-pilot).
+Use a fresh output directory for a new paper or fresh model predictions.
+
 ## Project task tracker
 
 ```sh

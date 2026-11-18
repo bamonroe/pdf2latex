@@ -27,3 +27,9 @@ support are intentionally deferred until a layout baseline is selected.
 `scripts/check-dev.sh` compiles a synthetic PGFPlots document, extracts and
 renders its text with Poppler, OCRs the rendered page, and checks Python library
 imports and task-list validation. It does not use any corpus files.
+
+The layout pilot uses a small standard-library Python client on the host to
+send page images directly to Ollama at `127.0.0.1:11434`, without a proxy.
+PDF rendering and LaTeX compilation still run in the offline container.
+Generated review files and model responses under `testing/layout/` are ignored
+by Git.
