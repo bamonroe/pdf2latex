@@ -4,14 +4,26 @@ Reconstruct academic papers from PDFs, especially scans. The goal is two outputs
 
 There is no converter to build or run yet. See [the architecture](docs/architecture.md) for the proposed pipeline and [the task list](TODO.toml) for planned work.
 
-## Project task tracker
+## Development container
 
-From the root of a Git checkout, use Bash and Python 3 to run:
+From the root of a Git checkout, with Bash and Docker available:
 
 ```sh
-scripts/todo.sh list
-scripts/todo.sh validate
-scripts/todo.sh stats
+scripts/dev.sh build                         # build the image
+scripts/dev.sh run scripts/check-dev.sh      # verify the toolchain
+scripts/dev.sh run                           # open a shell inside the container
+```
+
+Run other commands inside that shell or pass them after `scripts/dev.sh run`.
+See [tools and build pipelines](docs/tools.md) for included tools, isolation,
+and the Podman fallback.
+
+## Project task tracker
+
+```sh
+scripts/dev.sh run scripts/todo.sh list
+scripts/dev.sh run scripts/todo.sh validate
+scripts/dev.sh run scripts/todo.sh stats
 ```
 
 See [CLAUDE.md](CLAUDE.md) for the documentation map and working practices.

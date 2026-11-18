@@ -47,7 +47,9 @@ The **repository layout** (every package/module and what it does) lives in
 `docs/architecture.md`; **how to build and run** it lives in `README.md`. Don't restate
 either here.
 
-The `scripts/todo.sh` wrapper runs the project task tracker. See `README.md` for usage.
+`scripts/dev.sh` builds and runs the development container. `scripts/check-dev.sh`
+checks the toolchain inside it, and `scripts/todo.sh` runs the project task tracker.
+See `README.md` for usage.
 
 ## External tools & build pipelines — see `docs/tools.md`
 

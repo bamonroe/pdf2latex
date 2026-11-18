@@ -15,3 +15,14 @@ order = "newest first"
 [meta.rules]
 finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, append-only."
 growth = "This file only grows; nothing is removed from it."
+
+[[task]]
+id = "dev-container"
+title = "Set up an isolated development container"
+description = "Provide a CPU toolchain for PDF inspection and rendering, OCR, LaTeX compilation, and Python testing without installing project dependencies on the host."
+status = "finished"
+level = "task"
+category = "chore"
+created = 2026-11-18
+completed = 2026-11-18
+tags = []

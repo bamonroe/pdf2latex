@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Exercise the actual PDF, OCR, TeX, and task tracker tools inside the image.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+scripts/todo.sh validate
+
+scratch="$(mktemp -d)"
+trap 'rm -rf -- "$scratch"' EXIT
+cd "$scratch"
+cat > sample.tex <<'TEX'
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+Layout check.
+\begin{tikzpicture}
+\begin{axis}
+\addplot coordinates {(0,0) (1,1)};
+\end{axis}
+\end{tikzpicture}
+\end{document}
+TEX
+latexmk -pdf -interaction=nonstopmode -halt-on-error -latexoption=-no-shell-escape sample.tex > latex.log || {
+    tail -n 40 latex.log >&2
+    exit 1
+}
+pdfinfo sample.pdf | grep -E '^Pages: +1$'
+pdftotext sample.pdf extracted.txt
+grep -F 'Layout check.' extracted.txt
+pdftoppm -r 200 -png -singlefile sample.pdf page
+tesseract page.png ocr -l eng 2>ocr.log
+grep -Fi 'Layout check' ocr.txt
+python3 - <<'PY'
+import pytest
+from PIL import Image
+from pypdf import PdfReader
+
+assert Image.open("page.png").width > 0
+assert "Layout check." in PdfReader("sample.pdf").pages[0].extract_text()
+PY
+printf 'Development toolchain smoke test passed.\n'
