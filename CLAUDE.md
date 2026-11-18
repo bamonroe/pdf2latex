@@ -32,7 +32,7 @@ you pull in a spoke only when the task touches it, instead of reading everything
 
 ## What this project is
 
-**pdf2latex** is a project for converting PDFs into editable LaTeX.
+**pdf2latex** reconstructs editable LaTeX from PDFs. See `README.md` for the project goal and `docs/architecture.md` for the pipeline design.
 
 ## Architecture — see `docs/architecture.md`
 

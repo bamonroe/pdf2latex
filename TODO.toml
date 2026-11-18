@@ -19,3 +19,28 @@ add_proposed_work = "Add proposed work as a new task rather than losing it."
 remove_dropped_items = "Remove dropped items with a one-line why."
 finish_work = "When a task is fully finished (built, tested, documented), run `scripts/todo.sh done <id>` to move it to FINISHED.toml."
 scope = "PDF-to-LaTeX conversion and the tooling, tests, and documentation that support it."
+
+[[task]]
+id = "reconstruct-academic-papers"
+title = "Reconstruct academic PDFs as editable LaTeX"
+description = "Deliver the local, repeatable conversion pipeline and verify it against the fidelity goals in docs/architecture.md."
+status = "active"
+level = "epic"
+category = "feature"
+urgency = "normal"
+order = 10
+created = 2026-11-18
+tags = []
+
+[[task]]
+id = "scope-layout-benchmark"
+title = "Scope the page layout benchmark and baseline"
+description = "Define the region labels, coordinate and reading-order conventions, representative born-digital and scanned fixtures, and layout metrics. Identify a baseline detector and break the benchmark into implementable tasks."
+status = "active"
+level = "scope"
+parent = "reconstruct-academic-papers"
+category = "test"
+urgency = "high"
+order = 20
+created = 2026-11-18
+tags = []

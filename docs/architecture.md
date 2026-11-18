@@ -1,6 +1,47 @@
 # Architecture
 
-The repository contains the base project scaffold. There is no conversion pipeline or application code yet.
+## Proposed conversion pipeline
+
+Each pass should produce inspectable output that can be evaluated on its own. Keep
+source page numbers, coordinates, and region IDs through to the generated LaTeX.
+
+1. **Ingest pages.** Accept born-digital PDFs and scans. Preserve page dimensions
+   and rotation (including A4 and US Letter); retain any usable PDF text and vector
+   content alongside rendered pages.
+2. **Detect and label regions.** Locate bounding boxes and classify body text,
+   titles and headings, headers and footers, footnotes, equations, figures, plots,
+   tables, captions, and marginal notes. Record reading order separately from
+   physical placement so both can be reconstructed.
+3. **Recognize region content.** Extract embedded text when usable and run OCR on
+   scanned regions. Use equation recognition to recover structured math, including
+   symbols and grouping, and use figure-specific passes to recover labels, axes,
+   legends, and plotted marks. Keep uncertainty tied to the source region.
+4. **Generate LaTeX.** Assemble recognized content and page geometry into an
+   editable, compilable document. Recreate plots in PGFPlots/TikZ or a comparable
+   native LaTeX library where there is enough evidence. A PDF may not contain the
+   original plot data: label digitized values as estimates and fall back to a
+   figure crop when a native reconstruction would require guessing.
+5. **Measure fidelity.** Compare the compiled output to the original. Score
+   region labels and coordinates, reading order, text accuracy, equation
+   accuracy, plot reconstruction, and page placement separately so a good visual
+   match cannot conceal wrong content.
+
+## Model distillation and repeatability
+
+The intent is to distill a local model using many PDFs, mostly academic papers.
+Evaluate which passes benefit from a distilled model and which are better served
+by direct PDF extraction or conventional tools. Use documents with reference
+LaTeX or human-checked annotations where possible. Split training and evaluation
+by paper, not page, to keep near-identical material out of the held-out set.
+
+Set determinism as an acceptance criterion: the same PDF with pinned weights,
+preprocessing, settings, and runtime should produce identical LaTeX and assets
+on repeat runs. Use deterministic inference and stable ordering where supported,
+and test repeatability separately from fidelity. Do not assume bitwise agreement
+across hardware or runtime versions without verifying it.
+
+## Repository layout
+
 
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling.
