@@ -29,7 +29,10 @@ python3 scripts/layout-pilot.py 'data/2020 - Monroe = The statistical power of i
 
 Each `page-NNN/review.pdf` has the model input, the predicted boxes, and the
 boxes overlaid on the input. See [the review format](docs/architecture.md#qwen-layout-review-pilot).
-Use a fresh output directory for a new paper or fresh model predictions.
+Use a fresh output directory for a new paper or fresh first-pass predictions.
+To review all first-pass boxes without overwriting them, rerun the command
+with `--pass2` before the PDF path. Revised reviews and per-box changes are
+saved under `testing/layout/statistical-power-2020/pass2/`.
 
 ## Project task tracker
 

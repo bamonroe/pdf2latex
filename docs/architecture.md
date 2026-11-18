@@ -69,6 +69,10 @@ Produce one three-page review PDF per source page, with identical page dimension
 
 Reuse the same drawing and coordinate transform for pages 2 and 3 so the overlay
 shows how the predictions align, not a second interpretation of the output.
+The feedback pass sends that overlay, the clean input, and the numbered boxes
+back to the model. It can revise coordinates only, not add, remove, or relabel
+regions. Keep first-pass reviews unchanged and save revised reviews and
+before/after coordinates in a separate `pass2/` directory.
 
 ## Model strategy and repeatability
 
