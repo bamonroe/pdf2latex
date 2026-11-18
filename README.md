@@ -34,6 +34,15 @@ To review all first-pass boxes without overwriting them, rerun the command
 with `--pass2` before the PDF path. Revised reviews and per-box changes are
 saved under `testing/layout/statistical-power-2020/pass2/`.
 
+For a single-page visible-grid experiment:
+
+```sh
+python3 scripts/layout-grid.py testing/layout/statistical-power-2020/page-001
+```
+
+It saves the 10 mm cell pass and selected 2 mm edge refinements under
+`grid-pilot/page-001/`, leaving the first-pass reviews unchanged.
+
 ## Project task tracker
 
 ```sh
