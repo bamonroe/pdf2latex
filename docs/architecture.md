@@ -710,6 +710,18 @@ synthetic scans of them give scan-quality inputs; a teacher's output (such as
 PaddleOCR-VL's LaTeX for formulas) is used only as labels, checked where possible
 by rendering it and comparing it with the source crop.
 
+Finding regions and labelling them are separate models (decided 2026-11-19).
+DocLayout-YOLO finds boxes well but labels them poorly (see the layout
+benchmark), so a small classifier of our own labels each found region from its
+crop and its place on the page. Display equations it picks out go to an
+equation reader that writes LaTeX. That reader's real target is maths that
+was not typeset with TeX: Word and LibreOffice equations, web maths, and
+typewritten or hand-lettered maths in old scans. Its synthetic training data
+therefore pairs one LaTeX answer with several renderers (LuaLaTeX in various
+maths fonts, LibreOffice Math, typewriter-style drawing). Its test set is
+scanned old papers with hand-checked LaTeX, starting with Hastings (1970),
+and is never trained on.
+
 Set determinism as an acceptance criterion: the same PDF with pinned weights,
 preprocessing, settings, and runtime should produce identical LaTeX and assets
 on repeat runs. Use deterministic inference and stable ordering where supported,

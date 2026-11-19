@@ -148,3 +148,94 @@ urgency = "normal"
 order = 170
 created = 2026-11-19
 tags = []
+
+[[task]]
+id = "label-regions"
+title = "Train a lean region labeller: given a found region, say what it is"
+description = "DocLayout-YOLO keeps finding the boxes; a separate small classifier (1-2M params, CPU-fast) labels each one from its crop plus position, size and font size against the body text. Labels from born-digital cues (maths fonts, larger/bold type, 'Figure n:', position), the PaddleOCR-VL teacher and the position rules, kept where they agree; disagreements go to the vision model a few at a time. Score on the hand-labelled pages."
+status = "active"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+urgency = "normal"
+order = 180
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "read-equations"
+title = "Read display equations as LaTeX, including old and non-LaTeX ones"
+description = "An image-to-LaTeX model (line recognizer's encoder plus a token decoder, 10-20M params) for crops the region labeller calls display equations. Its real target is papers not typeset in TeX: Word equations, typewritten and hand-lettered maths in old scans. Synthetic training data must therefore not look only like LaTeX; the test set is scanned old papers, not rendered LaTeX."
+status = "active"
+level = "epic"
+parent = "reconstruct-academic-papers"
+category = "feature"
+urgency = "normal"
+order = 190
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "equation-test-set"
+title = "Build the equation test set from scanned old papers, starting with Hastings 1970"
+description = "Hand-checked LaTeX for every display equation of Hastings (1970), Biometrika (corpus document 59, scanned, 13 pages), then more pre-TeX scans. Teacher drafts, the owner checks. Score by token edit distance and by compiling and comparing ink. Nothing here may be trained on."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "test"
+urgency = "high"
+order = 200
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "equation-synth-latex"
+title = "Generate synthetic equations: one random equation tree, LaTeX as the answer"
+description = "A generator of equation trees (fractions, scripts, sums, integrals, matrices, cases, Greek, accents) drawn from the symbol table and from equations seen in the corpus. Each tree is written once as LaTeX (the target) and handed to several renderers, so one answer has many looks. First renderer: LuaLaTeX with varied maths fonts (Computer Modern, Times-like, Euler, sans), then the damage profiles."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 210
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "equation-synth-libreoffice"
+title = "Render the synthetic equations with LibreOffice Math (Word-like looks)"
+description = "Write each tree in LibreOffice Math (StarMath) syntax and render it headless in the container, with Cambria Math-like and Times-like fonts, for the spacing and shapes of Word and OpenOffice equations. Also MathML through a browser engine for web-made maths."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 220
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "equation-synth-typewriter"
+title = "Render the synthetic equations as typewriter and hand-lettered maths"
+description = "Monospace text with symbols drawn in by hand-like strokes, uneven baselines, overstruck characters, scripts typed by half-line rolls, fraction bars as underscores or rules, for 1950s-1970s papers. Calibrate against the Hastings scans (without training on them)."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 230
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "equation-reader-model"
+title = "Train the equation reader and plug it into the typesetter"
+description = "Encoder-decoder on the synthetic sets plus teacher LaTeX for corpus formula crops kept only when compiling it matches the crop. Within the 1 GB GPU budget. Replace placed formula pieces in typeset/ with its LaTeX when its rendering matches the original; else keep the pieces."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 240
+created = 2026-11-19
+tags = []
