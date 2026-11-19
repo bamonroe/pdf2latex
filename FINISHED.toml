@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "box-fusion"
+title = "Fuse boxes across layout tools"
+description = "Match boxes across tools by overlap, weight agreeing boxes by measured tool accuracy, snap to cleaned ink on scans, and flag disagreements (split vs merge, single-tool boxes) for review."
+status = "finished"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+created = 2026-11-18
+completed = 2026-11-18
+tags = []
+
+[[task]]
 id = "labelled-truth"
 title = "Hand-label region classes for the benchmark pages"
 description = "pdftotext gives line geometry but no classes. Label the six benchmark pages (heading, footnote, header, footer, caption, figure, table, equation) so detector labels can be scored; DocLayout-YOLO merges footnotes with headers and footers."

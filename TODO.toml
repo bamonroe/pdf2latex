@@ -59,19 +59,6 @@ created = 2026-11-18
 tags = []
 
 [[task]]
-id = "box-fusion"
-title = "Fuse boxes across layout tools"
-description = "Match boxes across tools by overlap, weight agreeing boxes by measured tool accuracy, snap to cleaned ink on scans, and flag disagreements (split vs merge, single-tool boxes) for review."
-status = "active"
-level = "task"
-parent = "scope-layout-benchmark"
-category = "feature"
-urgency = "normal"
-order = 60
-created = 2026-11-18
-tags = []
-
-[[task]]
 id = "model-adjudication"
 title = "Ask the vision model to adjudicate flagged boxes"
 description = "Show the page with candidate boxes for each flagged disagreement and ask only one-or-two and which-label questions, without asking for coordinates; measure whether it beats the fused result."
@@ -94,5 +81,18 @@ parent = "scope-layout-benchmark"
 category = "feature"
 urgency = "normal"
 order = 100
+created = 2026-11-18
+tags = []
+
+[[task]]
+id = "ink-snap"
+title = "Snap fused scan regions to ink"
+description = "On scans, fused regions take top and bottom edges from DocLayout-YOLO (Tesseract line boxes sit a consistent 4.5 units inside pdftotext's). Snap each fused text region's edges to the despeckled ink of the 300 dpi render, decide which convention (ink or font box) the reconstruction compares against, and score it on the benchmark heavy and light scans."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+urgency = "normal"
+order = 110
 created = 2026-11-18
 tags = []

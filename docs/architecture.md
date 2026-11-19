@@ -103,6 +103,15 @@ the module docstring and the benchmark results under
 the vision model: `no-lines`, `extent`, `gap`, `split`, `overlap` and
 `lines-only`.
 
+First full run (2026-11-19), after DocLayout-YOLO on all 47,828 pages (63
+minutes on the GPU), pdftotext on the 37,254 digital pages and Tesseract on
+the 9,190 scanned ones, none failing: 600,699 fused regions, of which 97,219
+(16%) carry a flag, on 32,413 pages. Flagged shares by page kind: digital
+13%, scan 19%, scan-ocr 16%, no-text 81% (no lines to confirm anything).
+Most common flags: `no-lines` 28,769, `extent` 23,863, `lines-only` 18,255,
+`split` 16,217, `overlap` 13,557, `gap` 4,196. Edges are not yet snapped to
+ink on scans, so their top and bottom edges are the detector's.
+
 ### Works
 
 A work is one paper in all its versions: working paper and published
