@@ -1,12 +1,14 @@
 """Runs inside /opt/doclayout-yolo: load DocLayout-YOLO once and print one JSON line per image.
 usage: /opt/doclayout-yolo/bin/python layoutbench/tools/doclayout_yolo_worker.py [--device cpu|cuda]
-       [--conf 0.2] [--threads N] IMAGE...
-Each line is {"image", "seconds", "regions": [{label, conf, box}]}, boxes in 0-1000 units. The first line
-is {"load_seconds", "device"}."""
+       [--conf 0.2] [--threads N] IMAGE...   (IMAGE "-" reads one path per line from stdin)
+Each line is {"image", "seconds", "regions": [{label, conf, box}]} (or {"image", "error"}), boxes in 0-1000
+units. The first line is {"load_seconds", "device", "version"}."""
 import argparse
 import json
 import os
+import sys
 import time
+from importlib.metadata import version
 
 os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")  # the 2024 checkpoint is a pickled model
 import numpy as np  # noqa: E402
@@ -35,15 +37,22 @@ def main():
     t = time.monotonic()
     torch.set_num_threads(args.threads)
     model = YOLOv10(WEIGHTS)
-    print(json.dumps({"load_seconds": round(time.monotonic() - t, 3), "device": args.device}), flush=True)
-    for image in args.images:
+    print(json.dumps({"load_seconds": round(time.monotonic() - t, 3), "device": args.device,
+                      "version": f"doclayout-yolo {version('doclayout-yolo')}, torch {torch.__version__}"}), flush=True)
+    images = (line.strip() for line in sys.stdin) if args.images == ["-"] else args.images
+    for image in images:
+        if not image:
+            continue
         t = time.monotonic()
-        pixels = np.ascontiguousarray(np.array(Image.open(image).convert("RGB"))[:, :, ::-1])  # BGR, any format
-        result = model.predict(pixels, imgsz=1024, conf=args.conf, device=args.device, verbose=False)[0]
-        if args.device.startswith("cuda"):
-            torch.cuda.synchronize()
-        print(json.dumps({"image": image, "seconds": round(time.monotonic() - t, 4), "regions": regions(result)}),
-              flush=True)
+        try:
+            pixels = np.ascontiguousarray(np.array(Image.open(image).convert("RGB"))[:, :, ::-1])  # BGR, any format
+            result = model.predict(pixels, imgsz=1024, conf=args.conf, device=args.device, verbose=False)[0]
+            if args.device.startswith("cuda"):
+                torch.cuda.synchronize()
+            record = {"image": image, "seconds": round(time.monotonic() - t, 4), "regions": regions(result)}
+        except Exception as e:  # one bad image must not end a corpus run
+            record = {"image": image, "error": f"{type(e).__name__}: {e}"}
+        print(json.dumps(record), flush=True)
 
 
 if __name__ == "__main__":

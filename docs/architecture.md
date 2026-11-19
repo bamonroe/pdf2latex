@@ -76,8 +76,9 @@ schema is versioned with `PRAGMA user_version` and migrated on open
   pending, running, done, failed or skipped, with attempts and the last
   error. Page 0 means the whole document. Commands select work by stage
   status, so they resume after an interruption.
-- **regions**: layout boxes from any run, in the 0–1000 top-left frame, for
-  later layout passes.
+- **regions**: layout boxes from any run, in 0–1000 units of the page as
+  displayed (after `/Rotate`), origin top left, with label and confidence.
+  A page's regions for a stage are replaced when that stage is rerun.
 - **document_summary** (view): best-known title, authors, year and DOI, taking
   the file name first, then XMP, then the info dictionary.
 
@@ -86,6 +87,23 @@ duplicate copies), 770 with a parsed year and 338 with a DOI. A DOI found in
 the page text is a hint, not an identity: different versions of one paper
 share it (useful for grouping), but articles in one journal issue can pick
 up a neighbour's DOI from a cover page.
+
+### Layout runs
+
+`corpus/layout.py` runs a detector over every classified page as stage
+`layout:<tool>` (`layout:doclayout-yolo` today), one stage row per page plus
+the document row, which is done once every page is and failed if any page
+failed. A pool of `pdftoppm` processes renders chunks of eight pages to
+grayscale PGM at 150 dpi while one long-lived detector process, fed image
+paths on standard input, answers one JSON line per page; at most three
+chunks per render process wait on disk. 150 dpi gives the same DocLayout-YOLO
+boxes as 300 dpi within one unit (the detector resizes to 1,024 pixels), and
+100 dpi did not (a 65-unit miss on one page). Scanned pages go first, since
+born-digital pages already have exact text boxes from `pdftotext`. A detector
+crash fails only its chunk and starts a fresh detector. The confidence
+threshold is 0.2, as in the benchmark. The run's configuration (dpi,
+threshold, weights revision, device) and tool versions are stored on its row
+in **runs**.
 
 ## Page kinds
 
@@ -226,7 +244,7 @@ across hardware or runtime versions without verifying it.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
   pilots, `corpus.py`, `page-kind.py`, `synth-scan.py` and `layout-baseline.py`.
 - `corpus/` contains the corpus database: schema, ingest, page kinds,
-  processing stages and reports.
+  layout runs, processing stages and reports.
 - `state/` (not in Git) holds the corpus database.
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
   tool runners and scoring.

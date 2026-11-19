@@ -5,6 +5,8 @@ usage: scripts/dev.sh run python3 scripts/corpus.py COMMAND ...
   scan [DIR] [--jobs N]          register new or changed PDFs under DIR (default data/), flag missing ones
   classify [--jobs N] [--limit N] [--retry-failed]
                                  classify pages of documents not yet classified (resumable)
+  layout [--device cuda|cpu] [--jobs N] [--limit PAGES] [--retry-failed]
+                                 DocLayout-YOLO regions for every classified page not yet done (resumable)
   status                         counts by kind and stage
   show QUERY                     a document by id, SHA-256 prefix, or text in its path or title
   sql QUERY                      run a read-only SQL query and print the rows
@@ -21,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus import db, report  # noqa: E402
 from corpus.classify import classify  # noqa: E402
 from corpus.ingest import scan  # noqa: E402
+from corpus.layout import doclayout_yolo  # noqa: E402
 
 
 def parser():
@@ -33,6 +36,11 @@ def parser():
     c.add_argument("--jobs", type=int, default=8)
     c.add_argument("--limit", type=int)
     c.add_argument("--retry-failed", action="store_true")
+    lay = sub.add_parser("layout")
+    lay.add_argument("--device", default="cuda")
+    lay.add_argument("--jobs", type=int, default=8, help="pdftoppm render processes")
+    lay.add_argument("--limit", type=int, help="at most this many pages")
+    lay.add_argument("--retry-failed", action="store_true")
     sub.add_parser("status")
     sub.add_parser("show").add_argument("query")
     sub.add_parser("sql").add_argument("query")
@@ -48,6 +56,12 @@ def sql(query):
         print("\t".join("" if v is None else str(v) for v in row))
 
 
+def layout_progress(done, total, seconds):
+    if done and (done % 200 < 8 or done == total):
+        eta = (total - done) * seconds / done / 3600
+        print(f"{done}/{total} pages, {done / seconds:.1f} pages/s, {eta:.1f} h left", file=sys.stderr, flush=True)
+
+
 def main():
     args = parser().parse_args()
     if args.command == "sql":
@@ -59,6 +73,10 @@ def main():
     elif args.command == "classify":
         progress = lambda d, n: print(f"{d}/{n} documents", file=sys.stderr, flush=True)  # noqa: E731
         print(f"classified {classify(con, args.jobs, args.limit, args.retry_failed, progress)} documents")
+    elif args.command == "layout":
+        n = doclayout_yolo(con, args.device, jobs=args.jobs, limit=args.limit, retry_failed=args.retry_failed,
+                           progress=layout_progress)
+        print(f"stored regions for {n} pages")
     elif args.command == "status":
         report.status(con)
     elif args.command == "show":
