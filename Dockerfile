@@ -9,12 +9,12 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Layout detectors live in their own virtual environments so their dependencies cannot clash; weights are
-# fetched at build time at a pinned revision because container runs have no network.
+# fetched at build time at a pinned revision because container runs have no network. PyPI's torch is the
+# CUDA 13 build: it uses the GPU when the container gets one (DEV_GPU=1) and the CPU otherwise.
 ARG DOCLAYOUT_YOLO_REVISION=8c3299a30b8ff29a1503c4431b035b93220f7b11
 RUN python3 -m venv /opt/doclayout-yolo \
-    && /opt/doclayout-yolo/bin/pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu \
-        torch==2.15.0 torchvision==0.29.2 \
-    && /opt/doclayout-yolo/bin/pip install --no-cache-dir doclayout-yolo==0.0.4 huggingface-hub==2.4.0 \
+    && /opt/doclayout-yolo/bin/pip install --no-cache-dir torch==2.15.0 torchvision==0.29.2 \
+        doclayout-yolo==0.0.4 huggingface-hub==2.4.0 \
     && /opt/doclayout-yolo/bin/python -c "from huggingface_hub import hf_hub_download; \
 hf_hub_download('juliozhao/DocLayout-YOLO-DocStructBench', 'doclayout_yolo_docstructbench_imgsz1024.pt', \
 revision='${DOCLAYOUT_YOLO_REVISION}', local_dir='/opt/models/doclayout-yolo')" \

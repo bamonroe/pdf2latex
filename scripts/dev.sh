@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Build or run the development container with Docker (or CONTAINER_ENGINE=podman).
+# DEV_GPU=1 gives the container the NVIDIA GPUs (needs the NVIDIA container toolkit).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -27,6 +28,13 @@ fi
 args+=(--user "$(id -u):$(id -g)")
 if [[ -d "$root/data" ]]; then
     args+=(--mount "type=bind,source=$root/data,target=/workspace/data,readonly")
+fi
+if [[ "${DEV_GPU:-0}" == 1 ]]; then
+    if [[ "${engine##*/}" == podman ]]; then
+        args+=(--device nvidia.com/gpu=all)
+    else
+        args+=(--gpus all)
+    fi
 fi
 if [[ -t 0 && -t 1 ]]; then
     args+=(-it)

@@ -15,6 +15,8 @@ scripts/dev.sh run                           # open a shell inside the container
 ```
 
 Run other commands inside that shell or pass them after `scripts/dev.sh run`.
+Set `DEV_GPU=1` to give the container the NVIDIA GPU, for example
+`DEV_GPU=1 scripts/dev.sh run …`; layout detectors then accept `--device cuda`.
 See [tools and build pipelines](docs/tools.md) for included tools, isolation,
 and the Podman fallback.
 

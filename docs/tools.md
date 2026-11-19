@@ -10,7 +10,7 @@ build, smoke test, and shell commands.
 |---|---|
 | Python, pypdf, Pillow, pytest | Inspect PDF pages and images, develop the pipeline, and test it |
 | Poppler | Inspect page geometry, extract embedded text, and render pages to images |
-| DocLayout-YOLO (DocStructBench weights, CPU) | Detect labelled layout regions; isolated in `/opt/doclayout-yolo` with its weights fetched at build time |
+| DocLayout-YOLO (DocStructBench weights) | Detect labelled layout regions; isolated in `/opt/doclayout-yolo` with its weights fetched at build time |
 | unpaper | Remove specks and dark borders from scanned pages before layout analysis |
 | Ghostscript | Render pages without their text layer (`-dFILTERTEXT`) to tell hidden OCR text from visible text |
 | Tesseract (English) | Run a baseline OCR pass on page images |
@@ -27,8 +27,12 @@ installing them on the host. The base image is pinned by digest; Debian package
 updates can still change subsequent builds. Each layout detector gets its own
 virtual environment under `/opt` so their dependencies cannot clash, with
 package versions and model weights pinned in the Dockerfile and downloaded at
-build time; runs stay offline. Detectors run on the CPU; GPU support is
-deferred.
+build time; runs stay offline. PyPI's PyTorch is the CUDA 13 build, which
+also runs on the CPU, so the image is about 7.5 GB. With `DEV_GPU=1`,
+`scripts/dev.sh` passes `--gpus all` (Docker) or `--device nvidia.com/gpu=all`
+(Podman), which needs the NVIDIA container toolkit on the host. The GPU is
+shared with the local LLM and speech services; DocLayout-YOLO needs only a few
+hundred MB of it.
 
 `scripts/check-dev.sh` compiles a synthetic PGFPlots document, extracts and
 renders its text with Poppler, OCRs the rendered page, and checks Python library
