@@ -236,6 +236,23 @@ scripts/dev.sh run python3 scripts/maths-commands.py --check   # exit 1 if it is
 is kept in `state/cache/texmf-var`. How it works and what the scores mean is
 in [typesetting](docs/architecture.md#typesetting).
 
+## Synthetic equations
+
+To print and draw a few random equations, and to build the synthetic
+equation dataset the equation reader trains on:
+
+```sh
+scripts/dev.sh run python3 scripts/equations.py sample --count 10 --style times   # LaTeX printed, PNGs in testing/equations
+scripts/dev.sh run python3 scripts/equations.py build --split train --count 200000 --jobs 8
+scripts/dev.sh run python3 scripts/equations.py build --split val --count 2000
+```
+
+`build` writes 1,000-equation tars to `state/equations/v1/<split>/`
+(`--out`), prints one JSON line per shard, and skips shards already built,
+so an interrupted build resumes. `--style` is one of `cm`, `times`,
+`palatino`, `txfonts` and `pxfonts`. How equations are generated and written
+is in [synthetic equations](docs/architecture.md#synthetic-equations).
+
 ## Project task tracker
 
 ```sh

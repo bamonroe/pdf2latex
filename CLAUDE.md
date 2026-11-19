@@ -58,6 +58,8 @@ the born-digital pages into `state/lines/`, and `scripts/line-ocr.py` trains and
 line recognizer on it (in `/opt/doclayout-yolo`'s Python, which has torch). `scripts/typeset.py`
 typesets born-digital pages as LaTeX, each text block a paragraph fitted to its place, and scores the result;
 `scripts/maths-commands.py` regenerates its table of maths symbols' LaTeX commands (a drift test checks it).
+`scripts/equations.py` generates synthetic display equations (canonical LaTeX and their images) for the
+equation reader.
 See `README.md` for usage.
 
 ## External tools & build pipelines — see `docs/tools.md`

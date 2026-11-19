@@ -689,6 +689,53 @@ Ink is the weaker score, for three reasons:
 - a reflowing output mode, with sections and paragraphs in reading order,
   built from the same content
 
+## Synthetic equations
+
+Training data for the equation reader (see the plan under
+[model strategy](#model-strategy-and-repeatability)). The answer is always
+canonical LaTeX; the look varies, so the reader learns maths rather than one
+typesetter.
+
+- **Trees** (`equations/tree.py`): an equation is a tree of what it is
+  (symbols as Unicode, scripts, fractions, roots, big operators, functions,
+  fences, accents, styled letters, words, spaces, matrices, cases), not of
+  how LaTeX spells it. Every renderer draws the same tree: pdfLaTeX now,
+  LibreOffice Math and typewriter-style drawing next.
+- **Canonical LaTeX** (`equations/latex.py`): one spelling per construct.
+  Scripts are always braced, subscript first, with a prime before both
+  (`x ' _ { i }`); fractions are `\frac`; growing fences are `\left`/`\right`
+  (an empty side is `.`); an accent over more than one symbol is the wide
+  form; bold is `\mathbf`, or `\boldsymbol` for Greek; symbols and letters are
+  the commands of `typeset/mathcommands.py` (capital Greek upright unless
+  italic, as `\varDelta`). Tokens are joined by single spaces; a `\text`
+  argument is one token.
+- **The grammar** (`equations/generate.py`, symbol pools in
+  `equations/pools.py`): a left side, a relation and a right side of terms
+  joined by binary operators, each term a few factors (variables with
+  indices and powers, a leading number, fences, function calls, fractions,
+  sums, products and integrals, roots); now and then a chain of relations, a
+  condition after a quad (`i = 1, …, n`), cases or a matrix. Nesting is at
+  most three deep. Sums and integrals bind their index or variable, which
+  their bodies then use. Letters, relations and operators are weighted
+  towards statistics and applied maths; 2% of relations come from the whole
+  symbol table. Equations run 3 to 160 tokens (median about 50). An
+  equation's seed fixes it.
+- **Drawing** (`equations/render.py`): a batch of equations is one pdfLaTeX
+  document, each on its own page cut to its ink (`preview`), rasterised by
+  pdftoppm and trimmed to the ink with 4 pixels of white. Fonts: Computer
+  Modern, Times (`mathptmx`, `txfonts`) and Palatino (`mathpazo`,
+  `pxfonts`), at 10–12 pt and 150–400 dpi. A batch that does not compile is
+  halved until the bad equation is alone and dropped; none of the first
+  2,000 failed.
+- **Dataset** (`equations/build.py`): `state/equations/v1/<split>/<k>.tar`,
+  1,000 equations each, in the line data's WebDataset layout (`<seed>.png`
+  and `<seed>.json` with the LaTeX, renderer, font, size and resolution).
+  Validation seeds start at 10⁹. Each batch of 50 shares one look, drawn from
+  its own seed, so shards rebuild identically and a build resumes by
+  skipping finished shards. Images are clean: damage is added at load time,
+  as for the line data. A shard takes about 33 seconds in one process and
+  about 9 MB.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
@@ -735,7 +782,8 @@ across hardware or runtime versions without verifying it.
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
   pilots, `corpus.py`, `page-kind.py`, `synth-scan.py`, `layout-baseline.py`, `adjudicate-bench.py`,
-  `line-data.py`, `line-ocr.py`, `typeset.py` and `maths-commands.py`.
+  `line-data.py`, `line-ocr.py`, `typeset.py`, `maths-commands.py` and
+  `equations.py`.
 - `corpus/` contains the corpus database: schema, ingest, page kinds,
   layout runs, processing stages and reports.
 - `linedata/` builds line-recognition training data from born-digital pages:
@@ -750,6 +798,9 @@ across hardware or runtime versions without verifying it.
   font mapping, paragraphs, display formulas, maths characters as LaTeX
   commands (`maths_commands.tsv`, generated), the fitted LaTeX, compiling,
   and scoring against the original.
+- `equations/` makes synthetic display equations: equation trees, their
+  canonical LaTeX, the random grammar and its symbol pools, drawing with
+  pdfLaTeX, and the dataset's shards.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,

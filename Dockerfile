@@ -71,6 +71,13 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends texlive-luatex \
     && rm -rf /var/lib/apt/lists/*
 
+# Synthetic equations (equations/) are drawn in several maths fonts so the reader does not learn Computer Modern
+# alone: Times and Palatino (mathptmx, mathpazo, txfonts, pxfonts), rsfs's script capitals and the TeX Gyre
+# maths fonts are in texlive-fonts-recommended.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends texlive-fonts-recommended \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
 WORKDIR /workspace
 CMD ["bash"]
