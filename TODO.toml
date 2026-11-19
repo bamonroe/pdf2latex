@@ -48,7 +48,7 @@ tags = []
 [[task]]
 id = "detector-baselines"
 title = "Score layout detector baselines"
-description = "Tesseract (raw and after unpaper) and DocLayout-YOLO are scored in layoutbench. Still to add: Surya and PaddleOCR layout with unchanged weights on the same clean, light and heavy scans, and a per-label score once labelled ground truth exists."
+description = "Tesseract (raw, after unpaper, after despeckle), DocLayout-YOLO and their fusion are scored in layoutbench, with per-line label scores against layoutbench/labels. Surya was tried and set aside (it returned no boxes on about half the pages; work parked on branch surya-wip). Still open: PaddleOCR layout with unchanged weights, if a third detector is wanted, and labelling pages from more papers so label scores are not tuned to one."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"
