@@ -59,19 +59,6 @@ created = 2026-11-18
 tags = []
 
 [[task]]
-id = "store-layout-runs"
-title = "Record layout tool runs in the corpus database"
-description = "Write DocLayout-YOLO and Tesseract boxes into regions with a run row and per-page layout stages, so layout over the whole library is resumable and queryable."
-status = "active"
-level = "task"
-parent = "scope-layout-benchmark"
-category = "feature"
-urgency = "normal"
-order = 100
-created = 2026-11-18
-tags = []
-
-[[task]]
 id = "ink-snap"
 title = "Snap fused scan regions to ink"
 description = "On scans, fused regions take top and bottom edges from DocLayout-YOLO (Tesseract line boxes sit a consistent 4.5 units inside pdftotext's). Snap each fused text region's edges to the despeckled ink of the 300 dpi render, decide which convention (ink or font box) the reconstruction compares against, and score it on the benchmark heavy and light scans."

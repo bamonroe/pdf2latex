@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "store-layout-runs"
+title = "Record layout tool runs in the corpus database"
+description = "Write DocLayout-YOLO and Tesseract boxes into regions with a run row and per-page layout stages, so layout over the whole library is resumable and queryable."
+status = "finished"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+created = 2026-11-18
+completed = 2026-11-18
+tags = []
+
+[[task]]
 id = "model-adjudication"
 title = "Ask the vision model to adjudicate flagged boxes"
 description = "Show the page with candidate boxes for each flagged disagreement and ask only one-or-two and which-label questions, without asking for coordinates; measure whether it beats the fused result."
