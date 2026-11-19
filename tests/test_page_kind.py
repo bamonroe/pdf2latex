@@ -1,10 +1,6 @@
 """Rules that turn per-page PDF signals into a page kind (scripts/page-kind.py)."""
-import importlib.util
-from pathlib import Path
 
-spec = importlib.util.spec_from_file_location("page_kind", Path(__file__).parents[1] / "scripts/page-kind.py")
-pk = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(pk)
+from corpus import pagekind as pk
 
 
 def test_page_without_full_page_image_is_digital_or_empty():
