@@ -189,19 +189,6 @@ created = 2026-11-19
 tags = []
 
 [[task]]
-id = "equation-synth-typewriter"
-title = "Render the synthetic equations as typewriter and hand-lettered maths"
-description = "Monospace text with symbols drawn in by hand-like strokes, uneven baselines, overstruck characters, scripts typed by half-line rolls, fraction bars as underscores or rules, for 1950s-1970s papers. Calibrate against the Hastings scans (without training on them)."
-status = "active"
-level = "task"
-parent = "read-equations"
-category = "feature"
-urgency = "normal"
-order = 230
-created = 2026-11-19
-tags = []
-
-[[task]]
 id = "equation-reader-model"
 title = "Train the equation reader and plug it into the typesetter"
 description = "Encoder-decoder on the synthetic sets plus teacher LaTeX for corpus formula crops kept only when compiling it matches the crop. Within the 1 GB GPU budget. Replace placed formula pieces in typeset/ with its LaTeX when its rendering matches the original; else keep the pieces."

@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-synth-typewriter"
+title = "Render the synthetic equations as typewriter and hand-lettered maths"
+description = "Monospace text with symbols drawn in by hand-like strokes, uneven baselines, overstruck characters, scripts typed by half-line rolls, fraction bars as underscores or rules, for 1950s-1970s papers. Calibrate against the Hastings scans (without training on them)."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "feature"
+created = 2026-11-19
+completed = 2026-11-19
+tags = []
+
+[[task]]
 id = "equation-synth-libreoffice"
 title = "Render the synthetic equations with LibreOffice Math (Word-like looks)"
 description = "Write each tree in LibreOffice Math (StarMath) syntax and render it headless in the container, with Cambria Math-like and Times-like fonts, for the spacing and shapes of Word and OpenOffice equations. Also MathML through a browser engine for web-made maths."
