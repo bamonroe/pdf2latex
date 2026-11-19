@@ -176,19 +176,6 @@ created = 2026-11-19
 tags = []
 
 [[task]]
-id = "equation-test-set"
-title = "Build the equation test set from scanned old papers, starting with Hastings 1970"
-description = "Hand-checked LaTeX for every display equation of Hastings (1970), Biometrika (corpus document 59, scanned, 13 pages), then more pre-TeX scans. Teacher drafts, the owner checks. Score by token edit distance and by compiling and comparing ink. Nothing here may be trained on."
-status = "active"
-level = "task"
-parent = "read-equations"
-category = "test"
-urgency = "high"
-order = 200
-created = 2026-11-19
-tags = []
-
-[[task]]
 id = "equation-reader-model"
 title = "Train the equation reader and plug it into the typesetter"
 description = "Encoder-decoder on the synthetic sets plus teacher LaTeX for corpus formula crops kept only when compiling it matches the crop. Within the 1 GB GPU budget. Replace placed formula pieces in typeset/ with its LaTeX when its rendering matches the original; else keep the pieces."
@@ -198,5 +185,18 @@ parent = "read-equations"
 category = "feature"
 urgency = "normal"
 order = 240
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "equation-test-set-more"
+title = "Add more scanned old papers to the equation test set"
+description = "Hastings 1970 (hot metal) is the only set. Add typewritten papers and reports, Word/WordPerfect-era scans and other journals' hot-metal maths, built as Hastings was: detect, two independent transcriptions, render-and-compare by eye (the owner does not hand-check). Fix layout misses by hand (Hastings p11 split one display into two boxes)."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "test"
+urgency = "normal"
+order = 250
 created = 2026-11-19
 tags = []

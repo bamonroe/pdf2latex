@@ -271,6 +271,17 @@ for the typewriter; `century`, `bookman`, `utopia`, `modern` or `times` for
 hot metal. How equations are generated and written
 is in [synthetic equations](docs/architecture.md#synthetic-equations).
 
+## Equation test set
+
+The equation reader's test set is display equations from scanned old papers,
+with checked LaTeX, in `eqbench/sets/` (see
+[equation test set](docs/architecture.md#equation-test-set)):
+
+```sh
+scripts/dev.sh run python3 scripts/equation-bench.py crops --name hastings-1970     # crops to state/eqbench/hastings-1970/
+scripts/dev.sh run python3 scripts/equation-bench.py detect --document 59 --name X  # draft a new set from the layout's boxes
+```
+
 ## Project task tracker
 
 ```sh

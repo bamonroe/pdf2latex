@@ -795,6 +795,28 @@ typesetter.
   process and about 9 MB; a LibreOffice shard about 2 minutes; a typewriter
   shard about 20 seconds.
 
+## Equation test set
+
+The equation reader is judged on scanned old papers, never on rendered
+LaTeX, and never trains on them. A set is `eqbench/sets/<name>.jsonl`, one
+display equation per line: its id (page and place in reading order, `p03-2`),
+the PDF, the page, its box in 0–1000 page units and its LaTeX, with a note
+where the print looks like a misprint (labels follow the print, misprints
+included). Crops are cut from the page at 300 dpi with the box padded 6 units
+across and 8 up and down, since the layout's boxes clip trailing commas and
+exponents (`eqbench/crops.py`).
+
+Labels are plain amsmath LaTeX (`\mathrm{var}`, `\geq`, `\left`/`\right`
+only where the print grows a fence, `aligned` or `gathered` for several
+lines); scoring will bring both sides to the canonical spelling first.
+
+- **hastings-1970**: Hastings (1970), Biometrika, set in hot metal: 42
+  display equations (the fused layout's 43 boxes, less one that held only the
+  first line of a two-line display). Built 2026-11-19 by two independent
+  transcriptions of the crops (they agreed on all 42 up to spelling), then
+  each label rendered and compared with its crop by eye. The owner does not
+  hand-check labels.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
@@ -861,6 +883,7 @@ across hardware or runtime versions without verifying it.
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
   drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,
   pen shapes, ink), and the datasets' shards.
+- `eqbench/` holds the equation test sets (`sets/`) and cuts their crops.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,

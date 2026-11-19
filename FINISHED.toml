@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-test-set"
+title = "Build the equation test set from scanned old papers, starting with Hastings 1970"
+description = "Hand-checked LaTeX for every display equation of Hastings (1970), Biometrika (corpus document 59, scanned, 13 pages), then more pre-TeX scans. Teacher drafts, the owner checks. Score by token edit distance and by compiling and comparing ink. Nothing here may be trained on."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "test"
+created = 2026-11-19
+completed = 2026-11-19
+tags = []
+
+[[task]]
 id = "equation-synth-hotmetal"
 title = "Render the synthetic equations in a hot-metal journal look"
 description = "Hastings (1970) and most pre-1980 journals were set in hot metal (Monotype), not typed: Century-like faces, small sums with limits stacked over and under, slanted ⩾, script sizes unlike TeX's. Add a renderer (e.g. pdfLaTeX with fouriernc or LibreOffice with C059, text-size big operators) so the flagship test paper's look is in training. Calibrate by eye against Hastings without training on it."
