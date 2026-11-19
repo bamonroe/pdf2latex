@@ -125,6 +125,13 @@ Findings on six pages of one paper:
   weak part: section headings come back as `title`, and footnotes share the
   `abandon` class with headers, footers and page numbers. Labels of the same
   boxes agree between clean and degraded scans about 72% of the time.
+- Speed, on 100 library pages at 300 dpi (50 born digital, 50 scanned) with
+  the model loaded once: 0.19 s a page on the RTX 2000 Ada GPU, of which about
+  0.09 s is decoding the PNG; 0.55 s a page on the CPU as 8 processes × 4
+  threads; 0.97 s as one 32-thread process. GPU and CPU find the same boxes
+  with the same labels, with edges differing by at most 0.02 units, but no two
+  devices or thread counts agree bit for bit. Repeatability tests for
+  detectors therefore compare within a tolerance.
 - So the tools complement each other: DocLayout-YOLO for region extent and
   coarse labels, Tesseract for line geometry and text, and the PDF itself on
   born-digital pages. Distinguishing footnotes, headers and headings needs

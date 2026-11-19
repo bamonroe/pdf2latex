@@ -1,8 +1,12 @@
-"""Runs inside /opt/doclayout-yolo: print DocLayout-YOLO detections for one image as JSON.
-usage: /opt/doclayout-yolo/bin/python layoutbench/tools/doclayout_yolo_worker.py IMAGE [CONF]"""
+"""Runs inside /opt/doclayout-yolo: load DocLayout-YOLO once and print one JSON line per image.
+usage: /opt/doclayout-yolo/bin/python layoutbench/tools/doclayout_yolo_worker.py [--device cpu|cuda]
+       [--conf 0.2] [--threads N] IMAGE...
+Each line is {"image", "seconds", "regions": [{label, conf, box}]}, boxes in 0-1000 units. The first line
+is {"load_seconds", "device"}."""
+import argparse
 import json
 import os
-import sys
+import time
 
 os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")  # the 2024 checkpoint is a pickled model
 import numpy as np  # noqa: E402
@@ -13,19 +17,33 @@ from PIL import Image  # noqa: E402
 WEIGHTS = "/opt/models/doclayout-yolo/doclayout_yolo_docstructbench_imgsz1024.pt"
 
 
-def main():
-    image, conf = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 0.2
-    torch.set_num_threads(int(os.environ.get("TORCH_THREADS", "2")))
-    torch.use_deterministic_algorithms(True)
-    model = YOLOv10(WEIGHTS)
-    pixels = np.ascontiguousarray(np.array(Image.open(image).convert("RGB"))[:, :, ::-1])  # BGR, any format
-    result = model.predict(pixels, imgsz=1024, conf=conf, device="cpu", verbose=False)[0]
+def regions(result):
     h, w = result.orig_shape
-    out = []
-    for (x0, y0, x1, y1), c, p in zip(result.boxes.xyxy.tolist(), result.boxes.cls.tolist(), result.boxes.conf.tolist()):
-        out.append({"label": result.names[int(c)], "conf": round(p, 4),
-                    "box": [x0 * 1000 / w, y0 * 1000 / h, x1 * 1000 / w, y1 * 1000 / h]})
-    print(json.dumps(out))
+    boxes = result.boxes
+    return [{"label": result.names[int(c)], "conf": round(p, 4),
+             "box": [x0 * 1000 / w, y0 * 1000 / h, x1 * 1000 / w, y1 * 1000 / h]}
+            for (x0, y0, x1, y1), c, p in zip(boxes.xyxy.tolist(), boxes.cls.tolist(), boxes.conf.tolist())]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--conf", type=float, default=0.2)
+    ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("images", nargs="+")
+    args = ap.parse_args()
+    t = time.monotonic()
+    torch.set_num_threads(args.threads)
+    model = YOLOv10(WEIGHTS)
+    print(json.dumps({"load_seconds": round(time.monotonic() - t, 3), "device": args.device}), flush=True)
+    for image in args.images:
+        t = time.monotonic()
+        pixels = np.ascontiguousarray(np.array(Image.open(image).convert("RGB"))[:, :, ::-1])  # BGR, any format
+        result = model.predict(pixels, imgsz=1024, conf=args.conf, device=args.device, verbose=False)[0]
+        if args.device.startswith("cuda"):
+            torch.cuda.synchronize()
+        print(json.dumps({"image": image, "seconds": round(time.monotonic() - t, 4), "regions": regions(result)}),
+              flush=True)
 
 
 if __name__ == "__main__":
