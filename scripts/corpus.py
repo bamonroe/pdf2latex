@@ -5,8 +5,8 @@ usage: scripts/dev.sh run python3 scripts/corpus.py COMMAND ...
   scan [DIR] [--jobs N]          register new or changed PDFs under DIR (default data/), flag missing ones
   classify [--jobs N] [--limit N] [--retry-failed]
                                  classify pages of documents not yet classified (resumable)
-  layout [--device cuda|cpu] [--jobs N] [--limit PAGES] [--retry-failed]
-                                 DocLayout-YOLO regions for every classified page not yet done (resumable)
+  layout [--tool doclayout-yolo|tesseract|pdftotext] [--device cuda|cpu] [--jobs N] [--limit PAGES]
+         [--retry-failed]        layout regions for every page the tool applies to, not yet done (resumable)
   works                          regroup documents into works (versions of one paper) and summarise
   status                         counts by kind and stage
   show QUERY                     a document by id, SHA-256 prefix, or text in its path or title
@@ -24,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus import db, report, works  # noqa: E402
 from corpus.classify import classify  # noqa: E402
 from corpus.ingest import scan  # noqa: E402
-from corpus.layout import doclayout_yolo  # noqa: E402
+from corpus.layout import layout  # noqa: E402
+from corpus.layout_tools import TOOLS  # noqa: E402
 
 
 def parser():
@@ -38,8 +39,9 @@ def parser():
     c.add_argument("--limit", type=int)
     c.add_argument("--retry-failed", action="store_true")
     lay = sub.add_parser("layout")
-    lay.add_argument("--device", default="cuda")
-    lay.add_argument("--jobs", type=int, default=8, help="pdftoppm render processes")
+    lay.add_argument("--tool", default="doclayout-yolo", choices=sorted(TOOLS))
+    lay.add_argument("--device", default="cuda", help="doclayout-yolo only")
+    lay.add_argument("--jobs", type=int, default=8, help="processes rendering pages or running CPU tools")
     lay.add_argument("--limit", type=int, help="at most this many pages")
     lay.add_argument("--retry-failed", action="store_true")
     sub.add_parser("works")
@@ -76,8 +78,8 @@ def main():
         progress = lambda d, n: print(f"{d}/{n} documents", file=sys.stderr, flush=True)  # noqa: E731
         print(f"classified {classify(con, args.jobs, args.limit, args.retry_failed, progress)} documents")
     elif args.command == "layout":
-        n = doclayout_yolo(con, args.device, jobs=args.jobs, limit=args.limit, retry_failed=args.retry_failed,
-                           progress=layout_progress)
+        n = layout(con, args.tool, args.device, jobs=args.jobs, limit=args.limit, retry_failed=args.retry_failed,
+                   progress=layout_progress)
         print(f"stored regions for {n} pages")
     elif args.command == "works":
         n, shared = works.build(con)

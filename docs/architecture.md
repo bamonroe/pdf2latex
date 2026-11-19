@@ -120,20 +120,32 @@ at least one other version.
 
 ### Layout runs
 
-`corpus/layout.py` runs a detector over every classified page as stage
-`layout:<tool>` (`layout:doclayout-yolo` today), one stage row per page plus
-the document row, which is done once every page is and failed if any page
-failed. A pool of `pdftoppm` processes renders chunks of eight pages to
-grayscale PGM at 150 dpi while one long-lived detector process, fed image
-paths on standard input, answers one JSON line per page; at most three
-chunks per render process wait on disk. 150 dpi gives the same DocLayout-YOLO
-boxes as 300 dpi within one unit (the detector resizes to 1,024 pixels), and
-100 dpi did not (a 65-unit miss on one page). Scanned pages go first, since
-born-digital pages already have exact text boxes from `pdftotext`. A detector
-crash fails only its chunk and starts a fresh detector. The confidence
-threshold is 0.2, as in the benchmark. The run's configuration (dpi,
-threshold, weights revision, device) and tool versions are stored on its row
-in **runs**.
+`corpus/layout.py` runs a layout tool over every classified page it applies
+to as stage `layout:<tool>`, one stage row per page plus the document row,
+which is done once every page is and failed if any page failed. A pool of
+processes prepares chunks of pages while the parent stores the results; at
+most three chunks per process wait unstored. Scanned pages go first. The
+tools, in `corpus/layout_tools.py`:
+
+- **doclayout-yolo** (every page): the pool renders chunks of eight pages to
+  grayscale PGM at 150 dpi and one long-lived detector process, fed image
+  paths on standard input, answers one JSON line per page. 150 dpi gives the
+  same boxes as 300 dpi within one unit (the detector resizes to 1,024
+  pixels); 100 dpi did not (a 65-unit miss on one page). A detector crash
+  fails only its chunk and starts a fresh detector. Confidence threshold 0.2,
+  as in the benchmark. About 19 pages a second on the RTX 2000 Ada.
+- **tesseract** (scan and scan-ocr pages): each pool process renders at 300
+  dpi, cleans with unpaper (specks up to 30 pixels, content not moved) and
+  stores Tesseract's block, paragraph and line boxes, as scored in the
+  benchmark. About one page a second with 16 processes.
+- **pdftotext** (digital and digital-over-image pages): block and line boxes
+  from the text layer, one `pdftotext -bbox-layout` call per 32 pages.
+  `pdftotext` reports the unrotated page size but coordinates in the rotated
+  frame, so width and height are swapped for pages turned 90 or 270 degrees.
+
+The run's configuration (dpi, threshold, cleaning, weights revision, device)
+and tool versions are stored on its row in **runs**. Tesseract and
+pdftotext regions have no confidence.
 
 ## Page kinds
 

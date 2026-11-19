@@ -55,3 +55,11 @@ def test_unrendered_and_failed_pages_fail_the_document(tmp_path):
     assert stages == {0: "2 pages failed", 1: "OSError: truncated", 2: "page 2: pdftoppm exit 1"}
     assert layout.pending(con, STAGE) == []
     assert len(layout.pending(con, STAGE, retry_failed=True)) == 2
+
+
+def test_cpu_tools_store_records_without_a_worker(tmp_path):
+    con = corpus(tmp_path, {1: ["digital"]})
+    run = start_run(con, STAGE, "fake")
+    box = {"label": "line", "conf": None, "box": [1, 2, 3, 4]}
+    assert layout.process(con, None, STAGE, run, (1, "d1.pdf", [1]), {1: {"regions": [box]}}, None) == 1
+    assert tuple(con.execute("SELECT label, conf FROM regions").fetchone()) == ("line", None)
