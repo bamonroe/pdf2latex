@@ -27,7 +27,8 @@ ALPHABETS = (("MATHEMATICAL DOUBLE-STRUCK", r"\mathbb"), ("DOUBLE-STRUCK", r"\ma
              ("MATHEMATICAL ITALIC", ""), ("MATHEMATICAL SANS-SERIF BOLD", r"\mathbf"),
              ("MATHEMATICAL SANS-SERIF", r"\mathsf"), ("MATHEMATICAL MONOSPACE", r"\mathtt"))
 SPECIAL = {"\u221a": "\\surd", "\u2225": "\\|", "\u2016": "\\|", "\u2032": "'", "\u2033": "''", "\u2034": "'''", "\u2212": "-", "\u2217": "\\ast", "\u2202": "\\partial",
-           "\u2113": "\\ell", "\u210f": "\\hbar", "\u2205": "\\emptyset", "\u221e": "\\infty"}
+           "\u2113": "\\ell", "\u210f": "\\hbar", "\u2205": "\\emptyset", "\u221e": "\\infty",
+           "\u2218": "\\circ", "\u2207": "\\nabla", "\u22ef": "\\cdots"}
 
 
 @lru_cache(maxsize=1)

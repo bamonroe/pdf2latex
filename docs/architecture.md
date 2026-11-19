@@ -613,7 +613,9 @@ from it by rule. So far it works on born-digital pages, from their text layer.
     - ϕ is `\phi` and φ is `\varphi`, as unicode-math pairs them.
     - The maths alphabets by their Unicode names.
   - **Exceptions:** √ alone is `\surd`, the double bar is `\|`, and
-    primes are `'`.
+    primes are `'`. ∘, ∇ and ⋯ are `\circ`, `\nabla` and `\cdots`, which
+    unicode-math names otherwise. The ellipsis … is left out: in prose it is
+    text.
   - **Tests** check the table is current and that every command typesets
     alone.
   - **Fonts:** maths renders in TeX's own maths fonts. Their glyphs get
