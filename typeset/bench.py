@@ -24,7 +24,8 @@ def one(task):
     t = time.time()
     row = {"document": doc, "page": page}
     try:
-        made, fits, _ = build.typeset_page(pdf, page, Path(out) / str(doc))
+        made, fits, log = build.typeset_page(pdf, page, Path(out) / str(doc))
+        row["missing"] = "".join(build.missing(log))
         row["compiled"] = made is not None
         done = [f for f in fits if f["lines"] is not None]
         row.update({"paragraphs": len(fits), "unlogged": len(fits) - len(done),
@@ -63,4 +64,6 @@ def summary(rows):
             out.append(f"{k:9s} median {v[len(v) // 2]:.3f}  p10 {v[len(v) // 10]:.3f}  p90 {v[9 * len(v) // 10]:.3f}")
     counts = {k: sum(r.get(k, 0) for r in ok) for k in ("paragraphs", "squeezed", "stretched", "shrunk", "short", "overflow")}
     out.append("paragraphs " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    gone = sorted(set("".join(r.get("missing", "") for r in ok)))
+    out.append(f"characters no font could draw: {len(gone)} ({''.join(gone)[:80]})")
     return "\n".join(out)

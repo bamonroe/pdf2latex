@@ -51,6 +51,14 @@ def fits(log, ps):
     return out
 
 
+MISSING = re.compile(r"Missing character: There is no (.)")
+
+
+def missing(log):
+    """The characters no font (fallback included) could draw, from LuaLaTeX's log."""
+    return sorted(set(MISSING.findall(log)))
+
+
 def typeset_page(pdf, page, out_dir):
     """Typeset one page into out_dir (page-NNN.tex and .pdf); returns (pdf path or None, fits, log)."""
     out_dir = Path(out_dir)

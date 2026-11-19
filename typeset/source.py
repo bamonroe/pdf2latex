@@ -5,7 +5,11 @@ for the font of each run of text (its full name, size and colour), matched to th
 import html
 import re
 import subprocess
+import unicodedata
 from dataclasses import dataclass, field
+
+from glyphs import decode, pdffonts
+from typeset import fonts
 
 BLOCK = re.compile(r'<block xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</block>', re.S)
 LINE = re.compile(r'<line xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</line>', re.S)
@@ -72,17 +76,17 @@ def text_layer(xml):
 
 
 def font_runs(xml, width):
-    """[(box in points, Font)] for each text run in pdftohtml -xml output for one page of the given width."""
+    """[(box in points, Font, text)] for each text run in pdftohtml -xml output for one page of the given width."""
     fonts = {i: (float(size), family, color) for i, size, family, color in FONTSPEC.findall(xml)}
     m = HTML_PAGE.search(xml)
     if not m:
         return []
     scale = width / int(m.group(2))
     out = []
-    for top, left, w, h, font, _ in RUN.findall(m.group(3)):
+    for top, left, w, h, font, text in RUN.findall(m.group(3)):
         size, family, color = fonts[font]
         b = (int(left) * scale, int(top) * scale, (int(left) + int(w)) * scale, (int(top) + int(h)) * scale)
-        out.append((b, Font(family, round(size * scale, 2), color.lower())))
+        out.append((b, Font(family, round(size * scale, 2), color.lower()), clean(re.sub(r"<[^>]+>", "", text))))
     return out
 
 
@@ -91,7 +95,7 @@ def assign(blocks, runs):
     for word in (w for b in blocks for l in b.lines for w in l.words):
         cx, cy = (word.box[0] + word.box[2]) / 2, (word.box[1] + word.box[3]) / 2
         best, far = None, float("inf")
-        for b, font in runs:
+        for b, font, _ in runs:
             d = max(b[0] - cx, 0, cx - b[2]) + max(b[1] - cy, 0, cy - b[3])
             if d < far:
                 best, far = font, d
@@ -105,5 +109,106 @@ def read(pdf, page):
     run = lambda cmd: subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=300).stdout  # noqa: E731
     p = ["-f", str(page), "-l", str(page)]
     w, h, blocks = text_layer(run(["pdftotext", "-q", "-bbox-layout", *p, str(pdf), "-"]))
-    assign(blocks, font_runs(run(["pdftohtml", "-q", "-xml", "-i", "-stdout", "-fontfullname", *p, str(pdf)]), w))
+    runs = font_runs(run(["pdftohtml", "-q", "-xml", "-i", "-stdout", "-fontfullname", *p, str(pdf)]), w)
+    assign(blocks, runs)
+    name_glyphs(blocks, runs, pdffonts.page_fonts(pdf, page), pdffonts.text_ops(pdf, page))
     return Page(page, w, h, blocks)
+
+
+def char_fonts(c, word, runs, ops, i=0):
+    """The fonts character c of a word may be in, likeliest first. A word can mix fonts (ε in maths italic,
+    } in the symbol font), and poppler drops characters it cannot name from its runs, so: runs beside the
+    word whose text holds c; then fonts the PDF draws text in inside the word's box, those no run there is
+    in first (the dropped glyph's), nearest to where the character falls in the word first; then the
+    word's own. Maths fonts come before text fonts."""
+    x0, y0, x1, y1 = word.box
+    near = [(b, font, text) for b, font, text in runs
+            if b[0] < x1 + 1 and b[2] > x0 - 1 and b[1] < y1 + 1 and b[3] > y0 - 1]
+    holding = [font.name for _, font, text in near if c in text]
+    shown = {fonts_bare(font.name) for _, font, _ in near}
+    at = x0 + (x1 - x0) * i / max(len(word.text), 1)      # where character i about starts
+    inside = [name for name, x, y, _ in sorted(ops, key=lambda o: abs(o[1] - at))
+              if x0 - 1.5 * (y1 - y0) <= x <= x1 + 1 and y0 - 2 <= y <= y1 + 2]   # a drawing may start a symbol early
+    hidden = [name for name in inside if fonts_bare(name) not in shown]
+    out = []
+    for name in holding + hidden + inside + ([word.font.name] if word.font else []):
+        if name not in out:
+            out.append(name)
+    # poppler names text fonts' glyphs (ligatures at these codes included), so an unnamed one is maths
+    return sorted(out, key=lambda n: not fonts.math(n))
+
+
+def name_char(c, word, runs, ops, i, font_names):
+    """What unnamed character c (the ith of word) is. Each candidate font (char_fonts) reads its code; a
+    reading confirmed by the PDF's drawing near the word (pypdf's text for a drawing in that font holds it)
+    wins, else the first font that can read the code at all."""
+    x0, y0, x1, y1 = word.box
+    near = [(name, text) for name, x, y, text in ops
+            if x0 - 3 * (y1 - y0) <= x <= x1 + 1 and y0 - 2 <= y <= y1 + 2]
+    first = None
+    for f in char_fonts(c, word, runs, ops, i):
+        g = decode.char(c, f, font_names)
+        if not g:
+            continue
+        if any(name == f and g in text for name, text in near):
+            return g
+        first = first or g
+    return first
+
+
+def remap(word, maths_runs, font_names):
+    """Correct the characters of a word that poppler wrote as a maths font's bare codes (decode.misread),
+    where a maths-font run beside the word holds that character; returns how many it corrected."""
+    x0, y0, x1, y1 = word.box
+    near = [(font, text) for b, font, text in maths_runs
+            if b[0] < x1 + 1 and b[2] > x0 - 1 and b[1] < y1 + 1 and b[3] > y0 - 1]
+    if not near:
+        return 0
+    out, n = [], 0
+    for c in word.text:
+        got = next((g for font, text in near if c in text for g in [decode.misread(c, font.name, font_names)] if g), None)
+        out.append(got or c)
+        n += bool(got)
+    word.text = "".join(out)
+    return n
+
+
+def fonts_bare(name):
+    return name.split("+", 1)[-1]
+
+
+def name_glyphs(blocks, runs, font_names, ops=()):
+    """Give unnamed characters their glyphs' Unicode (glyphs.decode), each read in its own run's font;
+    returns (named, still unnamed)."""
+    fixed = left = 0
+    maths_runs = [r for r in runs if fonts.math(r[1].name)]
+    for word in (w for b in blocks for l in b.lines for w in l.words):
+        misread = maths_runs and remap(word, maths_runs, font_names)
+        if not misread and not any(decode.unnamed(c) for c in word.text):
+            continue
+        out = []
+        for i, c in enumerate(word.text):
+            if decode.unnamed(c):
+                got = name_char(c, word, runs, ops, i, font_names)
+                fixed, left = fixed + bool(got), left + (not got)
+                out.append(got or c)
+            else:
+                out.append(c)
+        word.text = "".join(out)
+    for line in (l for b in blocks for l in b.lines):
+        join_negations(line)
+    return fixed, left
+
+
+def join_negations(line):
+    """TeX draws ≠ and ∉ as a slash (U+0338) laid over = or ∈, which the text layer gives first and often
+    as a word of its own; put it after its symbol and compose them."""
+    ws = line.words
+    for i in range(len(ws) - 1, -1, -1):
+        if ws[i].text.endswith("\u0338") and (len(ws[i].text) > 1 or i + 1 < len(ws)):
+            if len(ws[i].text) == 1:
+                nxt = ws[i + 1]
+                nxt.text = unicodedata.normalize("NFC", nxt.text[:1] + "\u0338" + nxt.text[1:])
+                del ws[i]
+            else:
+                ws[i].text = unicodedata.normalize("NFC", ws[i].text)

@@ -496,6 +496,48 @@ text does not hold. On heavy scans the gap between found and true lines is
 specks read as dots and lines framed too large. Six pages per profile is
 too few to tune the finder's constants on further.
 
+## Maths symbols
+
+`glyphs/` names the maths symbols a born-digital page's text layer leaves
+wrong. On a sample of 150 corpus pages, poppler left about 3,400
+characters unnamed: control codes, private-use characters, or U+FFFD
+instead of ≤, ∈, ∑ or ε. These come from fonts with no Unicode map: TeX's
+maths fonts, Symbol fonts, Times fonts in old TeX encodings, and MathType.
+Other symbols poppler wrote as the bare code of a maths font's glyph, such
+as "k" for TeX's double bar ‖, "h" and "i" for ⟨ ⟩, "0" for a prime, and
+"P" or "X" for ∑.
+
+- **Glyph names** (`glyphs/pdffonts.py`): each font's code-to-name map comes
+  from what the PDF says, either its `/Differences` or the encoding in its
+  embedded Type 1 program (TeX's fonts carry one).
+- **Fixed encodings** (`glyphs/encodings.py`) cover fonts that name
+  nothing: Adobe Symbol (also MathType's and Microsoft's, whose codes come as
+  U+F000 plus the code), and TeX's CMSY and CMMI.
+- **Names to Unicode** (`glyphs/names.py`): Adobe's glyph list and TeX's,
+  both shipped with TeX Live. They disagree on some names (TeX's `phi` is ϕ,
+  Adobe's φ), so TeX fonts read TeX's list first. Size variants
+  (`summationdisplay`, `parenleftbigg`) are their base symbol.
+- **Which font a character is in** (`typeset/source.py`): a word can mix
+  fonts, as ε in maths italic beside } in the symbol font does, and
+  poppler drops characters it cannot name from its font runs. So an
+  unnamed character's candidate fonts come from the runs and the PDF's own
+  drawing commands near the word (`pypdf`), maths fonts first. A
+  candidate's reading wins when the text pypdf decodes for a drawing in that
+  font, near the word, contains it.
+- **Bare codes** are corrected only in maths fonts without their own
+  ToUnicode map, and only where the font doesn't contain poppler's
+  character at any code (a "{" in the symbol font is its brace).
+- **Negation:** TeX draws ≠ and ∉ as a slash laid over the symbol, which
+  the text layer gives first; the two are composed into one character.
+
+On the same 150 pages this leaves 1,106 unnamed characters. 985 of them
+are one 2007 paper set in bitmap fonts whose glyph names are meaningless:
+its whole text layer needs OCR. The rest are mostly MathType and Elsevier
+subsets with private encodings. On 40 typeset pages, 5 characters had no
+glyph in any installed font. The decoder serves the typesetter so far. The
+line data (`linedata/`) still flags such lines as unmapped, and could use it
+when rebuilt.
+
 ## Typesetting
 
 `typeset/` (`scripts/typeset.py`) is the first pass at generating LaTeX:
@@ -620,6 +662,9 @@ across hardware or runtime versions without verifying it.
 - `lineocr/` is the lean line recognizer: character set, data loading and
   damage, model, training and scoring, and the page line finder and the
   benchmark on scanned pages.
+- `glyphs/` names the glyphs a text layer leaves without Unicode: glyph
+  names from the PDF's fonts, fixed maths and Symbol encodings, and glyph
+  lists.
 - `typeset/` typesets pages as LaTeX: the text layer's words and fonts,
   font mapping, paragraphs, the fitted LaTeX, compiling, and scoring against
   the original.
