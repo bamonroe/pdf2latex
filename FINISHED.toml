@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-synth-hotmetal"
+title = "Render the synthetic equations in a hot-metal journal look"
+description = "Hastings (1970) and most pre-1980 journals were set in hot metal (Monotype), not typed: Century-like faces, small sums with limits stacked over and under, slanted ⩾, script sizes unlike TeX's. Add a renderer (e.g. pdfLaTeX with fouriernc or LibreOffice with C059, text-size big operators) so the flagship test paper's look is in training. Calibrate by eye against Hastings without training on it."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "feature"
+created = 2026-11-19
+completed = 2026-11-19
+tags = []
+
+[[task]]
 id = "equation-synth-typewriter"
 title = "Render the synthetic equations as typewriter and hand-lettered maths"
 description = "Monospace text with symbols drawn in by hand-like strokes, uneven baselines, overstruck characters, scripts typed by half-line rolls, fraction bars as underscores or rules, for 1950s-1970s papers. Calibrate against the Hastings scans (without training on them)."
