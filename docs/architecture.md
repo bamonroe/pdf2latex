@@ -529,6 +529,14 @@ as "k" for TeX's double bar ‖, "h" and "i" for ⟨ ⟩, "0" for a prime, and
   character at any code (a "{" in the symbol font is its brace).
 - **Negation:** TeX draws ≠ and ∉ as a slash laid over the symbol, which
   the text layer gives first; the two are composed into one character.
+- **Maths alphabets** (`glyphs/alphabets.py`): a letter set in a Fraktur
+  font (EUFM), a blackboard font (MSBM), or as a capital in TeX's symbol
+  font or RSFS, is that alphabet's letter (𝔉, ℝ, ℳ), whatever the font's
+  Unicode map says. Those maps often give the plain letter.
+
+Still wrong: symbols whose own Unicode map is broken (a summation sign
+mapped to a Chinese character), and Word equations exported as drawn
+curves, which leave nothing to decode. Those need a recognizer.
 
 On the same 150 pages this leaves 1,106 unnamed characters. 985 of them
 are one 2007 paper set in bitmap fonts whose glyph names are meaningless:
@@ -568,8 +576,13 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   - its line count, size and line spacing
   - its shape: indent, hanging indent, ragged right, or a full last line
     that runs on into the next block
-  - its words as runs of one style. A word much smaller and raised is a
-    superscript.
+  - its words as runs of one style. Each character takes the style of the
+    font run it falls in, so a word mixing fonts, like "ϕ(F" in maths
+    italic and roman, is split where the style changes. A word much
+    smaller than its line, with its baseline raised or lowered, is a
+    superscript or subscript. Words closer than about an eighth of the size
+    are joined with no space, since poppler splits maths into many small
+    pieces.
 - **LaTeX** (`typeset/latex.py`): one LuaLaTeX document per page, at the
   page's size with no margins. Each paragraph is placed by
   `\AddToShipoutPictureFG` with its first baseline on the original's, and
@@ -583,13 +596,26 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   - **What this corrects:** mostly a substitute font being wider or
     narrower than the original. The fit is logged, and `typeset/build.py`
     reads it back.
+- **Display formulas** (`typeset/formulas.py`) are not reflowed. A block
+  counts as one when it lies mostly inside one of DocLayout-YOLO's
+  display-formula regions (when the corpus database has them), or when most
+  of its letters are in maths fonts. Each of its words, split by style, is
+  placed at its own left edge and size, on its line's baseline (or its own,
+  if it is a script). That keeps limits under operators and stacked scripts
+  where they were. Italic Greek uses Unicode's maths-italic letters, since
+  italic text fonts have no Greek.
 - **Scores** (`typeset/compare.py`): both pages are rendered at 100 dpi.
   - **ink** is the harmonic mean of the share of our ink within 2 pixels of
     the original's, and the reverse.
   - **words** is the share of the original's words read back from our PDF
     in order, both read in poppler's reading order.
+  - **maths_ink** is the same ink score, counted only inside the
+    display-formula regions.
   - An overlay image shows the original's ink in red, ours in blue, and
     both in black.
+  - The words score compares against poppler's own text, so it counts
+    corrected symbols (𝔉 for F, ∥ for k) as mismatches. For maths, the
+    ink scores are the fair ones.
 
 On 40 random born-digital pages (`typeset.py sample`, 2026-11-19), all
 compiled, in about a second a page:
@@ -601,7 +627,20 @@ compiled, in about a second a page:
 | extra  | 0.006  | 0.147       | 0.000      |
 
 Of 1,110 paragraphs, 42 were narrowed, 59 widened and 7 shrunk; 23 ended
-short and 1 still overflowed.
+short and 1 still overflowed. Since then, with scripts, joined maths pieces
+and placed formulas, the same sample scores ink 0.865 and words 0.996.
+
+On 40 equation-heavy pages (`sample --maths 3`, at least three display
+formulas each, 2026-11-19), here is ink overlap inside the formulas at each
+step:
+
+| step                                       | median | worst tenth |
+|--------------------------------------------|--------|-------------|
+| formulas reflowed as paragraphs            | 0.800  | 0.394       |
+| words placed where they were               | 0.890  | 0.746       |
+| plus each character styled by its own font | 0.895  | 0.753       |
+
+The whole pages score ink 0.879.
 
 Ink is the weaker score, for three reasons:
 - **Line breaks:** reflowed paragraphs break lines in other places than
@@ -612,7 +651,8 @@ Ink is the weaker score, for three reasons:
   glyph.
 
 **Still to do:**
-- rules and vector drawings
+- rules and vector drawings, including fraction bars, which the placed
+  formulas lack
 - figures as image crops
 - display equations as LaTeX from the teacher
 - scanned pages, through the line finder and recognizer, which needs it to

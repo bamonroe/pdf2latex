@@ -1,0 +1,82 @@
+"""Display formulas, set piece by piece where they were rather than reflowed as paragraphs.
+
+A formula stacks things a paragraph cannot: limits under an operator, the two halves of a fraction,
+scripts the text layer splits into lines of their own. So a block that is a display formula has each of
+its words placed at its own baseline, left edge and size, in its own style, with no fitting. A block is a
+display formula when it lies mostly inside one of the layout detector's display-formula regions, or most
+of its letters are in maths fonts. The result looks like the formula; its LaTeX is not yet semantic (that
+needs a maths recognizer).
+"""
+import statistics
+from dataclasses import dataclass
+
+from typeset import fonts
+from typeset.paragraphs import SCRIPT, Run, placements, segments, style_of, word_baseline, word_size
+
+MATHS_SHARE = 0.5      # share of a block's letters in maths fonts that makes it a formula
+INSIDE = 0.5           # share of a block's area inside a formula region that makes it one
+
+
+@dataclass
+class Piece:
+    x: float
+    baseline: float
+    size: float
+    family: str
+    run: Run
+
+
+def maths_share(block):
+    ws = [w for l in block.lines for w in l.words]
+    total = sum(len(w.text) for w in ws)
+    return sum(len(w.text) for w in ws if w.font and fonts.math(w.font.name)) / max(total, 1)
+
+
+def inside(box, regions):
+    """The largest share of box's area inside any one region (all in points)."""
+    x0, y0, x1, y1 = box
+    a = max((x1 - x0) * (y1 - y0), 1e-6)
+    best = 0.0
+    for r0, s0, r1, s1 in regions:
+        w, h = min(x1, r1) - max(x0, r0), min(y1, s1) - max(y0, s0)
+        if w > 0 and h > 0:
+            best = max(best, w * h / a)
+    return best
+
+
+def is_formula(block, regions):
+    return inside(block.box, regions) >= INSIDE or maths_share(block) >= MATHS_SHARE
+
+
+def family_of(words):
+    count = {}
+    for w in words:
+        key = fonts.family(w.font.name) if w.font else None
+        if key:
+            count[key] = count.get(key, 0) + len(w.text)
+    return max(count, key=count.get) if count else "times"
+
+
+def pieces(block):
+    """The block's words as pieces, each in its own font's family (maths fonts take the block's). A word
+    sits on its line's baseline unless it is a script: a word's own box gives a poor baseline for symbol
+    fonts, whose boxes are taller or deeper than the text's."""
+    ws = [w for l in block.lines for w in l.words]
+    default = family_of(ws)
+    place = placements(block.lines)
+    out = []
+    for line in block.lines:
+        sizes = [word_size(w) for w in line.words]
+        base = statistics.median(word_baseline(w) for w, z in zip(line.words, sizes) if z >= SCRIPT * max(sizes))
+        for w, z in zip(line.words, sizes):
+            script = place[id(w)][0] or (z < SCRIPT * max(sizes))
+            y, done = (word_baseline(w) if script else base), 0
+            for text, font in segments(w):
+                (bold, italic), color = style_of(font)
+                family = (fonts.family(font.name) if font else None) or default
+                x = w.box[0] + (w.box[2] - w.box[0]) * done / max(len(w.text), 1)
+                if w.starts and len(w.starts) == len(w.text) and done and w.starts[done] > w.starts[done - 1]:
+                    x = w.starts[done]          # the segment opens a run of its own: start where it does
+                out.append(Piece(x, y, z, family, Run(text, bold, italic, color)))
+                done += len(text)
+    return out

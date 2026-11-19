@@ -214,6 +214,7 @@ fitted to its place, and score them against the original:
 ```sh
 scripts/dev.sh run python3 scripts/typeset.py page paper.pdf 6,8 --out testing/typeset
 scripts/dev.sh run python3 scripts/typeset.py sample --pages 40   # random corpus pages, summarized
+scripts/dev.sh run python3 scripts/typeset.py sample --maths 3    # pages with 3+ display formulas
 ```
 
 `page` writes `page-NNN.tex` and `page-NNN.pdf` for each page (1-based) into
@@ -221,7 +222,8 @@ scripts/dev.sh run python3 scripts/typeset.py sample --pages 40   # random corpu
 `overlay-NNN.png`: the original's ink in red, ours in blue, both in black.
 `sample` typesets `--pages` random born-digital corpus pages, one per
 document (`--seed`, `--jobs`), into `testing/typeset/sample` and summarizes
-them; it needs the corpus database. Compiling uses LuaLaTeX, whose font cache
+them; it needs the corpus database. `--maths K` takes only pages with at least
+K display formulas, which are also scored on their own (`maths_ink`). Compiling uses LuaLaTeX, whose font cache
 is kept in `state/cache/texmf-var`. How it works and what the scores mean is
 in [typesetting](docs/architecture.md#typesetting).
 

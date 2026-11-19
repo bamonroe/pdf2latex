@@ -50,3 +50,10 @@ def test_negation_slashes_compose_with_their_symbol():
 
 def test_differences_arrays_give_glyph_names():
     assert pdffonts.differences({"/Differences": [1, "/alpha", "/beta", 40, "/parenleft"]}) == {1: "alpha", 2: "beta", 40: "parenleft"}
+
+
+def test_letters_in_maths_alphabet_fonts_become_those_alphabets():
+    from glyphs import alphabets
+    assert alphabets.convert("FH", "X+EUFM10") == "\U0001d509ℌ"           # 𝔉 ℌ
+    assert alphabets.convert("Rk", "X+MSBM10") == "ℝk"                    # ℝ; its lower case is other symbols
+    assert alphabets.convert("M", "Y+CMSY10") == "ℳ" and alphabets.convert("x", "Times-Italic") == "x"

@@ -11,14 +11,24 @@ import tempfile
 from pathlib import Path
 
 from corpus.db import ROOT
+from typeset import formulas as formula_blocks
 from typeset import latex, paragraphs, source
 
 CACHE = ROOT / "state" / "cache" / "texmf-var"
 FIT = re.compile(r"FIT (\d+) (\d+) (\d+) (\d+) (\d+) ([\d.]+)pt")
 
 
-def paras(page):
-    return [p for b in page.blocks for p in paragraphs.paragraphs(b)]
+def split(page, formulas=()):
+    """(paragraphs, formula pieces) for a page; formulas are display-formula boxes in 0-1000 units."""
+    regions = [(x0 * page.width / 1000, y0 * page.height / 1000, x1 * page.width / 1000, y1 * page.height / 1000)
+               for x0, y0, x1, y1 in formulas]
+    paras, pieces = [], []
+    for b in page.blocks:
+        if formula_blocks.is_formula(b, regions):
+            pieces += formula_blocks.pieces(b)
+        else:
+            paras += paragraphs.paragraphs(b)
+    return paras, pieces
 
 
 def compile_tex(tex, out):
@@ -59,13 +69,14 @@ def missing(log):
     return sorted(set(MISSING.findall(log)))
 
 
-def typeset_page(pdf, page, out_dir):
-    """Typeset one page into out_dir (page-NNN.tex and .pdf); returns (pdf path or None, fits, log)."""
+def typeset_page(pdf, page, out_dir, formulas=()):
+    """Typeset one page into out_dir (page-NNN.tex and .pdf); returns (pdf path or None, fits, log).
+    formulas are the page's display-formula boxes (0-1000 units), when the layout detector found them."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pg = source.read(pdf, page)
-    ps = paras(pg)
-    tex = latex.document(pg, ps)
+    ps, pieces = split(pg, formulas)
+    tex = latex.document(pg, ps, pieces)
     stem = out_dir / f"page-{page:03d}"
     stem.with_suffix(".tex").write_text(tex)
     log = compile_tex(tex, stem.with_suffix(".pdf"))

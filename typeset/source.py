@@ -8,7 +8,7 @@ import subprocess
 import unicodedata
 from dataclasses import dataclass, field
 
-from glyphs import decode, pdffonts
+from glyphs import alphabets, decode, pdffonts
 from typeset import fonts
 
 BLOCK = re.compile(r'<block xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</block>', re.S)
@@ -33,6 +33,8 @@ class Word:
     text: str
     box: tuple
     font: Font = None
+    fonts: list = None          # each character's font, where the word mixes them (ϕ(F: maths italic, roman)
+    starts: list = None         # ... and the left edge of the run each character is in
 
 
 @dataclass
@@ -111,8 +113,28 @@ def read(pdf, page):
     w, h, blocks = text_layer(run(["pdftotext", "-q", "-bbox-layout", *p, str(pdf), "-"]))
     runs = font_runs(run(["pdftohtml", "-q", "-xml", "-i", "-stdout", "-fontfullname", *p, str(pdf)]), w)
     assign(blocks, runs)
+    char_fonts_by_run(blocks, runs)
     name_glyphs(blocks, runs, pdffonts.page_fonts(pdf, page), pdffonts.text_ops(pdf, page))
     return Page(page, w, h, blocks)
+
+
+def char_fonts_by_run(blocks, runs):
+    """Give each word whose characters fall in runs of different fonts its per-character fonts: character
+    i is taken to sit at its share of the word's width, in the run whose box holds that point."""
+    for word in (w for b in blocks for l in b.lines for w in l.words):
+        x0, y0, x1, y1 = word.box
+        mine = [(b, font) for b, font, _ in runs if b[0] < x1 and b[2] > x0 and b[1] < y1 and b[3] > y0]
+        if len({font for _, font in mine}) < 2:
+            continue
+        n = len(word.text)
+        per = []
+        for i in range(n):
+            x = x0 + (x1 - x0) * (i + 0.5) / n
+            per.append(next(((b, font) for b, font in mine if b[0] <= x <= b[2]),
+                            min(mine, key=lambda m: min(abs(m[0][0] - x), abs(m[0][2] - x)))))
+        if len({font for _, font in per}) > 1:
+            word.fonts = [font for _, font in per]
+            word.starts = [max(b[0], x0) for b, _ in per]
 
 
 def char_fonts(c, word, runs, ops, i=0):
@@ -197,7 +219,17 @@ def name_glyphs(blocks, runs, font_names, ops=()):
         word.text = "".join(out)
     for line in (l for b in blocks for l in b.lines):
         join_negations(line)
+        for word in line.words:
+            letters_in_alphabet(word)
     return fixed, left
+
+
+def letters_in_alphabet(word):
+    """Letters set in Fraktur, blackboard or script fonts as those alphabets' letters (glyphs.alphabets)."""
+    if word.fonts and len(word.fonts) == len(word.text):
+        word.text = "".join(alphabets.convert(c, f.name if f else None) for c, f in zip(word.text, word.fonts))
+    elif word.font:
+        word.text = alphabets.convert(word.text, word.font.name)
 
 
 def join_negations(line):

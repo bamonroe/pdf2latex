@@ -6,8 +6,9 @@ usage: scripts/dev.sh run python3 scripts/typeset.py COMMAND ...
   page PDF PAGES [--out DIR]
                     typeset pages (1-based, comma-separated) to DIR/page-NNN.tex and .pdf, and score each
                     against the original (ink overlap, words read back); DIR/overlay-NNN.png shows both
-  sample [--pages N] [--seed S] [--jobs N] [--out DIR]
-                    typeset N random born-digital corpus pages, one per document, and summarize the scores
+  sample [--pages N] [--seed S] [--jobs N] [--out DIR] [--maths K]
+                    typeset N random born-digital corpus pages, one per document, and summarize the scores;
+                    with --maths, only pages with at least K display formulas, also scored inside them
 
 DIR defaults to testing/typeset. Needs the corpus database for sample.
 """
@@ -33,6 +34,7 @@ def main(argv):
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--jobs", type=int, default=8)
     s.add_argument("--out", default="testing/typeset/sample")
+    s.add_argument("--maths", type=int, default=0, help="only pages with at least this many display formulas")
     args = p.parse_args(argv)
     if args.command == "page":
         for page in (int(x) for x in args.pages.split(",")):
@@ -44,7 +46,7 @@ def main(argv):
             compare.overlay(args.pdf, page, made, Path(args.out) / f"overlay-{page:03d}.png")
             print(f"page {page}: {made}", json.dumps(scores))
     else:
-        rows = bench.bench(db.connect(), args.out, args.pages, args.seed, args.jobs, say=lambda m: None)
+        rows = bench.bench(db.connect(), args.out, args.pages, args.seed, args.jobs, say=lambda m: None, maths=args.maths)
         print(bench.summary(rows))
 
 

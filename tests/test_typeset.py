@@ -37,8 +37,8 @@ def test_blocks_split_at_indents_and_join_broken_words():
 
 def test_styles_become_runs_and_text_is_escaped():
     p = paragraphs.Paragraph(0, 10, 100, 1, 10, 12, "times", runs=[
-        paragraphs.Run("50% of"), paragraphs.Run("x_1", italic=True), paragraphs.Run("6", sup=True)])
-    assert latex.text(p) == r"50\% of \textit{x\_1}\textsuperscript{6}"
+        paragraphs.Run("50% of"), paragraphs.Run("x_1", italic=True), paragraphs.Run("6", sup=True, space=False), paragraphs.Run("2", sub=True, space=False)])
+    assert latex.text(p) == r"50\% of \textit{x\_1}\textsuperscript{6}\textsubscript{2}"
     assert latex.escape("a\x14bc") == "abc"
     assert latex.shape(p).endswith(r"\relax")       # or a page number after it joins the setting
 

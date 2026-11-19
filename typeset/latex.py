@@ -68,6 +68,18 @@ PREAMBLE = r"""\documentclass{article}
 """
 
 
+GREEK_ITALIC = {**{chr(0x3B1 + i): chr(0x1D6FC + i) for i in range(25)},
+                **{chr(0x391 + i): chr(0x1D6E2 + i) for i in range(25) if i != 0x11},
+                "\u03f5": "\U0001d716", "\u03d1": "\U0001d717", "\u03d5": "\U0001d719", "\u03f1": "\U0001d71a",
+                "\u03d6": "\U0001d71b", "\u2202": "\U0001d715"}
+
+
+def italic_greek(text):
+    """Greek letters as Unicode's maths italic letters: italic text fonts have no Greek, and the maths
+    fallback's plain Greek is upright, so italic Greek (TeX's maths letters) needs the maths italic ones."""
+    return "".join(GREEK_ITALIC.get(c, c) for c in text)
+
+
 def escape(text):
     """Text safe for LaTeX: its special characters escaped, control and private-use characters (glyphs a
     font left without a Unicode value) dropped."""
@@ -79,9 +91,11 @@ def run(r):
     if r.bold:
         t = rf"\textbf{{{t}}}"
     if r.italic:
-        t = rf"\textit{{{t}}}"
+        t = rf"\textit{{{italic_greek(t)}}}"
     if r.sup:
         t = rf"\textsuperscript{{{t}}}"
+    if r.sub:
+        t = rf"\textsubscript{{{t}}}"
     if r.color != "#000000":
         t = rf"\textcolor[HTML]{{{r.color[1:].upper()}}}{{{t}}}"
     return t
@@ -90,7 +104,7 @@ def run(r):
 def text(p):
     out = ""
     for r in p.runs:
-        out += ("" if not out or r.sup else " ") + run(r)
+        out += (" " if out and r.space else "") + run(r)
     return out
 
 
@@ -123,12 +137,19 @@ def put(i, p, page_height):
             rf"{{{p.size:.2f}bp}}{{{p.skip:.2f}bp}}{{{shape(p)}}}{{{text(p)}}}}}")
 
 
-def document(page, paras):
-    """LaTeX for one page and its paragraphs (in reading order)."""
-    used = sorted({p.family for p in paras} - {"times"})
+def place(piece, page_height):
+    r"""One formula piece's \put: its text at its own baseline and size, not fitted."""
+    fam = "" if piece.family == "times" else family_command(piece.family)
+    return (rf"\put({piece.x:.2f},{page_height - piece.baseline:.2f}){{\makebox[0pt][l]{{{fam}"
+            rf"\fontsize{{{piece.size:.2f}bp}}{{{piece.size:.2f}bp}}\selectfont {run(piece.run)}}}}}")
+
+
+def document(page, paras, pieces=()):
+    """LaTeX for one page: its paragraphs (in reading order) and its formulas' pieces."""
+    used = sorted({p.family for p in [*paras, *pieces]} - {"times"})
     families = "\n".join(rf"\newfontfamily{family_command(k)}{{{fonts.FAMILIES[k][1]}}}[RawFeature={{fallback=fallback}}]"
                          for k in used)
-    body = "\n".join(put(i, p, page.height) for i, p in enumerate(paras))
+    body = "\n".join([put(i, p, page.height) for i, p in enumerate(paras)] + [place(q, page.height) for q in pieces])
     return (PREAMBLE % {"w": page.width, "h": page.height, "families": families, "tries": FIT_TRIES,
                           "step": STEP, "narrowest": 1000 - SQUEEZE, "widest": 1000 + SQUEEZE}
             + "\\AddToShipoutPictureFG*{\\setlength\\unitlength{1bp}%\n" + body + "}\n\\null\n\\end{document}\n")

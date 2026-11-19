@@ -12,7 +12,10 @@ from dataclasses import dataclass, field
 from typeset import fonts
 
 DESCENT = 0.2       # share of a text-layer line box below the baseline (Times 0.20, Computer Modern 0.22)
-SUP = 0.8           # a word this much smaller than its paragraph, and raised, is a superscript
+SCRIPT = 0.85       # a word this much smaller than its line, raised or lowered, is a super- or subscript
+RAISED = 0.2        # ... raised: its baseline this share of the line's size above the line's
+LOWERED = 0.08      # ... lowered: its baseline this share below
+GAP = 0.12          # words closer than this share of the size are one (maths set as many pieces)
 
 
 @dataclass
@@ -22,6 +25,8 @@ class Run:
     italic: bool = False
     color: str = "#000000"
     sup: bool = False
+    sub: bool = False
+    space: bool = True       # a space before it
 
 
 @dataclass
@@ -78,20 +83,66 @@ def words(lines):
     return [w for w, _ in out]
 
 
+def segments(word):
+    """[(text, font)] for the word: one segment, or one per run of characters in the same style when its
+    characters' fonts differ (and still number one per character after glyph naming)."""
+    if not word.fonts or len(word.fonts) != len(word.text):
+        return [(word.text, word.font)]
+    out = []
+    for c, f in zip(word.text, word.fonts):
+        if out and style_of(out[-1][1]) == style_of(f):
+            out[-1] = (out[-1][0] + c, out[-1][1])
+        else:
+            out.append((c, f))
+    return out
+
+
+def style_of(font):
+    return (fonts.style(font.name) if font else (False, False)), (font.color if font else "#000000")
+
+
+def word_baseline(word):
+    return word.box[3] - DESCENT * (word.box[3] - word.box[1])
+
+
+def placements(lines):
+    """{id(word): (script, space before)} for the words of the paragraph's lines. script is "sup", "sub"
+    or None, by the word's size and baseline against its line's full-size words; a word is joined to the
+    one before it when the gap between them is under GAP of the size."""
+    out = {}
+    for line in lines:
+        sizes = [word_size(w) for w in line.words]
+        full = max(sizes)
+        base = statistics.median(word_baseline(w) for w, z in zip(line.words, sizes) if z >= SCRIPT * full)
+        prev = None
+        for w, z in zip(line.words, sizes):
+            script = None
+            if z < SCRIPT * full:
+                if word_baseline(w) < base - RAISED * full:
+                    script = "sup"
+                elif word_baseline(w) > base + LOWERED * full:
+                    script = "sub"
+            space = prev is None or w.box[0] - prev.box[2] > GAP * full
+            out[id(w)] = (script, space)
+            prev = w
+    return out
+
+
 def runs(ws, size, lines):
-    """Words grouped into runs of one style; a run starts wherever bold, italic, colour or raising change."""
-    centre = {id(w): (l.box[1] + l.box[3]) / 2 for l in lines for w in l.words}
+    """Words grouped into runs of one style; a run starts wherever bold, italic, colour or script change.
+    Each word keeps whether a space came before it."""
+    place = placements(lines)
     out = []
     for w in ws:
-        bold, italic = fonts.style(w.font.name) if w.font else (False, False)
-        raised = (w.box[1] + w.box[3]) / 2 < centre.get(id(w), w.box[3]) - 0.1 * size
-        sup = word_size(w) < SUP * size and raised
-        color = w.font.color if w.font else "#000000"
-        key = (bold, italic, color, sup)
-        if out and (out[-1].bold, out[-1].italic, out[-1].color, out[-1].sup) == key:
-            out[-1].text += ("" if sup else " ") + w.text
-        else:
-            out.append(Run(w.text, bold, italic, color, sup))
+        script, space = place.get(id(w), (None, True))
+        for k, (text, font) in enumerate(segments(w)):
+            (bold, italic), color = style_of(font)
+            gap = space and k == 0
+            key = (bold, italic, color, script == "sup", script == "sub")
+            if out and (out[-1].bold, out[-1].italic, out[-1].color, out[-1].sup, out[-1].sub) == key:
+                out[-1].text += (" " if gap else "") + text
+            else:
+                out.append(Run(text, bold, italic, color, script == "sup", script == "sub", gap and bool(out)))
     return out
 
 

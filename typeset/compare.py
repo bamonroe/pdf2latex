@@ -3,6 +3,7 @@
 ink     both pages rendered at DPI and thresholded; precision is the share of our ink within TOLERANCE
         pixels of the original's, recall the share of the original's within TOLERANCE of ours, and ink their
         harmonic mean. Rules, figures and images we do not yet set count against recall.
+maths_ink  ink, counted only inside the page's display formulas (DocLayout-YOLO's isolate_formula boxes)
 words   the share of the original's words read back from our PDF in order, and the share of ours not in
         the original, as layoutbench.textscore scores OCR. Both are read in poppler's reading order, not
         -layout's, which interleaves columns line by line and so would score different line breaks as
@@ -45,17 +46,37 @@ def text(pdf, page):
                           capture_output=True, text=True, timeout=300).stdout
 
 
-def compare(original, page, ours):
-    """{ink, precision, recall, words, extra} for our one-page PDF against the original's page."""
+def overlap(ma, mb, keep=None):
+    """(precision, recall, F1) of ink mb against ma, within TOLERANCE, counting only pixels in keep."""
+    keep = np.ones_like(ma) if keep is None else keep
+    precision = float((mb & near(ma) & keep).sum() / max((mb & keep).sum(), 1))
+    recall = float((ma & near(mb) & keep).sum() / max((ma & keep).sum(), 1))
+    return precision, recall, 2 * precision * recall / max(precision + recall, 1e-9)
+
+
+def area(shape, boxes):
+    """A mask of the boxes (0-1000 page units)."""
+    m = np.zeros(shape, bool)
+    h, w = shape
+    for x0, y0, x1, y1 in boxes:
+        m[int(y0 * h / 1000):int(y1 * h / 1000) + 1, int(x0 * w / 1000):int(x1 * w / 1000) + 1] = True
+    return m
+
+
+def compare(original, page, ours, maths=()):
+    """{ink, precision, recall, words, extra} for our one-page PDF against the original's page, and
+    maths_ink, ink overlap inside the display-formula boxes maths (0-1000 units), when there are any."""
     a, b = render(original, page), render(ours, 1)
     if a.size != b.size:
         b = b.resize(a.size)
     ma, mb = ink(a), ink(b)
-    precision = float((mb & near(ma)).sum() / max(mb.sum(), 1))
-    recall = float((ma & near(mb)).sum() / max(ma.sum(), 1))
+    precision, recall, f1 = overlap(ma, mb)
     words, extra, _ = textscore.score(text(original, page), text(ours, 1))
-    return {"ink": round(2 * precision * recall / max(precision + recall, 1e-9), 4), "precision": round(precision, 4),
-            "recall": round(recall, 4), "words": round(words, 4), "extra": round(extra, 4)}
+    out = {"ink": round(f1, 4), "precision": round(precision, 4), "recall": round(recall, 4),
+           "words": round(words, 4), "extra": round(extra, 4)}
+    if maths:
+        out["maths_ink"] = round(overlap(ma, mb, area(ma.shape, maths))[2], 4)
+    return out
 
 
 def overlay(original, page, ours, out):

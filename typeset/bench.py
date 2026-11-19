@@ -11,20 +11,42 @@ from linedata.build import documents
 from typeset import build, compare
 
 
-def sample(con, n, seed=0):
-    """[(document, pdf path, page)]: n pages, from n different documents where there are enough."""
+FORMULAS = """SELECT r.page, r.x0, r.y0, r.x1, r.y1 FROM regions r JOIN runs u ON u.id = r.run_id
+               WHERE u.stage = 'layout:doclayout-yolo' AND r.label = 'isolate_formula' AND r.document_id = ?"""
+
+
+def formulas(con, doc):
+    """{page: [display-formula boxes, 0-1000 units]} from DocLayout-YOLO's regions."""
+    out = {}
+    for page, *box in con.execute(FORMULAS, (doc,)):
+        out.setdefault(page, []).append(tuple(box))
+    return out
+
+
+def sample(con, n, seed=0, maths=0):
+    """[(document, pdf path, page, formula boxes)]: n pages, one per document; with maths, pages with at
+    least that many display formulas."""
     docs = documents(con)
     rng = random.Random(seed)
-    picked = rng.sample(docs, min(n, len(docs)))
-    return [(d, str(ROOT / path), rng.choice(pages)) for d, path, _, pages in picked]
+    rng.shuffle(docs)
+    out = []
+    for d, path, _, pages in docs:
+        boxes = formulas(con, d)
+        choices = [p for p in pages if len(boxes.get(p, [])) >= maths] if maths else pages
+        if choices:
+            page = rng.choice(choices)
+            out.append((d, str(ROOT / path), page, boxes.get(page, [])))
+        if len(out) == n:
+            break
+    return out
 
 
 def one(task):
-    doc, pdf, page, out = task
+    doc, pdf, page, maths, out = task
     t = time.time()
     row = {"document": doc, "page": page}
     try:
-        made, fits, log = build.typeset_page(pdf, page, Path(out) / str(doc))
+        made, fits, log = build.typeset_page(pdf, page, Path(out) / str(doc), maths)
         row["missing"] = "".join(build.missing(log))
         row["compiled"] = made is not None
         done = [f for f in fits if f["lines"] is not None]
@@ -33,7 +55,7 @@ def one(task):
                     "shrunk": sum(f["shrink"] > 0.005 for f in done), "max_shrink": max((f["shrink"] for f in done), default=0),
                     "short": sum(f["lines"] < f["target"] for f in done), "overflow": sum(f["lines"] > f["target"] for f in done)})
         if made:
-            row.update(compare.compare(pdf, page, made))
+            row.update(compare.compare(pdf, page, made, maths))
             compare.overlay(pdf, page, made, Path(out) / str(doc) / f"overlay-{page:03d}.png")
     except Exception as e:
         row["error"] = f"{type(e).__name__}: {e}"[:300]
@@ -42,12 +64,12 @@ def one(task):
     return row
 
 
-def bench(con, out, n=40, seed=0, jobs=8, say=print):
+def bench(con, out, n=40, seed=0, jobs=8, say=print, maths=0):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     with Pool(jobs) as pool, open(out / "results.jsonl", "w") as f:
-        for row in pool.imap_unordered(one, [(*t, str(out)) for t in sample(con, n, seed)]):
+        for row in pool.imap_unordered(one, [(*t, str(out)) for t in sample(con, n, seed, maths)]):
             f.write(json.dumps(row) + "\n")
             rows.append(row)
             say(json.dumps({k: v for k, v in row.items() if k != "trace"}))
@@ -58,7 +80,7 @@ def summary(rows):
     """Lines of text: pages compiled, medians and spread of the scores, and what the fitting did."""
     ok = [r for r in rows if r.get("compiled")]
     out = [f"{len(rows)} pages, {len(ok)} compiled, {sum('error' in r for r in rows)} errors"]
-    for k in ("ink", "precision", "recall", "words", "extra"):
+    for k in ("ink", "maths_ink", "precision", "recall", "words", "extra"):
         v = sorted(r[k] for r in ok if k in r)
         if v:
             out.append(f"{k:9s} median {v[len(v) // 2]:.3f}  p10 {v[len(v) // 10]:.3f}  p90 {v[9 * len(v) // 10]:.3f}")

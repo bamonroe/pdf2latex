@@ -14,13 +14,16 @@ FAMILIES = {                     # key: (pattern on the font name, installed fon
     "lm-sans": (r"CMSS|LMSans|SFSS|CMU ?Sans", "Latin Modern Sans"),
     "helvetica": (r"Helvetica|Arial|Sans|Myriad|Frutiger|Univers|Gill|Verdana|Calibri|Futura|Optima|Avenir|"
                   r"Segoe|Tahoma|Lucida ?Sans|Interstate|Syntax", "Nimbus Sans"),
-    "lm-roman": (r"CMR\d|CMBX|CMTI|CMSL|CMCSC|CMB\d|CMU ?Serif|LMRoman|SFRM|SFBX|SFTI|SFSL|SFCC", "Latin Modern Roman"),
+    "lm-roman": (r"CMR\d|CMBX|CMTI|CMSL|CMCSC|CMB\d|CMU ?Serif|LMRoman|SFRM|SFBX|SFTI|SFSL|SFCC|"
+                 r"^(dc|ec|tc)(r|rm|bx|ti|it|sl|cc|sc|b)\d", "Latin Modern Roman"),   # DC/EC: T1 Computer Modern
     "palatino": (r"Palatino|Palladio|P052|Pagella|Book ?Antiqua", "P052"),
     "century": (r"Century|Schlbk|C059|Schoolbook", "C059"),
     "times": (r"", "Nimbus Roman"),     # everything else: the commonest journal face
 }
-BOLD = re.compile(r"Bold|Bd\b|Black|Heavy|Semibold|SemiBold|Demi|CMBX|CMB\d|SFBX|\.B$|\.BI$|-B$|-BI$")
-ITALIC = re.compile(r"Italic|Ital|Oblique|It$|-It|It\d|Slant|Kursiv|CMTI|CMSL|SFTI|SFSL|\.I$|\.BI$|-I$|-BI$")
+BOLD = re.compile(r"Bold|Bd\b|Black|Heavy|Semibold|SemiBold|Demi|(?i:CMBX|CMB\d|SFBX|^(dc|ec)(bx|b)\d)|"
+                  r"\.B$|\.BI$|-B$|-BI$")
+ITALIC = re.compile(r"Italic|Ital|Oblique|It$|-It|It\d|Slant|Kursiv|(?i:CMTI|CMSL|SFTI|SFSL|^(dc|ec)(ti|it|sl)\d)|"
+                    r"\.I$|\.BI$|-I$|-BI$")
 
 
 def bare(name):
