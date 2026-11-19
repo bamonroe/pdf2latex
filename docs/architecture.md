@@ -699,8 +699,8 @@ typesetter.
 - **Trees** (`equations/tree.py`): an equation is a tree of what it is
   (symbols as Unicode, scripts, fractions, roots, big operators, functions,
   fences, accents, styled letters, words, spaces, matrices, cases), not of
-  how LaTeX spells it. Every renderer draws the same tree: pdfLaTeX,
-  LibreOffice Math and a simulated typewriter.
+  how LaTeX spells it. Every renderer draws the same tree: pdfLaTeX (as TeX
+  and as hot-metal journals), LibreOffice Math and a simulated typewriter.
 - **Canonical LaTeX** (`equations/latex.py`): one spelling per construct.
   Scripts are always braced, subscript first, with a prime before both
   (`x ' _ { i }`); fractions are `\frac`; growing fences are `\left`/`\right`
@@ -727,6 +727,17 @@ typesetter.
   `pxfonts`), at 10–12 pt and 150–400 dpi. A batch that does not compile is
   halved until the bad equation is alone and dropped; none of the first
   2,000 failed.
+- **Hot metal** (`equations/hotmetal.py`), for journals set in Monotype
+  before about 1980, as Hastings (1970) in Biometrika: the same pdfLaTeX
+  drawing with another preamble, so the canonical LaTeX compiles unchanged.
+  Letters and digits come from an old journal text face through `mathastext`
+  (italic): Century Schoolbook, Bookman or Utopia, or Computer Modern (which
+  descends from Monotype Modern 8A) or Times. Monotype habits are TeX
+  redefinitions: sums, products and big set operators are text-sized with
+  their limits stacked over and under; integrals are text-sized with side
+  limits; scripts are larger (8 on 10 point, not 7); `\leq` and `\geq` draw
+  slanted (⩽ ⩾). Fourier's New Century maths (`fouriernc`) would be closer but
+  is not in the image's TeX Live. None of 300 equations failed in any face.
 - **LibreOffice Math** (`equations/starmath.py`, `equations/office.py`), for
   the look of Word and OpenOffice equations: their spacing, script sizes and
   big operators differ visibly from TeX's. The tree is written in StarMath,
@@ -768,14 +779,15 @@ typesetter.
   (Courier), Liberation Mono, DejaVu Sans Mono (Letter Gothic-like) and Latin
   Modern Mono (Prestige Elite-like). No external program runs: about 9 ms an
   equation. Hastings (1970), the first test paper, was set in hot metal
-  rather than typed, so it tests the other looks more than this one.
+  rather than typed, so it tests the hot-metal look more than this one.
 - **Dataset** (`equations/build.py`): `<root>/<split>/<k>.tar`, one root per
   renderer (`state/equations/v1` for pdfLaTeX, `state/equations/libreoffice-v1`,
-  `state/equations/typewriter-v1`),
+  `state/equations/typewriter-v1`, `state/equations/hotmetal-v1`),
   1,000 equations each, in the line data's WebDataset layout (`<seed>.png`
   and `<seed>.json` with the LaTeX, renderer, font, size and resolution, and
   for LibreOffice the StarMath source). Validation seeds start at 10⁹, and
-  LibreOffice's seeds 2×10⁹ and the typewriter's 3×10⁹ further on, so the renderers draw different
+  LibreOffice's seeds 2×10⁹, the typewriter's 3×10⁹ and hot metal's 4×10⁹
+  further on, so the renderers draw different
   equations. Each batch of 50 shares one look, drawn from
   its own seed, so shards rebuild identically and a build resumes by
   skipping finished shards. Images are clean: damage is added at load time,
@@ -847,7 +859,7 @@ across hardware or runtime versions without verifying it.
   and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
-  drawing with pdfLaTeX, with LibreOffice Math and as typed (layout, typist,
+  drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,
   pen shapes, ink), and the datasets' shards.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).

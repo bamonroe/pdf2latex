@@ -126,3 +126,14 @@ def test_typed_scripts_roll_half_a_line():
     plain, sub, frac = typewriter.render([x, Scripts(x, i), Frac(x, n)], "courier", 12, 300)
     assert sub.height - plain.height >= 0.6 * 300 / 12          # half a line at six lines an inch, less ink
     assert frac.height > 2 * plain.height
+
+
+@pytest.mark.skipif(not shutil.which("pdflatex"), reason="needs pdfLaTeX")
+def test_hot_metal_draws_the_canonical_latex_in_every_face():
+    from equations import hotmetal
+    sources = [latex(equation(s)) for s in range(60)]
+    for style in hotmetal.STYLES:
+        assert all(hotmetal.render(sources, style, 10, 100))
+    small, display = hotmetal.render(["\\sum _ { i } x"], "century", 10, 300)[0], \
+        render(["\\sum _ { i } x"], "cm", 10, 300)[0]
+    assert small.height < display.height                     # sums are text-sized

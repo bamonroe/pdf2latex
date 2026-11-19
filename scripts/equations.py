@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic display equations for the equation reader: random equation trees written as canonical LaTeX and
-drawn by pdfLaTeX or LibreOffice Math in several fonts (see docs/architecture.md#synthetic-equations).
+drawn by pdfLaTeX (as TeX or as hot-metal journals), LibreOffice Math or a simulated typewriter in several
+fonts (see docs/architecture.md#synthetic-equations).
 
 usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
   sample [--count N] [--seed S] [--renderer R] [--style NAME] [--out DIR]
@@ -10,9 +11,9 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
                     write the split's first N equations as 1,000-equation tars under ROOT/<split>/,
                     keeping shards already built; one JSON summary line per shard
 
-R is pdflatex (default), libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
+R is pdflatex (default), hotmetal, libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
 pdflatex, state/equations/libreoffice-v1 for libreoffice and
-state/equations/typewriter-v1 for typewriter.
+state/equations/typewriter-v1 for typewriter and state/equations/hotmetal-v1 for hotmetal.
 """
 import argparse
 import sys
@@ -24,7 +25,7 @@ from equations.generate import equation  # noqa: E402
 from equations.latex import latex  # noqa: E402
 
 ROOTS = {"pdflatex": "state/equations/v1", "libreoffice": "state/equations/libreoffice-v1",
-         "typewriter": "state/equations/typewriter-v1"}
+         "typewriter": "state/equations/typewriter-v1", "hotmetal": "state/equations/hotmetal-v1"}
 
 
 def sample(count, seed, renderer, style, out):
@@ -36,7 +37,7 @@ def sample(count, seed, renderer, style, out):
     trees = [equation(s) for s in seeds]
     sources = [spell(t) for t in trees]
     for s, tree, source, img in zip(seeds, trees, sources, draw(sources, style, 11, 300)):
-        shown = f"{latex(tree)}\t{source}" if isinstance(source, str) and renderer != "pdflatex" else latex(tree)
+        shown = f"{latex(tree)}\t{source}" if isinstance(source, str) and source != latex(tree) else latex(tree)
         print(f"{s}\t{shown}" + ("" if img else "\t(does not draw)"))
         if img:
             img.save(out / f"{s}.png")

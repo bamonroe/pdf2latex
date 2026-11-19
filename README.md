@@ -249,20 +249,26 @@ scripts/dev.sh run python3 scripts/equations.py sample --renderer libreoffice --
 scripts/dev.sh run python3 scripts/equations.py build --renderer libreoffice --count 100000 --jobs 10
 scripts/dev.sh run python3 scripts/equations.py sample --renderer typewriter --style courier   # typed, 1950s-70s
 scripts/dev.sh run python3 scripts/equations.py build --renderer typewriter --count 100000 --jobs 8
+scripts/dev.sh run python3 scripts/equations.py sample --renderer hotmetal --style century   # old journals
+scripts/dev.sh run python3 scripts/equations.py build --renderer hotmetal --count 100000 --jobs 8
 ```
 
-`--renderer` is `pdflatex` (the default), `libreoffice`, which draws the
+`--renderer` is `pdflatex` (the default), `hotmetal`, which draws them as
+pre-1980 journals set maths in metal type (small sums, larger scripts, slanted
+≤ and ≥, Century and other old faces), `libreoffice`, which draws the
 equations with LibreOffice Math as Word and OpenOffice equations look, or
 `typewriter`, which types them as on an office typewriter with symbols
 overstruck, typed from a symbol element or drawn in by hand.
 `build` writes 1,000-equation tars to `state/equations/v1/<split>/`, or
 `state/equations/libreoffice-v1/<split>/` for LibreOffice and
-`state/equations/typewriter-v1/<split>/` for the typewriter (`--out`), prints
+`state/equations/typewriter-v1/<split>/` for the typewriter and
+`state/equations/hotmetal-v1/<split>/` for hot metal (`--out`), prints
 one JSON line per shard, and skips shards already built, so an interrupted
 build resumes. `--style` is a font: `cm`, `times`, `palatino`, `txfonts` or
 `pxfonts` for pdfLaTeX; `liberation`, `caladea`, `dejavu`, `stix`, `century`
 or `charter` for LibreOffice; `courier`, `liberation`, `gothic` or `prestige`
-for the typewriter. How equations are generated and written
+for the typewriter; `century`, `bookman`, `utopia`, `modern` or `times` for
+hot metal. How equations are generated and written
 is in [synthetic equations](docs/architecture.md#synthetic-equations).
 
 ## Project task tracker

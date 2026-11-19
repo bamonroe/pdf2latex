@@ -1,5 +1,5 @@
 """The synthetic equation datasets: <root>/<split>/<shard>.tar in the line data's WebDataset layout (<key>.png,
-<key>.json with the LaTeX and how it was drawn), one root per renderer (pdfLaTeX, LibreOffice Math, typewriter). Shard k of
+<key>.json with the LaTeX and how it was drawn), one root per renderer (pdfLaTeX, hot-metal pdfLaTeX, LibreOffice Math, typewriter). Shard k of
 a split holds equations k * SHARD .. (k + 1) * SHARD - 1; an equation's seed is its split's and renderer's
 offsets plus its number, so a shard is the same whenever it is built and renderers draw different equations. Each batch of BATCH equations is drawn in one look (font, point size,
 resolution) chosen from the batch's own seed. Existing shards are kept, so a build resumes. Equations come
@@ -14,7 +14,7 @@ from concurrent.futures import ProcessPoolExecutor
 from io import BytesIO
 from pathlib import Path
 
-from equations import office, render, starmath, typewriter
+from equations import hotmetal, office, render, starmath, typewriter
 from equations.generate import equation
 from equations.latex import latex
 
@@ -26,6 +26,7 @@ DPIS = (150, 200, 250, 300, 400)
 RENDERERS = {
     "pdflatex": (render.STYLES, render.SIZES, latex, render.render, 0),
     "libreoffice": (office.FONTS, office.SIZES, starmath.write, office.render, 2_000_000_000),
+    "hotmetal": (hotmetal.STYLES, hotmetal.SIZES, latex, hotmetal.render, 4_000_000_000),
     "typewriter": (typewriter.FONTS, typewriter.SIZES, typewriter.write, typewriter.render, 3_000_000_000),
 }
 
@@ -62,7 +63,7 @@ def write_batch(tar, split, renderer, batch, stats):
         img.save(png, "PNG", optimize=True)
         meta = {"latex": latex(tree), "seed": s, "renderer": renderer, "style": style, "size": size, "dpi": dpi,
                 "width": img.width, "height": img.height}
-        if isinstance(source, str) and renderer != "pdflatex":
+        if isinstance(source, str) and source != meta["latex"]:
             meta["source"] = source
         add(tar, f"{s}.png", png.getvalue())
         add(tar, f"{s}.json", json.dumps(meta, ensure_ascii=False).encode())

@@ -27,9 +27,9 @@ PREAMBLE = r"""\documentclass[%dpt]{article}
 BORDER = 4          # pixels of white kept round the ink
 
 
-def document(equations, style, size):
+def document(equations, style, size, styles=None):
     body = "".join(f"\\begin{{preview}}$\\displaystyle {e}$\\end{{preview}}\n" for e in equations)
-    return PREAMBLE % (size, STYLES[style]) + body + "\\end{document}\n"
+    return PREAMBLE % (size, (styles or STYLES)[style]) + body + "\\end{document}\n"
 
 
 def compile_pdf(tex, workdir):
@@ -62,12 +62,13 @@ def rasterise(pdf, dpi, workdir):
     return out
 
 
-def render(equations, style="cm", size=10, dpi=300):
-    """[image or None] for each LaTeX equation: None where it does not compile."""
+def render(equations, style="cm", size=10, dpi=300, styles=None):
+    """[image or None] for each LaTeX equation: None where it does not compile. styles maps style names
+    to preamble lines (default STYLES)."""
     if not equations:
         return []
     with tempfile.TemporaryDirectory(prefix="eq-") as tmp:
-        pdf = compile_pdf(document(equations, style, size), tmp)
+        pdf = compile_pdf(document(equations, style, size, styles), tmp)
         if pdf is not None:
             images = rasterise(pdf, dpi, tmp)
             if len(images) == len(equations):
@@ -75,4 +76,4 @@ def render(equations, style="cm", size=10, dpi=300):
     if len(equations) == 1:
         return [None]
     half = len(equations) // 2
-    return render(equations[:half], style, size, dpi) + render(equations[half:], style, size, dpi)
+    return render(equations[:half], style, size, dpi, styles) + render(equations[half:], style, size, dpi, styles)
