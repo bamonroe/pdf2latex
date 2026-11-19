@@ -31,14 +31,15 @@ def link_models():
             os.symlink(models, link)
 
 
-def pipeline(name, device):
+def pipeline(name, device, server=None):
     link_models()
     if name == "structure":
         from paddleocr import PPStructureV3
         return PPStructureV3(device=device, use_doc_orientation_classify=False, use_doc_unwarping=False,
                              use_textline_orientation=False)
     from paddleocr import PaddleOCRVL
-    return PaddleOCRVL(device=device, use_doc_orientation_classify=False, use_doc_unwarping=False)
+    served = {"vl_rec_backend": "vllm-server", "vl_rec_server_url": server} if server else {}
+    return PaddleOCRVL(device=device, use_doc_orientation_classify=False, use_doc_unwarping=False, **served)
 
 
 def record(res):
@@ -59,10 +60,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pipeline", choices=("structure", "vl"), required=True)
     ap.add_argument("--device", default="gpu")
+    ap.add_argument("--server", help="vl only: a PaddleX vLLM server's URL (e.g. http://127.0.0.1:8118/v1) to read text")
     ap.add_argument("--markdown", help="also save each page's Markdown here")
     ap.add_argument("images", nargs="+")
     args = ap.parse_args()
-    pipe = pipeline(args.pipeline, args.device)
+    pipe = pipeline(args.pipeline, args.device, args.server)
     print(json.dumps({"pipeline": args.pipeline, "version": version("paddleocr")}), flush=True)
     for image in args.images:
         t = time.monotonic()

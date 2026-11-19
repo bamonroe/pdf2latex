@@ -18,3 +18,13 @@ def test_boxes_from_a_worker_record():
 
 def test_vl_records_have_no_lines():
     assert "line" not in paddle_pages.boxes({"regions": [], "blocks": []})
+
+
+def test_a_given_server_is_used_as_is(monkeypatch):
+    from layoutbench.tools import vllm_server
+    monkeypatch.setenv("PADDLE_VL_SERVER", "http://example:1/v1")
+    with vllm_server.serving() as url:
+        assert url == "http://example:1/v1"
+    monkeypatch.setenv("PADDLE_VL_SERVER", "in-process")
+    with vllm_server.serving() as url:
+        assert url is None

@@ -87,7 +87,7 @@ tags = []
 [[task]]
 id = "decide-how-paddleocr-vl-enters-the-pipeline"
 title = "Decide how PaddleOCR-VL enters the pipeline"
-description = "PaddleOCR-VL 1.6 reads scanned text far better than Tesseract (heavy scans: 99.7% of characters against 97.9%) and writes clean LaTeX for inline maths, but takes about 18 s a page and 10 GB of GPU: about 46 h for the 9,190 scanned pages. Options: run it on scans only as stage layout:paddle-vl and use its blocks' text; try its vLLM backend for speed; use it only on formula regions of born-digital pages; score its formulas against born-digital pages with many equations. See docs/architecture.md#layout-benchmark."
+description = "PaddleOCR-VL 1.6 reads scanned text far better than Tesseract (heavy scans: 99.7% of characters against 97.9%) and writes clean LaTeX for inline maths. Through its vLLM server it takes about 2 s a page and 10 GB of GPU: about 5 h for the 9,190 scanned pages, 27 h for the corpus. Options: run it on scans as stage layout:paddle-vl and use its blocks' text; use it on formula regions of born-digital pages; score its formulas against born-digital pages with many equations first. See docs/architecture.md#layout-benchmark."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"

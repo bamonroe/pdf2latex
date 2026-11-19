@@ -119,7 +119,10 @@ scored as `region` with and `confirmed` without the regions only Tesseract
 found). `paddle-structure` and `paddle-vl` run PaddleOCR's PP-StructureV3 and
 PaddleOCR-VL pipelines (one GPU worker per tool, so give the container the
 GPU with `DEV_GPU=1`) and also save each page's Markdown under
-`<tool>/md/`. For pages with hand labels in `layoutbench/labels/`, it also prints
+`<tool>/md/`. `paddle-vl` starts a vLLM server for the run (about a minute) and
+stops it afterwards; set `PADDLE_VL_SERVER` to the URL of one already running
+(start one with `python3 -m layoutbench.tools.vllm_server`), or to
+`in-process` to skip vLLM. For pages with hand labels in `layoutbench/labels/`, it also prints
 how many lines each labelled tool classes correctly and its confusions. Each
 tool's boxes are cached under the scan directory, and the command prints
 edge error, missed lines and empty boxes per page and pooled. See

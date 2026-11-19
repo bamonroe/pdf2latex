@@ -318,8 +318,13 @@ Findings on six pages of one paper:
     clean, 97% light, 94% heavy (fusion: 100, 100, 90); every clean error is
     a page number it calls `number`, which the label map leaves as
     `abandon`. Block edges are like DocLayout-YOLO's (x0 5.7, y1 2.7 clean).
-    At 18 s a page the 9,190 scanned pages take about 46 hours and the whole
-    corpus about 10 days, before trying its faster vLLM backend.
+    In-process it takes about 18 s a page. With PaddleX's vLLM server
+    reading the text (`layoutbench/tools/vllm_server.py`, the default) it
+    takes about 2 s a page with the same scores and 119 of 120 blocks read
+    identically; more workers do not help, since one keeps the GPU about
+    90% busy. That is about 5 hours for the 9,190 scanned pages and about
+    27 hours for the whole corpus. The server holds about 8 GB of GPU memory
+    and the worker about 2 GB more.
 
 ## Qwen layout review pilot
 
