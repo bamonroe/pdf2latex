@@ -45,6 +45,27 @@ python3 scripts/layout-grid.py testing/layout/statistical-power-2020/page-001
 It saves the 10 mm cell pass and selected 2 mm edge refinements under
 `grid-pilot/page-001/`, leaving the first-pass reviews unchanged.
 
+## Corpus database
+
+`state/corpus.sqlite` records every PDF in `data/`, what is known about it, and
+how far each document and page has been processed. It is not in Git; back it
+up with the command below. Typical use, from the checkout root:
+
+```sh
+scripts/dev.sh run python3 scripts/corpus.py scan --jobs 24      # register new or changed PDFs
+scripts/dev.sh run python3 scripts/corpus.py classify --jobs 24  # page kinds for unclassified documents
+scripts/dev.sh run python3 scripts/corpus.py status              # counts by kind and processing stage
+scripts/dev.sh run python3 scripts/corpus.py show Hastings       # one document: files, metadata, pages, stages
+scripts/dev.sh run python3 scripts/corpus.py sql "SELECT * FROM document_summary LIMIT 5"
+scripts/dev.sh run python3 scripts/corpus.py backup state/corpus-backup.sqlite
+```
+
+`scan` only re-reads files whose size or modification time changed and flags
+files that disappeared; `classify` skips finished documents, so both are safe
+to rerun or interrupt. Add `--retry-failed` to retry failed documents. Set
+`PDF2LATEX_DB` to use another database file. See
+[the corpus database](docs/architecture.md#corpus-database) for the schema.
+
 ## Page kinds
 
 To classify every page of the corpus as born digital or scanned:
@@ -54,7 +75,8 @@ scripts/dev.sh run python3 scripts/page-kind.py data --out testing/pagekind/corp
 ```
 
 It writes one JSON line per PDF, with each page's kind and the signals behind
-it, and prints document and page counts. The whole library takes about two
+it, and prints document and page counts. `scripts/corpus.py classify` stores
+the same results in the corpus database. The whole library takes about two
 minutes. See [page kinds](docs/architecture.md#page-kinds) for the rules.
 
 ## Layout benchmark

@@ -52,13 +52,48 @@ keep every page and synthetic scan of a paper in the same split. Include real
 scans in evaluation if available. Preserve page order for later document-level
 work such as linking captions or continuing text across pages.
 
+## Corpus database
+
+The `corpus/` package keeps everything known about the library in SQLite at
+`state/corpus.sqlite`: a single file, no server, standard-library access, and
+enough for one user's corpus of a few thousand PDFs. Writes happen in the
+parent process while workers only read PDFs, so there is one writer. The
+schema is versioned with `PRAGMA user_version` and migrated on open
+(`db.py`); add a new entry to `MIGRATIONS` rather than editing an old one.
+
+- **documents**: one row per distinct byte stream, keyed by SHA-256, so a
+  file copied or renamed is one document. Page count and document kind.
+- **files**: every path where a document was found, with its size and
+  modification time (to detect changes), the year, authors, title and note
+  parsed from the `YEAR - Authors = Title (note).pdf` naming convention
+  (`names.py`), and a `missing` flag for files that vanished.
+- **metadata**: key/value pairs per source, so conflicting values are kept:
+  `pdfinfo` (the info dictionary), `xmp`, and `text` (a DOI printed on the
+  first two pages).
+- **pages**: per-page geometry and the page-kind signals and result.
+- **runs** and **stages**: each tool invocation is a run (tool, version,
+  configuration, start, end); each (document, page, stage) has a status of
+  pending, running, done, failed or skipped, with attempts and the last
+  error. Page 0 means the whole document. Commands select work by stage
+  status, so they resume after an interruption.
+- **regions**: layout boxes from any run, in the 0–1000 top-left frame, for
+  later layout passes.
+- **document_summary** (view): best-known title, authors, year and DOI, taking
+  the file name first, then XMP, then the info dictionary.
+
+On the first full scan: 1,167 files, 1,155 distinct documents (12 with
+duplicate copies), 770 with a parsed year and 338 with a DOI. A DOI found in
+the page text is a hint, not an identity: different versions of one paper
+share it (useful for grouping), but articles in one journal issue can pick
+up a neighbour's DOI from a cover page.
+
 ## Page kinds
 
 Decide per page, not per document, whether a page is born digital or scanned.
 Publishers often add a born-digital cover page to a scanned paper, and the
 `Creator`/`Producer` metadata is blank or misleading for about 40% of the
 corpus, so metadata is at most a hint. [`scripts/page-kind.py`](../scripts/page-kind.py)
-reads three signals from the PDF itself:
+(logic in `corpus/pagekind.py`) reads three signals from the PDF itself:
 
 1. **Image cover.** The share of the page covered by images drawn at 100 ppi or
    more, from `pdfimages -list`. A scan is one image (or a few tiles) covering
@@ -189,7 +224,10 @@ across hardware or runtime versions without verifying it.
 
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
-  pilots, `page-kind.py`, `synth-scan.py` and `layout-baseline.py`.
+  pilots, `corpus.py`, `page-kind.py`, `synth-scan.py` and `layout-baseline.py`.
+- `corpus/` contains the corpus database: schema, ingest, page kinds,
+  processing stages and reports.
+- `state/` (not in Git) holds the corpus database.
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
   tool runners and scoring.
 - `tests/` contains pytest unit tests, run in the development image.

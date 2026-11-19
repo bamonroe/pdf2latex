@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "corpus-database"
+title = "Keep corpus metadata and processing state in a database"
+description = "SQLite at state/corpus.sqlite via scripts/corpus.py: documents by SHA-256, files, metadata per source, page kinds, runs and per-stage status."
+status = "finished"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+created = 2026-11-18
+completed = 2026-11-18
+tags = []
+
+[[task]]
 id = "synthetic-scans"
 title = "Make synthetic scans of born-digital pages"
 description = "Degrade rendered born-digital pages (noise, specks, blur, small tilt, dark borders) so scanned-page tools can be scored against exact pdftotext geometry and their fusion weights calibrated."
