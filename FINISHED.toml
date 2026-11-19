@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-synth-libreoffice"
+title = "Render the synthetic equations with LibreOffice Math (Word-like looks)"
+description = "Write each tree in LibreOffice Math (StarMath) syntax and render it headless in the container, with Cambria Math-like and Times-like fonts, for the spacing and shapes of Word and OpenOffice equations. Also MathML through a browser engine for web-made maths."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "feature"
+created = 2026-11-19
+completed = 2026-11-19
+tags = []
+
+[[task]]
 id = "equation-synth-latex"
 title = "Generate synthetic equations: one random equation tree, LaTeX as the answer"
 description = "A generator of equation trees (fractions, scripts, sums, integrals, matrices, cases, Greek, accents) drawn from the symbol table and from equations seen in the corpus. Each tree is written once as LaTeX (the target) and handed to several renderers, so one answer has many looks. First renderer: LuaLaTeX with varied maths fonts (Computer Modern, Times-like, Euler, sans), then the damage profiles."
