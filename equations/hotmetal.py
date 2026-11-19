@@ -1,6 +1,6 @@
 """Drawing equations in the look of hot-metal journals (Monotype maths, before about 1980), as Hastings (1970)
 in Biometrika: pdfLaTeX with an old journal text face for letters and digits (mathastext), sums and
-products text-sized with their limits stacked over and under, small integrals, scripts larger than TeX's,
+products text-sized with their limits stacked over and under, integrals full size, scripts larger than TeX's,
 and slanted inequalities. The answer stays the canonical LaTeX: only the preamble changes how it draws."""
 from equations import render as latex_render
 
@@ -15,7 +15,6 @@ HABITS = r"""
   \csname hm@\string#1\endcsname}#2}}
 \hm@small\sum\limits \hm@small\prod\limits \hm@small\bigcup\limits \hm@small\bigcap\limits
 \hm@small\bigoplus\limits \hm@small\bigotimes\limits
-\hm@small\int\nolimits \hm@small\iint\nolimits \hm@small\oint\nolimits
 \makeatother
 \let\leq\leqslant \let\le\leqslant \let\geq\geqslant \let\ge\geqslant
 """

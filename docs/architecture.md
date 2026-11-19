@@ -734,8 +734,8 @@ typesetter.
   (italic): Century Schoolbook, Bookman or Utopia, or Computer Modern (which
   descends from Monotype Modern 8A) or Times. Monotype habits are TeX
   redefinitions: sums, products and big set operators are text-sized with
-  their limits stacked over and under; integrals are text-sized with side
-  limits; scripts are larger (8 on 10 point, not 7); `\leq` and `\geq` draw
+  their limits stacked over and under; integrals stay full size, as Hastings
+  prints them (checked against the test set's crops); scripts are larger (8 on 10 point, not 7); `\leq` and `\geq` draw
   slanted (⩽ ⩾). Fourier's New Century maths (`fouriernc`) would be closer but
   is not in the image's TeX Live. None of 300 equations failed in any face.
 - **LibreOffice Math** (`equations/starmath.py`, `equations/office.py`), for
