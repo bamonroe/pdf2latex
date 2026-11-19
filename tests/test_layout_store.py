@@ -63,3 +63,11 @@ def test_cpu_tools_store_records_without_a_worker(tmp_path):
     box = {"label": "line", "conf": None, "box": [1, 2, 3, 4]}
     assert layout.process(con, None, STAGE, run, (1, "d1.pdf", [1]), {1: {"regions": [box]}}, None) == 1
     assert tuple(con.execute("SELECT label, conf FROM regions").fetchone()) == ("line", None)
+
+
+def test_a_document_is_done_when_the_pages_the_tool_applies_to_are(tmp_path):
+    con = corpus(tmp_path, {1: ["digital", "scan"]})
+    run = start_run(con, STAGE, "fake")
+    box = {"label": "line", "conf": None, "box": [1, 2, 3, 4]}
+    layout.process(con, None, STAGE, run, (1, "d1.pdf", [1]), {1: {"regions": [box]}}, None, kinds=("digital",))
+    assert con.execute("SELECT status FROM stages WHERE page = 0").fetchone()[0] == "done"

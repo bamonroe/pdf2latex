@@ -103,19 +103,21 @@ def store_page(con, doc, page, stage, record, run_id):
     set_stage(con, doc, stage, "done", page=page, run_id=run_id)
 
 
-def close_document(con, doc, stage, run_id):
-    """Mark the document-level stage done once every page is, failed if any page failed."""
-    left = con.execute("""
+def close_document(con, doc, stage, run_id, kinds=None):
+    """Mark the document-level stage done once every page the tool applies to is, failed if any failed."""
+    only = f"AND p.kind IN ({','.join('?' * len(kinds))})" if kinds else ""
+    left = con.execute(f"""
         SELECT COUNT(*) AS n, SUM(s.status = 'failed') AS failed FROM pages p
         LEFT JOIN stages s ON s.document_id = p.document_id AND s.page = p.page AND s.stage = ?
-        WHERE p.document_id = ? AND COALESCE(s.status, '') NOT IN ('done', 'skipped')""", (stage, doc)).fetchone()
+        WHERE p.document_id = ? AND COALESCE(s.status, '') NOT IN ('done', 'skipped') {only}""",
+                       (stage, doc, *(kinds or ()))).fetchone()
     if not left["n"]:
         set_stage(con, doc, stage, "done", run_id=run_id)
     elif left["failed"]:
         set_stage(con, doc, stage, "failed", run_id=run_id, error=f"{left['failed']} pages failed")
 
 
-def process(con, worker, stage, run_id, task, items, error):
+def process(con, worker, stage, run_id, task, items, error, kinds=None):
     """Store one prepared chunk, first sending its images to the worker if the tool has one."""
     doc, _, pages = task
     records = items
@@ -131,7 +133,7 @@ def process(con, worker, stage, run_id, task, items, error):
     with con:
         for page in pages:
             store_page(con, doc, page, stage, records.get(page) or {"error": error or "not prepared"}, run_id)
-        close_document(con, doc, stage, run_id)
+        close_document(con, doc, stage, run_id, kinds)
     return sum(1 for r in records.values() if "error" not in r)
 
 
@@ -152,10 +154,10 @@ def run(con, tool, jobs=8, limit=None, retry_failed=False, progress=None):
             for task in tasks:
                 queue.append(pool.apply_async(prepare_task, ((tool.prepare, task, workdir),)))
                 if len(queue) > jobs * 3:
-                    done += finish_chunk(con, worker, stage, run_id, queue.popleft().get())
+                    done += finish_chunk(con, worker, stage, run_id, queue.popleft().get(), tool.kinds)
                     progress and progress(done, total, time.monotonic() - start)
             while queue:
-                done += finish_chunk(con, worker, stage, run_id, queue.popleft().get())
+                done += finish_chunk(con, worker, stage, run_id, queue.popleft().get(), tool.kinds)
                 progress and progress(done, total, time.monotonic() - start)
         status = "done"
     finally:
@@ -165,10 +167,10 @@ def run(con, tool, jobs=8, limit=None, retry_failed=False, progress=None):
     return done
 
 
-def finish_chunk(con, worker, stage, run_id, prepared):
+def finish_chunk(con, worker, stage, run_id, prepared, kinds=None):
     task, items, error = prepared
     try:
-        return process(con, worker, stage, run_id, task, items, error)
+        return process(con, worker, stage, run_id, task, items, error, kinds)
     finally:
         if worker:  # the items were images rendered for the worker
             for image in items.values():
