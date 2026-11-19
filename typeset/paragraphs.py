@@ -27,6 +27,7 @@ class Run:
     sup: bool = False
     sub: bool = False
     space: bool = True       # a space before it
+    display: bool = False    # a display formula's large operator: set \displaystyle
 
 
 @dataclass

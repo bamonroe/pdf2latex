@@ -14,6 +14,7 @@ from typeset import fonts
 from typeset.paragraphs import SCRIPT, Run, placements, segments, style_of, word_baseline, word_size
 
 MATHS_SHARE = 0.5      # share of a block's letters in maths fonts that makes it a formula
+BIG = 1.8             # a word this many times taller than its size is a display-size operator
 INSIDE = 0.5           # share of a block's area inside a formula region that makes it one
 
 
@@ -77,6 +78,7 @@ def pieces(block):
                 x = w.box[0] + (w.box[2] - w.box[0]) * done / max(len(w.text), 1)
                 if w.starts and len(w.starts) == len(w.text) and done and w.starts[done] > w.starts[done - 1]:
                     x = w.starts[done]          # the segment opens a run of its own: start where it does
-                out.append(Piece(x, y, z, family, Run(text, bold, italic, color)))
+                big = (w.box[3] - w.box[1]) > BIG * z            # drawn much taller than its size: ∑, ∫ at display size
+                out.append(Piece(x, y, z, family, Run(text, bold, italic, color, display=big)))
                 done += len(text)
     return out

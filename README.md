@@ -223,7 +223,16 @@ scripts/dev.sh run python3 scripts/typeset.py sample --maths 3    # pages with 3
 `sample` typesets `--pages` random born-digital corpus pages, one per
 document (`--seed`, `--jobs`), into `testing/typeset/sample` and summarizes
 them; it needs the corpus database. `--maths K` takes only pages with at least
-K display formulas, which are also scored on their own (`maths_ink`). Compiling uses LuaLaTeX, whose font cache
+K display formulas, which are also scored on their own (`maths_ink`).
+
+Maths characters are written as amsmath/amssymb commands from
+`typeset/maths_commands.tsv`. To regenerate that table from unicode-math's,
+for example after a TeX Live update, or to check it is current:
+
+```sh
+scripts/dev.sh run python3 scripts/maths-commands.py           # rewrite the table
+scripts/dev.sh run python3 scripts/maths-commands.py --check   # exit 1 if it is stale
+``` Compiling uses LuaLaTeX, whose font cache
 is kept in `state/cache/texmf-var`. How it works and what the scores mean is
 in [typesetting](docs/architecture.md#typesetting).
 

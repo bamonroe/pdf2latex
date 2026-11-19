@@ -56,7 +56,8 @@ whether the vision model's per-box answers improve fused region labels.
 `scripts/line-data.py` builds line-recognition training data (crops and exact text) from
 the born-digital pages into `state/lines/`, and `scripts/line-ocr.py` trains and scores the lean
 line recognizer on it (in `/opt/doclayout-yolo`'s Python, which has torch). `scripts/typeset.py`
-typesets born-digital pages as LaTeX, each text block a paragraph fitted to its place, and scores the result.
+typesets born-digital pages as LaTeX, each text block a paragraph fitted to its place, and scores the result;
+`scripts/maths-commands.py` regenerates its table of maths symbols' LaTeX commands (a drift test checks it).
 See `README.md` for usage.
 
 ## External tools & build pipelines — see `docs/tools.md`

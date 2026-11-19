@@ -11,15 +11,20 @@ logs "FIT <id> <steps> <lines> <target> <width per mille> <size>", which typeset
 """
 import unicodedata
 
-from typeset import fonts
+from typeset import fonts, mathcommands
 
 FIT_TRIES = 60
 STEP, SQUEEZE = 10, 150      # letter width steps and limit either way, in thousandths
 SPECIAL = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$", "&": r"\&", "#": r"\#", "%": r"\%",
            "_": r"\_", "^": r"\^{}", "~": r"\textasciitilde{}"}
 
-PREAMBLE = r"""\documentclass{article}
+PREAMBLE = r"""\RequirePackage{fix-cm}
+\documentclass{article}
 \usepackage[paperwidth=%(w).3fbp,paperheight=%(h).3fbp,margin=0pt]{geometry}
+\usepackage{amsmath,amssymb,upgreek}
+\usepackage{luatex85}
+\input glyphtounicode
+\pdfgentounicode=1
 \usepackage{fontspec}
 \usepackage{xcolor}
 \usepackage{eso-pic}
@@ -68,30 +73,32 @@ PREAMBLE = r"""\documentclass{article}
 """
 
 
-GREEK_ITALIC = {**{chr(0x3B1 + i): chr(0x1D6FC + i) for i in range(25)},
-                **{chr(0x391 + i): chr(0x1D6E2 + i) for i in range(25) if i != 0x11},
-                "\u03f5": "\U0001d716", "\u03d1": "\U0001d717", "\u03d5": "\U0001d719", "\u03f1": "\U0001d71a",
-                "\u03d6": "\U0001d71b", "\u2202": "\U0001d715"}
-
-
-def italic_greek(text):
-    """Greek letters as Unicode's maths italic letters: italic text fonts have no Greek, and the maths
-    fallback's plain Greek is upright, so italic Greek (TeX's maths letters) needs the maths italic ones."""
-    return "".join(GREEK_ITALIC.get(c, c) for c in text)
-
-
 def escape(text):
     """Text safe for LaTeX: its special characters escaped, control and private-use characters (glyphs a
     font left without a Unicode value) dropped."""
     return "".join(SPECIAL.get(c, c) for c in text if unicodedata.category(c) not in ("Cc", "Cs", "Co"))
 
 
+def text_and_maths(r):
+    r"""A run's text with its maths characters as native commands in maths mode (typeset.mathcommands):
+    ≤ as $\leq$, italic α as $\alpha$, 𝔉 as $\mathfrak{F}$; bold maths in \boldsymbol."""
+    out = ""
+    for is_maths, part in mathcommands.maths(r.text, r.italic):
+        if not is_maths:
+            out += escape(part)
+            continue
+        if r.bold:
+            part = rf"\boldsymbol{{{part}}}"
+        out += f"${chr(92) + 'displaystyle ' if r.display else ''}{part}$"
+    return out
+
+
 def run(r):
-    t = escape(r.text)
+    t = text_and_maths(r)
     if r.bold:
         t = rf"\textbf{{{t}}}"
     if r.italic:
-        t = rf"\textit{{{italic_greek(t)}}}"
+        t = rf"\textit{{{t}}}"
     if r.sup:
         t = rf"\textsuperscript{{{t}}}"
     if r.sub:

@@ -596,6 +596,31 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   - **What this corrects:** mostly a substitute font being wider or
     narrower than the original. The fit is logged, and `typeset/build.py`
     reads it back.
+- **Maths as LaTeX commands** (`typeset/mathcommands.py`): maths
+  characters are written as the native commands of amsmath, amssymb and
+  upgreek, in maths mode, not as Unicode. ≤ is `$\leq$`, ≿ `$\succsim$`,
+  ∑ `$\sum$` (`\displaystyle` when drawn at display size), ℝ
+  `$\mathbb{R}$`, 𝔉 `$\mathfrak{F}$`, ℳ `$\mathcal{M}$`, 𝐱
+  `$\mathbf{x}$`, and 𝑥 `$x$`.
+  - **Symbols** come from `typeset/maths_commands.tsv`, which
+    `scripts/maths-commands.py` generates from unicode-math's table of
+    every Unicode maths character and its command name. It keeps the
+    symbols (not letters, accents or punctuation) whose command those
+    packages actually define, checked by compiling a probe: 315 of them.
+  - **Letters** follow rules:
+    - Greek by name: italic α is `\alpha` and upright `\upalpha`; italic
+      Δ is `\varDelta` and upright `\Delta`.
+    - ϕ is `\phi` and φ is `\varphi`, as unicode-math pairs them.
+    - The maths alphabets by their Unicode names.
+  - **Exceptions:** √ alone is `\surd`, the double bar is `\|`, and
+    primes are `'`.
+  - **Tests** check the table is current and that every command typesets
+    alone.
+  - **Fonts:** maths renders in TeX's own maths fonts. Their glyphs get
+    Unicode maps (`glyphtounicode` through `luatex85`), so the symbols can
+    be copied back out of the PDF.
+  - The `mathrsfs` script fonts aren't in the image, so script capitals are
+    `\mathcal`.
 - **Display formulas** (`typeset/formulas.py`) are not reflowed. A block
   counts as one when it lies mostly inside one of DocLayout-YOLO's
   display-formula regions (when the corpus database has them), or when most
@@ -640,7 +665,9 @@ step:
 | words placed where they were               | 0.890  | 0.746       |
 | plus each character styled by its own font | 0.895  | 0.753       |
 
-The whole pages score ink 0.879.
+The whole pages score ink 0.879. With maths as native commands rather
+than Unicode, formula ink is 0.899 (worst tenth 0.749), and every page
+compiles.
 
 Ink is the weaker score, for three reasons:
 - **Line breaks:** reflowed paragraphs break lines in other places than
@@ -694,7 +721,7 @@ across hardware or runtime versions without verifying it.
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
   pilots, `corpus.py`, `page-kind.py`, `synth-scan.py`, `layout-baseline.py`, `adjudicate-bench.py`,
-  `line-data.py`, `line-ocr.py` and `typeset.py`.
+  `line-data.py`, `line-ocr.py`, `typeset.py` and `maths-commands.py`.
 - `corpus/` contains the corpus database: schema, ingest, page kinds,
   layout runs, processing stages and reports.
 - `linedata/` builds line-recognition training data from born-digital pages:
@@ -706,8 +733,9 @@ across hardware or runtime versions without verifying it.
   names from the PDF's fonts, fixed maths and Symbol encodings, and glyph
   lists.
 - `typeset/` typesets pages as LaTeX: the text layer's words and fonts,
-  font mapping, paragraphs, the fitted LaTeX, compiling, and scoring against
-  the original.
+  font mapping, paragraphs, display formulas, maths characters as LaTeX
+  commands (`maths_commands.tsv`, generated), the fitted LaTeX, compiling,
+  and scoring against the original.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,

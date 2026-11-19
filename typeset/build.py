@@ -79,6 +79,7 @@ def typeset_page(pdf, page, out_dir, formulas=()):
     tex = latex.document(pg, ps, pieces)
     stem = out_dir / f"page-{page:03d}"
     stem.with_suffix(".tex").write_text(tex)
+    stem.with_suffix(".pdf").unlink(missing_ok=True)       # a failed compile must not leave the last one's
     log = compile_tex(tex, stem.with_suffix(".pdf"))
     made = stem.with_suffix(".pdf")
     return (made if made.exists() else None), fits(log, ps), log
