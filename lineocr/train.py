@@ -91,8 +91,11 @@ def setup(out, root, cfg):
 
 
 def save(path, model, opt, charset, cfg, state):
+    """Write the checkpoint beside path and rename it into place, so a reader never sees half a file."""
+    tmp = path.with_suffix(".tmp")
     torch.save({"model": model.state_dict(), "model_config": model.config, "optimizer": opt.state_dict(),
-                "chars": charset.chars, "config": cfg, "state": state}, path)
+                "chars": charset.chars, "config": cfg, "state": state}, tmp)
+    os.replace(tmp, path)
 
 
 def train(root, out, cfg, until=None, say=print):
