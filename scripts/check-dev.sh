@@ -37,12 +37,19 @@ unpaper --overwrite --layout none --no-deskew page.png cleaned.pgm >/dev/null 2>
 test -s cleaned.pgm
 /opt/doclayout-yolo/bin/python "$root/layoutbench/tools/doclayout_yolo_worker.py" page.png | grep -F '"label"'
 python3 "$root/scripts/page-kind.py" sample.pdf --out kinds.jsonl | grep -F "'digital': 1"
-python3 - <<'PY'
+python3 - "$root" <<'PY'
+import sys
+
+import numpy as np
 import pytest
 from PIL import Image
 from pypdf import PdfReader
 
+sys.path.insert(0, sys.argv[1])
+from layoutbench.tools.despeckle import despeckle
+
 assert Image.open("page.png").width > 0
+assert despeckle(np.asarray(Image.open("page.png").convert("L"))).shape[0] > 0
 assert "Layout check." in PdfReader("sample.pdf").pages[0].extract_text()
 PY
 printf 'Development toolchain smoke test passed.\n'
