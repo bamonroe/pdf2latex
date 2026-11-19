@@ -368,6 +368,18 @@ weights. An existing model can still serve as a baseline or generate candidate
 labels for review without being modified. Evaluate other passes separately:
 direct PDF extraction or conventional tools may be a better fit for some.
 
+The owner wants to own the models, and wants them lean (decided 2026-11-19): small
+enough to stay resident on the shared GPU, which also runs the local LLM and
+speech services, and ideally to run on the CPU. PaddleOCR-VL reads scans far
+better than anything else tried, but its 0.9B model takes about 2 GB of weights
+and, served by vLLM, about 8 GB with its cache. So large existing models serve
+as teachers and as the bar to beat, run in batches when the GPU is free, never as
+resident parts of the pipeline. Our own models are trained from random
+initialization on the corpus: born-digital pages give exact text and boxes, and
+synthetic scans of them give scan-quality inputs; a teacher's output (such as
+PaddleOCR-VL's LaTeX for formulas) is used only as labels, checked where possible
+by rendering it and comparing it with the source crop.
+
 Set determinism as an acceptance criterion: the same PDF with pinned weights,
 preprocessing, settings, and runtime should produce identical LaTeX and assets
 on repeat runs. Use deterministic inference and stable ordering where supported,

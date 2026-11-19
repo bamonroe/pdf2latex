@@ -86,13 +86,39 @@ tags = []
 
 [[task]]
 id = "decide-how-paddleocr-vl-enters-the-pipeline"
-title = "Decide how PaddleOCR-VL enters the pipeline"
-description = "PaddleOCR-VL 1.6 reads scanned text far better than Tesseract (heavy scans: 99.7% of characters against 97.9%) and writes clean LaTeX for inline maths. Through its vLLM server it takes about 2 s a page and 10 GB of GPU: about 5 h for the 9,190 scanned pages, 27 h for the corpus. Options: run it on scans as stage layout:paddle-vl and use its blocks' text; use it on formula regions of born-digital pages; score its formulas against born-digital pages with many equations first. See docs/architecture.md#layout-benchmark."
+title = "Run PaddleOCR-VL as a teacher over the corpus"
+description = "PaddleOCR-VL is a teacher, not a resident part of the pipeline (docs/architecture.md#model-strategy-and-repeatability). Add stage layout:paddle-vl to the corpus database and run it in batches when the GPU is free: about 5 h for the 9,190 scanned pages, 27 h for all pages, about 2 s a page through vLLM. Its blocks (text, LaTeX formulas, HTML tables, reading order) become candidate training labels."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"
 category = "feature"
 urgency = "normal"
 order = 130
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "build-line-recognition-training-data-from-the-corpus"
+title = "Build line-recognition training data from the corpus"
+description = "Line crops from born-digital pages with their exact text (pdftotext), plus synthetic-scan versions of the same lines at each degradation profile; formula lines labelled with PaddleOCR-VL's LaTeX, kept only when the rendered LaTeX matches the crop. Group by work so every version of a paper is in one split."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+urgency = "normal"
+order = 140
+created = 2026-11-19
+tags = []
+
+[[task]]
+id = "train-a-lean-line-recognizer-from-scratch"
+title = "Train a lean line recognizer from scratch"
+description = "A small text-and-maths line recognizer of our own, trained from random initialization, small enough to stay resident on the shared GPU or run on the CPU (memory budget to be set by the owner). Score it on the benchmark against Tesseract and PaddleOCR-VL with layoutbench/textscore.py."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+urgency = "normal"
+order = 150
 created = 2026-11-19
 tags = []
