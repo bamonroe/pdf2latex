@@ -70,3 +70,11 @@ def test_line_damage_scales_specks_and_never_tilts():
 
 def test_elsevier_mismapped_maths_counts_as_unmapped():
     assert textlayer.unmapped("uðx inf ÞpI") and not textlayer.unmapped("naïve café — 5%")
+
+
+def test_a_page_tesseract_cannot_read_in_time_fails_alone(monkeypatch):
+    def slow(*a, **k):
+        raise gate.subprocess.TimeoutExpired("tesseract", 1)
+    monkeypatch.setattr(gate.subprocess, "run", slow)
+    assert gate.tesseract(Image.new("L", (10, 10))) == ""
+    assert gate.check([textlayer.Line((0, 0, 1, 1), "plain words here")], Image.new("L", (10, 10))) == 0.0

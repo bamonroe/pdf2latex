@@ -416,8 +416,9 @@ and 281 for shape. About 1.5 s a page per process, and about 8 KB a line.
 The full build (2026-11-19, 971 documents, 70 minutes with 20 processes, 12 GB):
 1.34 million plain-text lines and 278,000 maths lines (46,000 of them unmapped);
 1,105 pages (3%) failed the page check. Train has 1.4 million lines, validation
-109,000 and test 64,000. One document (705) failed on a page Tesseract could not
-read in five minutes.
+109,000 and test 64,000. A page Tesseract cannot read in five minutes fails the
+check alone (one page of document 705). Nearly all the 67,000 lines dropped for
+height are plot markers and axis labels under 3 pt, in a few figure-heavy papers.
 
 ## Model strategy and repeatability
 

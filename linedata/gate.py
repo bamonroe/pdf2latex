@@ -23,11 +23,18 @@ def recall(ref, got):
     return sum((r & g).values()) / max(sum(r.values()), 1)
 
 
-def tesseract(img):
-    """Tesseract's text for a PIL image."""
+TIMEOUT = 300      # seconds; a page Tesseract cannot read in this long fails the check
+
+
+def tesseract(img, timeout=TIMEOUT):
+    """Tesseract's text for a PIL image; empty when it takes longer than timeout, so the page fails."""
     buf = BytesIO()
     img.save(buf, "PNG")
-    r = subprocess.run(["tesseract", "-", "-", "--psm", "3"], input=buf.getvalue(), capture_output=True, timeout=300)
+    try:
+        r = subprocess.run(["tesseract", "-", "-", "--psm", "3"], input=buf.getvalue(), capture_output=True,
+                           timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return ""
     return r.stdout.decode(errors="replace")
 
 
