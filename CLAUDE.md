@@ -53,6 +53,8 @@ checks the toolchain inside it, and `scripts/todo.sh` runs the project task trac
 known about every PDF and page, and how far each has been processed.
 `scripts/adjudicate-bench.py` (run on the host, since it talks to Ollama) measures
 whether the vision model's per-box answers improve fused region labels.
+`scripts/line-data.py` builds line-recognition training data (crops and exact text) from
+the born-digital pages into `state/lines/`.
 See `README.md` for usage.
 
 ## External tools & build pipelines — see `docs/tools.md`

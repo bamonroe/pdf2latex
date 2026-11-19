@@ -366,6 +366,53 @@ reliable about what a block is and unreliable about where its edges are,
 which is why it adjudicates rather than draws coordinates (see
 [page kinds](#page-kinds)).
 
+## Line data
+
+`scripts/line-data.py` (`linedata/`) turns the corpus's born-digital pages into
+training data for a line recognizer of our own: an image of one line and its
+exact text. It reads the corpus database but does not write to it, and builds
+one document at a time, so it resumes after an interruption.
+
+- **Lines and text** come from the text layer (`pdftotext -bbox-layout`),
+  with escapes and typographic ligatures undone. Lines are dropped when they
+  are empty, vertical, outside 3–40 pt tall, over 300 characters, or overlap
+  another line by more than a third of the shorter one's height (superscripts
+  and stacked maths that pdftotext split apart). Rotated pages (1.4%) are
+  skipped.
+- **Maths** is flagged, not dropped, since its plain text is not the label to
+  learn. A line is maths when it has a maths symbol or Greek letter, when a run in
+  a maths font (pdftohtml's font for each run: TeX's math italic, symbol and
+  extension fonts, AMS, Symbol, fonts named Math) or a DocLayout-YOLO
+  display-formula region overlaps it, or when it is **unmapped**. Unmapped
+  means it holds glyphs its font gave no real Unicode value, or the Latin-1
+  letters ð Þ þ ¼ ½ ¾ that Elsevier's maths fonts of the 2000s use for
+  brackets and signs. Maths lines are to be labelled with LaTeX by the teacher.
+- **The page check:** Tesseract reads the clean render, and at least 80% of
+  the plain-text lines' letter-and-digit trigrams must appear in its reading.
+  Counting trigrams ignores reading order, on which Tesseract and the text
+  layer disagree on sound pages (two columns, tables, running heads). Sound
+  pages score 0.87 and up. Pages that fail are dropped whole: sideways tables,
+  and Elsevier maths whose mapping garbles most of the page. The check is per
+  page, not per line, so lines Tesseract misreads stay in. The model has to
+  learn more than Tesseract knows.
+- **Crops** are cut from a 300 dpi greyscale render, widened by a quarter of
+  the line's height above and below and half of it at each end, and stored
+  clean as PNG. Scan damage is applied when the trainer loads a crop
+  (`layoutbench.degrade.degrade_line`): the benchmark's profiles without tilt
+  or border, with specks and blots scaled to the crop's share of a page, and
+  seeded per crop so a run can be repeated.
+- **Splits** are by work (`linedata/split.py`, a hash of the work id): 90%
+  train, 5% validation, 5% test, so every version of a paper is in one split.
+- **Output:** `state/lines/v1/<split>/<document id>.tar`, one per document, in
+  WebDataset layout: `<document>-<page>-<line>.png` and `.json` (text, maths
+  and unmapped flags, box in 0–1000 page units, crop in pixels, dpi,
+  provenance). `index.jsonl` has a line per document: lines kept and dropped
+  by reason, and the pages that failed the check.
+
+On a trial of 12 papers (313 pages): 15,852 lines kept, of which 3,293 are maths
+(1,438 unmapped); 1,304 dropped as overlapping, 377 for failing the page check,
+and 281 for shape. About 1.5 s a page per process, and about 8 KB a line.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
@@ -399,10 +446,13 @@ across hardware or runtime versions without verifying it.
 
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
-  pilots, `corpus.py`, `page-kind.py`, `synth-scan.py`, `layout-baseline.py` and `adjudicate-bench.py`.
+  pilots, `corpus.py`, `page-kind.py`, `synth-scan.py`, `layout-baseline.py`, `adjudicate-bench.py` and
+  `line-data.py`.
 - `corpus/` contains the corpus database: schema, ingest, page kinds,
   layout runs, processing stages and reports.
-- `state/` (not in Git) holds the corpus database.
+- `linedata/` builds line-recognition training data from born-digital pages:
+  text-layer lines, maths flags, the page check, crops and splits.
+- `state/` (not in Git) holds the corpus database and the line data.
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
   tool runners (including speck removal and PaddleOCR), box fusion, hand
   labels, model adjudication, and box and text scoring.

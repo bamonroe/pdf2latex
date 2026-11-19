@@ -156,6 +156,24 @@ scripts/dev.sh run python3 -m layoutbench.textscore testing/bench/scans/clean te
 
 Run the unit tests with `scripts/dev.sh run python3 -m pytest -q tests`.
 
+## Line data
+
+To build line-recognition training data (line crops and their exact text)
+from the born-digital pages; it needs the corpus database's `classify`,
+`layout` (DocLayout-YOLO) and `works` stages:
+
+```sh
+scripts/dev.sh run python3 scripts/line-data.py build --jobs 20 2> state/logs/line-data.log
+scripts/dev.sh run python3 scripts/line-data.py summary   # lines kept and dropped, by split and reason
+```
+
+It writes `state/lines/v1/` (about 10 GB), one tar per document, and skips
+documents already built, so it can be interrupted and rerun. `--limit N`
+builds at most N documents, `--documents 12,40` only those, and `--out DIR`
+writes elsewhere. To rebuild a document, delete its tar. What is kept, flagged
+and dropped is described in
+[line data](docs/architecture.md#line-data).
+
 ## Project task tracker
 
 ```sh

@@ -7,7 +7,7 @@ ground-truth boxes are rotated with the same transform and replaced by their enc
 import io
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -98,3 +98,19 @@ def degrade(img, profile, seed):
         img.save(buf, "JPEG", quality=profile.jpeg)
         img = Image.open(io.BytesIO(buf.getvalue())).convert("L")
     return img
+
+
+LETTER_300DPI = (2550, 3300)
+
+
+def line_profile(profile, size, page=LETTER_300DPI):
+    """The profile for a line crop of size (pixels at 300 dpi): no tilt or border, since lines are cut from
+    deskewed pages, and specks and blots scaled to the crop's share of a page."""
+    share = size[0] * size[1] / (page[0] * page[1])
+    return replace(profile, tilt=0.0, border=False, specks=round(profile.specks * share),
+                   blobs=round(profile.blobs * share))
+
+
+def degrade_line(img, name, seed):
+    """A line crop as it would look cut from a scan at the named profile; the same seed gives the same crop."""
+    return degrade(img, line_profile(PROFILES[name], img.size), seed)

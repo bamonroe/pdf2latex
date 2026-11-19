@@ -100,8 +100,8 @@ tags = []
 [[task]]
 id = "build-line-recognition-training-data-from-the-corpus"
 title = "Build line-recognition training data from the corpus"
-description = "Line crops from born-digital pages with their exact text (pdftotext), plus synthetic-scan versions of the same lines at each degradation profile; formula lines labelled with PaddleOCR-VL's LaTeX, kept only when the rendered LaTeX matches the crop. Group by work so every version of a paper is in one split."
-status = "active"
+description = "scripts/line-data.py (linedata/) builds clean 300 dpi line crops with their exact text from born-digital pages, maths lines flagged for teacher LaTeX, pages checked against Tesseract, split by work, scan damage applied at load time (docs/architecture.md#line-data). Remaining: the full build, then label maths lines with PaddleOCR-VL's LaTeX, kept only when the rendered LaTeX matches the crop."
+status = "in-progress"
 level = "task"
 parent = "scope-layout-benchmark"
 category = "feature"
