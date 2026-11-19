@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build or run the development container with Docker (or CONTAINER_ENGINE=podman).
-# DEV_GPU=1 gives the container the NVIDIA GPUs (needs the NVIDIA container toolkit).
+# DEV_GPU=1 gives the container the NVIDIA GPUs (needs the NVIDIA container toolkit). DEV_SHM sets its
+# shared memory (default 2g; PyTorch's data workers pass batches through it).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -21,7 +22,7 @@ case "${1:-}" in
 esac
 
 args=(run --rm --network none --cap-drop ALL --security-opt no-new-privileges
-      --mount "type=bind,source=$root,target=/workspace")
+      --shm-size "${DEV_SHM:-2g}" --mount "type=bind,source=$root,target=/workspace")
 if [[ "${engine##*/}" == podman ]]; then
     args+=(--userns=keep-id)
 fi

@@ -174,6 +174,28 @@ writes elsewhere. To rebuild a document, delete its tar. What is kept, flagged
 and dropped is described in
 [line data](docs/architecture.md#line-data).
 
+## Line recognizer
+
+To train the lean line recognizer on the line data (from random
+initialization), and to score it beside Tesseract:
+
+```sh
+DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-ocr.py train \
+    --until 2026-11-19T21:30-05:00 > state/logs/lineocr-run1.log 2>&1
+DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-ocr.py score --tesseract
+```
+
+`train` writes `state/models/lineocr/run1/` (`--out DIR` for another run):
+`log.jsonl` with validation error rates every 5,000 steps, `last.pt`, and
+`best.pt`. It resumes from `last.pt` when run again, and stops after
+`--steps` (600,000) or at `--until` (a time with its UTC offset). `--gpu-mib`
+caps its GPU memory (1024), `--workers` sets the data processes (10), and
+`--budget` sets the pixel columns per batch (20,000). `score` reads
+`best.pt` (`--model FILE`) on 1,500 test lines per damage profile
+(`--split`, `--lines`). `--tesseract` adds Tesseract's rates on the same crops,
+and `--cpu` runs the model on the CPU. The design is in
+[line recognizer](docs/architecture.md#line-recognizer).
+
 ## Project task tracker
 
 ```sh

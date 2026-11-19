@@ -420,6 +420,47 @@ The full build (2026-11-19, 971 documents, 70 minutes with 20 processes, 12 GB):
 check alone (one page of document 705). Nearly all the 67,000 lines dropped for
 height are plot markers and axis labels under 3 pt, in a few figure-heavy papers.
 
+## Line recognizer
+
+`lineocr/` is the lean line recognizer of our own (`scripts/line-ocr.py`): a
+line crop in, its text out. It is trained from random initialization on the
+[line data](#line-data), within the resident budget (at most 1 GB of GPU
+memory, usable on the CPU).
+
+- **Model** (`lineocr/model.py`, 4.4 million parameters, 18 MB): the crop is
+  scaled to 40 pixels tall. Six small convolution layers (the first strided,
+  so no full-size activations are kept) take it to one 256-wide feature per
+  four pixel columns. Four transformer layers (4 heads, a depthwise
+  convolution for position, so there is no maximum length) let each column
+  see the whole line. A linear layer then scores each character and CTC's
+  blank, decoded greedily. CTC fits plain text, which reads left to right.
+  LaTeX for maths does not (a fraction stacks), so maths will get an
+  autoregressive decoder on the same encoder once the teacher's labels exist.
+- **Characters** (`lineocr/charset.py`): labels are normalized: composed
+  accents, one kind of space, invisible characters gone, and the look-alike
+  hyphens made one. Quotes, dashes and symbols stay as written. The set is
+  every character used at least 50 times in the plain training lines: 148
+  characters, covering 99.997% of the text. Lines with any other character are
+  left out.
+- **Training** (`lineocr/train.py`): only plain lines (not maths, not
+  unmapped), with a damage profile drawn per crop and epoch (clean 20%, light
+  40%, heavy 40%). Batches group lines of similar width up to 20,000 pixel
+  columns, about 0.6 GB of GPU memory. The process is capped at 1 GB of
+  allocator memory so it can share the card with the local LLM and speech
+  services. AdamW at 1e-3, with a 2,000-step warm-up and a cosine decay, in
+  bfloat16. Every 5,000 steps it scores 1,500 fixed validation lines at each
+  profile and saves `last.pt`, plus `best.pt` when it scores best. A stopped
+  run resumes from `last.pt`.
+- **Scoring** (`lineocr/score.py`): character and word error rates and exact
+  lines, per profile, on a fixed sample of a split. Tesseract reads the same
+  damaged 300 dpi crops as single lines for comparison.
+- **Environment:** it runs in the DocLayout-YOLO environment's torch
+  (`/opt/doclayout-yolo`) rather than one of its own, since container runs
+  have no network and that torch is already pinned there.
+
+A 600-step smoke run reached 10% character error on validation, at about 600
+lines a second on the GPU.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
@@ -453,13 +494,16 @@ across hardware or runtime versions without verifying it.
 
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
-  pilots, `corpus.py`, `page-kind.py`, `synth-scan.py`, `layout-baseline.py`, `adjudicate-bench.py` and
-  `line-data.py`.
+  pilots, `corpus.py`, `page-kind.py`, `synth-scan.py`, `layout-baseline.py`, `adjudicate-bench.py`,
+  `line-data.py` and `line-ocr.py`.
 - `corpus/` contains the corpus database: schema, ingest, page kinds,
   layout runs, processing stages and reports.
 - `linedata/` builds line-recognition training data from born-digital pages:
   text-layer lines, maths flags, the page check, crops and splits.
-- `state/` (not in Git) holds the corpus database and the line data.
+- `lineocr/` is the lean line recognizer: character set, data loading and
+  damage, model, training and scoring.
+- `state/` (not in Git) holds the corpus database, the line data and trained
+  models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
   tool runners (including speck removal and PaddleOCR), box fusion, hand
   labels, model adjudication, and box and text scoring.
