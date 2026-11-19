@@ -16,8 +16,8 @@ from corpus.db import ROOT
 
 SCANNED = ("scan", "scan-ocr")
 DOCLAYOUT_DPI = 150   # boxes match 300 dpi renders within 1 unit; the detector resizes to 1024 px anyway
-TESSERACT_DPI = 300   # Tesseract wants ~300 dpi text, and the unpaper speck size was tuned at 300 dpi
-UNPAPER_NOISE = 30
+TESSERACT_DPI = 300   # Tesseract wants ~300 dpi text, and the speck size was tuned at 300 dpi
+SPECK = 30            # largest dark cluster, in pixels, removed before Tesseract
 TEXT_KINDS = ("digital", "digital-over-image")
 
 
@@ -48,15 +48,15 @@ def render(path, pages, workdir, dpi):
     return images, "; ".join(errors) or None
 
 
-def tesseract_pages(path, pages, workdir, dpi=TESSERACT_DPI, noise=UNPAPER_NOISE):
-    """Tesseract block, paragraph and line boxes on each page after unpaper removes specks."""
-    from layoutbench.tools import tesseract, unpaper
+def tesseract_pages(path, pages, workdir, dpi=TESSERACT_DPI, speck=SPECK):
+    """Tesseract block, paragraph and line boxes on each page after specks are removed."""
+    from layoutbench.tools import despeckle, tesseract
     images, error = render(path, pages, workdir, dpi)
     records = {}
     try:
         for page, image in images.items():
             try:
-                cleaned = unpaper.clean(image, Path(image).with_name(f"clean{page}.pgm"), noise)
+                cleaned = despeckle.clean(image, Path(image).with_name(f"clean{page}.pgm"), speck)
                 boxes = tesseract.run(cleaned)
                 records[page] = {"regions": [{"label": level, "conf": None, "box": box}
                                              for level, found in boxes.items() for box in found]}
@@ -116,9 +116,8 @@ def doclayout_yolo(device="cuda", conf=0.2):
 
 def tesseract():
     return Tool("tesseract", tesseract_pages,
-                {"dpi": TESSERACT_DPI, "gray": True, "unpaper_noise": UNPAPER_NOISE, "psm": 3, "lang": "eng"},
-                kinds=SCANNED, version=f"{version(['tesseract', '--version'])}; {version(['unpaper', '--version'])}",
-                chunk=2)
+                {"dpi": TESSERACT_DPI, "gray": True, "despeckle": SPECK, "psm": 3, "lang": "eng"},
+                kinds=SCANNED, version=version(["tesseract", "--version"]), chunk=2)
 
 
 def pdftotext():

@@ -57,6 +57,7 @@ scripts/dev.sh run python3 scripts/corpus.py classify --jobs 24  # page kinds fo
 DEV_GPU=1 scripts/dev.sh run python3 scripts/corpus.py layout --jobs 10  # DocLayout-YOLO boxes for every page
 scripts/dev.sh run python3 scripts/corpus.py layout --tool tesseract --jobs 24  # Tesseract lines on scanned pages
 scripts/dev.sh run python3 scripts/corpus.py layout --tool pdftotext --jobs 8   # text-layer lines on digital pages
+scripts/dev.sh run python3 scripts/corpus.py fuse                # combine detector regions and text lines, flag disagreements
 scripts/dev.sh run python3 scripts/corpus.py works               # regroup versions of one paper into works
 scripts/dev.sh run python3 scripts/corpus.py status              # counts by kind and processing stage
 scripts/dev.sh run python3 scripts/corpus.py show Hastings       # one document: files, metadata, pages, stages
@@ -72,8 +73,11 @@ grouping from scratch, so rerun it after a `scan`; `show` lists a document's
 other versions. `layout` runs DocLayout-YOLO
 on the GPU by default (about 45 minutes for the whole library on an RTX 2000
 Ada); pass `--device cpu` without `DEV_GPU=1`, and `--limit N` to do only N
-pages. Tesseract takes about two hours for the scanned pages with 16
-processes; pdftotext a few minutes. Several tools can run at once. Its
+pages. Tesseract takes about 20 minutes for the scanned pages with 20
+processes; pdftotext about a minute. Several tools can run at once. `fuse`
+works on the pages whose layout runs are done (about 90 pages a second), so
+rerun it after more layout pages finish; it prints fused regions by label
+and how many carry each review flag. Its
 log goes to standard error, so redirect it for a long run, for example to
 `state/logs/`. Set
 `PDF2LATEX_DB` to use another database file. See
@@ -107,8 +111,12 @@ Then score layout tools on one or more of those directories:
 scripts/dev.sh run python3 scripts/layout-baseline.py testing/bench/scans/clean testing/bench/scans/heavy --tools tesseract,unpaper30+tesseract,doclayout-yolo
 ```
 
-Tools are `tesseract`, `doclayout-yolo`, and either one prefixed with
-`unpaper30+` (or `unpaper4+` for Tesseract) to clean the page first. Each
+Tools are `tesseract`, `doclayout-yolo`, either one prefixed with
+`unpaper30+` (or `unpaper4+` for Tesseract) to clean the page first,
+`despeckle30+tesseract` (the fast speck filter the corpus runs use), and
+`fusion` (DocLayout-YOLO regions fused with `unpaper30+tesseract` lines,
+scored as `region` with and `confirmed` without the regions only Tesseract
+found). Each
 tool's boxes are cached under the scan directory, and the command prints
 edge error, missed lines and empty boxes per page and pooled. See
 [the layout benchmark](docs/architecture.md#layout-benchmark).

@@ -8,10 +8,10 @@ build, smoke test, and shell commands.
 
 | Tool | Use |
 |---|---|
-| Python, pypdf, Pillow, pytest | Inspect PDF pages and images, develop the pipeline, and test it |
+| Python, pypdf, Pillow, NumPy, SciPy, pytest | Inspect PDF pages and images, remove specks from scans, develop the pipeline, and test it |
 | Poppler | Inspect page geometry, extract embedded text, and render pages to images |
 | DocLayout-YOLO (DocStructBench weights) | Detect labelled layout regions; isolated in `/opt/doclayout-yolo` with its weights fetched at build time |
-| unpaper | Remove specks and dark borders from scanned pages before layout analysis |
+| unpaper | Remove specks and dark borders from scanned pages before layout analysis (benchmark only: its speck filter takes over 10 s a page, so corpus runs use `layoutbench/tools/despeckle.py`) |
 | Ghostscript | Render pages without their text layer (`-dFILTERTEXT`) to tell hidden OCR text from visible text |
 | Tesseract (English) | Run a baseline OCR pass on page images |
 | TeX Live, latexmk, TikZ/PGFPlots | Compile LaTeX and generate native vector plots |

@@ -7,6 +7,8 @@ usage: scripts/dev.sh run python3 scripts/corpus.py COMMAND ...
                                  classify pages of documents not yet classified (resumable)
   layout [--tool doclayout-yolo|tesseract|pdftotext] [--device cuda|cpu] [--jobs N] [--limit PAGES]
          [--retry-failed]        layout regions for every page the tool applies to, not yet done (resumable)
+  fuse [--limit PAGES] [--retry-failed]
+                                 fuse DocLayout-YOLO regions with text lines on pages whose layout runs are done
   works                          regroup documents into works (versions of one paper) and summarise
   status                         counts by kind and stage
   show QUERY                     a document by id, SHA-256 prefix, or text in its path or title
@@ -24,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus import db, report, works  # noqa: E402
 from corpus.classify import classify  # noqa: E402
 from corpus.ingest import scan  # noqa: E402
+from corpus.fuse import fuse  # noqa: E402
 from corpus.layout import layout  # noqa: E402
 from corpus.layout_tools import TOOLS  # noqa: E402
 
@@ -44,6 +47,9 @@ def parser():
     lay.add_argument("--jobs", type=int, default=8, help="processes rendering pages or running CPU tools")
     lay.add_argument("--limit", type=int, help="at most this many pages")
     lay.add_argument("--retry-failed", action="store_true")
+    fu = sub.add_parser("fuse")
+    fu.add_argument("--limit", type=int, help="at most this many pages")
+    fu.add_argument("--retry-failed", action="store_true")
     sub.add_parser("works")
     sub.add_parser("status")
     sub.add_parser("show").add_argument("query")
@@ -81,6 +87,9 @@ def main():
         n = layout(con, args.tool, args.device, jobs=args.jobs, limit=args.limit, retry_failed=args.retry_failed,
                    progress=layout_progress)
         print(f"stored regions for {n} pages")
+    elif args.command == "fuse":
+        print(f"fused {fuse(con, args.limit, args.retry_failed, layout_progress)} pages")
+        report.flags(con)
     elif args.command == "works":
         n, shared = works.build(con)
         print(f"{n} works; {shared} documents share a work with another version")

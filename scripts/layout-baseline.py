@@ -16,23 +16,35 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from layoutbench.scoring import score, total  # noqa: E402
 from layoutbench.truth import Line  # noqa: E402
-from layoutbench.tools import doclayout, tesseract, unpaper  # noqa: E402
+from layoutbench import fusion  # noqa: E402
+from layoutbench.tools import despeckle, doclayout, tesseract, unpaper  # noqa: E402
 
 
-def cleaned(tool, noise):
-    """Run tool on a copy of the page cleaned by unpaper (coordinates unchanged)."""
+def cleaned(tool, noise, cleaner=unpaper, name="unpaper"):
+    """Run tool on a copy of the page cleaned of specks (coordinates unchanged)."""
     def run(image):
-        out = image.parent / f"unpaper{noise}" / f"{image.stem}.pgm"
+        out = image.parent / f"{name}{noise}" / f"{image.stem}.pgm"
         out.parent.mkdir(exist_ok=True)
         if not out.exists():
-            unpaper.clean(image, out, noise)
+            cleaner.clean(image, out, noise)
         return tool(out)
     return run
 
 
+def fused(image):
+    """DocLayout-YOLO regions fused with unpaper30+Tesseract lines (layoutbench/fusion.py)."""
+    regions = run_one(("doclayout-yolo", image))[2]["boxes"]["_regions"]
+    lines = run_one(("unpaper30+tesseract", image))[2]["boxes"]["line"]
+    out = fusion.fuse([(r["label"], r["conf"], r["box"]) for r in regions], lines)
+    return {"region": [r.box for r in out], "confirmed": [r.box for r in out if "lines-only" not in r.flags],
+            "_regions": [{"label": r.label, "conf": r.conf, "box": r.box, "flags": r.flags} for r in out]}
+
+
 TOOLS = {"tesseract": tesseract.run, "unpaper4+tesseract": cleaned(tesseract.run, 4),
          "unpaper30+tesseract": cleaned(tesseract.run, 30),
-         "doclayout-yolo": doclayout.run, "unpaper30+doclayout-yolo": cleaned(doclayout.run, 30)}
+         "despeckle30+tesseract": cleaned(tesseract.run, 30, despeckle, "despeckle"),
+         "doclayout-yolo": doclayout.run, "unpaper30+doclayout-yolo": cleaned(doclayout.run, 30),
+         "fusion": fused}
 
 
 def run_one(job):

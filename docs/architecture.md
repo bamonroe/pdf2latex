@@ -88,6 +88,21 @@ the page text is a hint, not an identity: different versions of one paper
 share it (useful for grouping), but articles in one journal issue can pick
 up a neighbour's DOI from a cover page.
 
+### Fusion
+
+`scripts/corpus.py fuse` (`corpus/fuse.py`) combines each page's
+DocLayout-YOLO regions with its text lines, using `layoutbench/fusion.py`, as
+stage `fuse` (per page; resumable, so rerun it once more layout pages are
+done). Lines come from pdftotext on born-digital pages and from Tesseract on
+scans; pages with neither (vector drawings, blank pages) are fused without
+lines. A line's source block is the pdftotext block or Tesseract paragraph
+holding most of it. Fused regions are stored in **regions** with
+`extra = {flags, alt, lines, sources}`. The rules and flags are described in
+the module docstring and the benchmark results under
+[Layout benchmark](#layout-benchmark). The flags are the review queue for
+the vision model: `no-lines`, `extent`, `gap`, `split`, `overlap` and
+`lines-only`.
+
 ### Works
 
 A work is one paper in all its versions: working paper and published
@@ -135,9 +150,11 @@ tools, in `corpus/layout_tools.py`:
   fails only its chunk and starts a fresh detector. Confidence threshold 0.2,
   as in the benchmark. About 19 pages a second on the RTX 2000 Ada.
 - **tesseract** (scan and scan-ocr pages): each pool process renders at 300
-  dpi, cleans with unpaper (specks up to 30 pixels, content not moved) and
-  stores Tesseract's block, paragraph and line boxes, as scored in the
-  benchmark. About one page a second with 16 processes.
+  dpi, removes dark clusters of up to 30 pixels (`layoutbench/tools/despeckle.py`,
+  content not moved) and stores Tesseract's block, paragraph and line boxes.
+  unpaper's equivalent filter took over 10 seconds a page on library scans;
+  this one takes 0.1 seconds and scores the same on the benchmark. About 8
+  pages a second with 20 processes.
 - **pdftotext** (digital and digital-over-image pages): block and line boxes
   from the text layer, one `pdftotext -bbox-layout` call per 32 pages.
   `pdftotext` reports the unrotated page size but coordinates in the rotated
@@ -227,6 +244,23 @@ Findings on six pages of one paper:
   with the same labels, with edges differing by at most 0.02 units, but no two
   devices or thread counts agree bit for bit. Repeatability tests for
   detectors therefore compare within a tolerance.
+- Speck removal with a connected-component filter
+  (`layoutbench/tools/despeckle.py`, clusters of at most 30 dark pixels)
+  scores the same as unpaper's speck filter on light and heavy scans in
+  0.1 instead of over 10 seconds a page.
+- Tesseract line boxes hug the ink: their tops and bottoms sit a consistent
+  4.5 units inside pdftotext's font-height boxes (left edges agree within
+  0.3). That is a convention, not noise, so fusion takes only left and right
+  edges from Tesseract.
+- Fusing DocLayout-YOLO regions with Tesseract lines (`layoutbench/fusion.py`,
+  `fusion` in `scripts/layout-baseline.py`): with the regions found only by
+  Tesseract left out, edge RMS falls from 3.0 to 1.9 (left) and 2.5 to 1.3
+  (right) on light scans and from 6.5 to 3.5 and 4.2 to 2.2 on heavy scans;
+  top and bottom are unchanged, and duplicate detections drop out (57 boxes
+  instead of 60–61). The Tesseract-only regions recover the one line the
+  detector misses on heavy scans, but also turn a dark page edge and a
+  blot-stretched line into false regions, so they are flagged `lines-only`
+  rather than trusted.
 - So the tools complement each other: DocLayout-YOLO for region extent and
   coarse labels, Tesseract for line geometry and text, and the PDF itself on
   born-digital pages. Distinguishing footnotes, headers and headings needs
@@ -289,6 +323,6 @@ across hardware or runtime versions without verifying it.
   layout runs, processing stages and reports.
 - `state/` (not in Git) holds the corpus database.
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
-  tool runners and scoring.
+  tool runners (including speck removal), box fusion and scoring.
 - `tests/` contains pytest unit tests, run in the development image.
 - `docs/` contains the detailed project documentation, indexed in `CLAUDE.md`.

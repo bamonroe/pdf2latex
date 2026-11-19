@@ -73,3 +73,14 @@ def works(con):
         SELECT documents, COUNT(*), SUM(documents) FROM works GROUP BY 1 ORDER BY 1"""))
     table("documents joined by:", rows(con, """
         SELECT reason, COUNT(*) FROM work_members WHERE reason IS NOT NULL GROUP BY 1 ORDER BY 2 DESC"""))
+
+
+def flags(con):
+    """Fused regions by label, and how many carry each review flag."""
+    table("fused regions by label (regions, pages, flagged):", rows(con, """
+        SELECT g.label, COUNT(*), COUNT(DISTINCT g.document_id || '-' || g.page),
+               SUM(json_array_length(g.extra, '$.flags') > 0)
+        FROM regions g JOIN runs r ON r.id = g.run_id WHERE r.stage = 'fuse' GROUP BY 1 ORDER BY 2 DESC"""))
+    table("review flags (regions):", rows(con, """
+        SELECT f.value, COUNT(*) FROM regions g JOIN runs r ON r.id = g.run_id, json_each(g.extra, '$.flags') f
+        WHERE r.stage = 'fuse' GROUP BY 1 ORDER BY 2 DESC"""))

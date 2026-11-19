@@ -20,6 +20,12 @@ hf_hub_download('juliozhao/DocLayout-YOLO-DocStructBench', 'doclayout_yolo_docst
 revision='${DOCLAYOUT_YOLO_REVISION}', local_dir='/opt/models/doclayout-yolo')" \
     && rm -rf /opt/models/doclayout-yolo/.cache
 
+# Array tools for the project's own image code (speck removal before Tesseract). A separate layer after
+# the detectors so adding it did not invalidate their multi-gigabyte layers.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3-numpy python3-scipy \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
 WORKDIR /workspace
 CMD ["bash"]
