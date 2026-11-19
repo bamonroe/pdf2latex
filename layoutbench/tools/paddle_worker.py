@@ -1,6 +1,8 @@
 """Run a PaddleOCR page pipeline over page images; one JSON line per image on stdout. Runs in /opt/paddle.
 
-usage: /opt/paddle/bin/python paddle_worker.py --pipeline structure|vl [--device gpu] [--markdown DIR] IMAGE...
+usage: /opt/paddle/bin/python paddle_worker.py --pipeline structure|vl [--device gpu] [--markdown DIR] IMAGE...|-
+
+With "-" the image paths are read from stdin, one per line, and each is answered as soon as it is read.
 
 The first line is a header {"pipeline", "version"}. Each image line holds, in 0-1000 units of the image:
   regions  the layout detector's boxes [{label, conf, box}]
@@ -62,11 +64,12 @@ def main():
     ap.add_argument("--device", default="gpu")
     ap.add_argument("--server", help="vl only: a PaddleX vLLM server's URL (e.g. http://127.0.0.1:8118/v1) to read text")
     ap.add_argument("--markdown", help="also save each page's Markdown here")
-    ap.add_argument("images", nargs="+")
+    ap.add_argument("images", nargs="+", help='image paths, or "-" to read them from stdin')
     args = ap.parse_args()
     pipe = pipeline(args.pipeline, args.device, args.server)
     print(json.dumps({"pipeline": args.pipeline, "version": version("paddleocr")}), flush=True)
-    for image in args.images:
+    images = (line.strip() for line in sys.stdin) if args.images == ["-"] else args.images
+    for image in filter(None, images):
         t = time.monotonic()
         try:
             res = next(iter(pipe.predict(image)))

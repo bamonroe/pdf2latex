@@ -5,8 +5,10 @@ usage: scripts/dev.sh run python3 scripts/corpus.py COMMAND ...
   scan [DIR] [--jobs N]          register new or changed PDFs under DIR (default data/), flag missing ones
   classify [--jobs N] [--limit N] [--retry-failed]
                                  classify pages of documents not yet classified (resumable)
-  layout [--tool doclayout-yolo|tesseract|pdftotext] [--device cuda|cpu] [--jobs N] [--limit PAGES]
-         [--retry-failed]        layout regions for every page the tool applies to, not yet done (resumable)
+  layout [--tool doclayout-yolo|tesseract|pdftotext|paddle-vl] [--device cuda|cpu] [--jobs N] [--limit PAGES]
+         [--retry-failed] [--after TIME] [--until TIME]
+                                 layout regions for every page the tool applies to, not yet done (resumable);
+                                 TIME is ISO 8601 with its UTC offset, e.g. 2026-11-19T22:00-05:00
   fuse [--limit PAGES] [--retry-failed]
                                  fuse DocLayout-YOLO regions with text lines on pages whose layout runs are done
   works                          regroup documents into works (versions of one paper) and summarise
@@ -20,6 +22,8 @@ The database is state/corpus.sqlite (override with PDF2LATEX_DB). See docs/archi
 import argparse
 import sqlite3
 import sys
+import time
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -47,6 +51,8 @@ def parser():
     lay.add_argument("--jobs", type=int, default=8, help="processes rendering pages or running CPU tools")
     lay.add_argument("--limit", type=int, help="at most this many pages")
     lay.add_argument("--retry-failed", action="store_true")
+    lay.add_argument("--after", type=when, help="wait until this time before starting")
+    lay.add_argument("--until", type=when, help="start no new pages after this time")
     fu = sub.add_parser("fuse")
     fu.add_argument("--limit", type=int, help="at most this many pages")
     fu.add_argument("--retry-failed", action="store_true")
@@ -56,6 +62,14 @@ def parser():
     sub.add_parser("sql").add_argument("query")
     sub.add_parser("backup").add_argument("file")
     return ap
+
+
+def when(text):
+    """An ISO 8601 time with its UTC offset, as a time.time() value."""
+    t = datetime.fromisoformat(text)
+    if t.tzinfo is None:
+        raise argparse.ArgumentTypeError("give the UTC offset, e.g. 2026-11-19T22:00-05:00")
+    return t.timestamp()
 
 
 def sql(query):
@@ -84,8 +98,11 @@ def main():
         progress = lambda d, n: print(f"{d}/{n} documents", file=sys.stderr, flush=True)  # noqa: E731
         print(f"classified {classify(con, args.jobs, args.limit, args.retry_failed, progress)} documents")
     elif args.command == "layout":
+        if args.after and args.after > time.time():
+            print(f"waiting until {datetime.fromtimestamp(args.after).isoformat()}", file=sys.stderr, flush=True)
+            time.sleep(args.after - time.time())
         n = layout(con, args.tool, args.device, jobs=args.jobs, limit=args.limit, retry_failed=args.retry_failed,
-                   progress=layout_progress)
+                   progress=layout_progress, until=args.until)
         print(f"stored regions for {n} pages")
     elif args.command == "fuse":
         print(f"fused {fuse(con, args.limit, args.retry_failed, layout_progress)} pages")

@@ -7,8 +7,10 @@ born-digital pages already have exact text boxes from pdftotext. Boxes are in 0-
 as displayed (after /Rotate), with the origin at the top left. The tools are in corpus.layout_tools.
 """
 import json
+import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from collections import deque
@@ -89,6 +91,15 @@ class Worker:
                 self.proc.kill()
 
 
+def region_rows(record):
+    """(label, conf, reading_order, box, extra) per region. A reader's parsed blocks (PaddleOCR-VL) are stored
+    instead of its detector boxes, in reading order with their content (text, LaTeX or HTML) in extra."""
+    if "blocks" in record:
+        return [(b["label"], None, i, b["box"], json.dumps({"content": b["content"]}, ensure_ascii=False))
+                for i, b in enumerate(record["blocks"])]
+    return [(r["label"], r["conf"], None, r["box"], None) for r in record["regions"]]
+
+
 def store_page(con, doc, page, stage, record, run_id):
     """Replace this stage's regions for one page with the detector's answer. Call inside a transaction."""
     if "error" in record:
@@ -96,10 +107,10 @@ def store_page(con, doc, page, stage, record, run_id):
         return
     con.execute("DELETE FROM regions WHERE document_id = ? AND page = ? AND run_id IN "
                 "(SELECT id FROM runs WHERE stage = ?)", (doc, page, stage))
-    con.executemany("INSERT INTO regions (run_id, document_id, page, label, conf, x0, y0, x1, y1) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    [(run_id, doc, page, r["label"], r["conf"], *(round(v, 2) for v in r["box"]))
-                     for r in record["regions"]])
+    con.executemany("INSERT INTO regions (run_id, document_id, page, label, conf, reading_order, "
+                    "x0, y0, x1, y1, extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    [(run_id, doc, page, label, conf, order, *(round(v, 2) for v in box), extra)
+                     for label, conf, order, box, extra in region_rows(record)])
     set_stage(con, doc, stage, "done", page=page, run_id=run_id)
 
 
@@ -137,8 +148,9 @@ def process(con, worker, stage, run_id, task, items, error, kinds=None):
     return sum(1 for r in records.values() if "error" not in r)
 
 
-def run(con, tool, jobs=8, limit=None, retry_failed=False, progress=None):
-    """Run a corpus.layout_tools.Tool over pending pages as stage layout:<name>; returns pages stored."""
+def run(con, tool, jobs=8, limit=None, retry_failed=False, progress=None, until=None):
+    """Run a corpus.layout_tools.Tool over pending pages as stage layout:<name>; returns pages stored.
+    With until (a time.time() value) no new chunk starts after it, and the run is marked 'stopped'."""
     stage = f"layout:{tool.name}"
     tasks = chunks(pending(con, stage, retry_failed, tool.kinds)[:limit], tool.chunk)
     if not tasks:
@@ -148,10 +160,14 @@ def run(con, tool, jobs=8, limit=None, retry_failed=False, progress=None):
     run_id = start_run(con, stage, tool.name, version=version, config=tool.config)
     workdir = tempfile.mkdtemp(prefix="layout-")
     total, done, start, status = sum(len(t[2]) for t in tasks), 0, time.monotonic(), "interrupted"
+    stopped = False
     try:
         with Pool(jobs) as pool:
             queue = deque()
             for task in tasks:
+                if until and time.time() > until:
+                    stopped = True
+                    break
                 queue.append(pool.apply_async(prepare_task, ((tool.prepare, task, workdir),)))
                 if len(queue) > jobs * 3:
                     done += finish_chunk(con, worker, stage, run_id, queue.popleft().get(), tool.kinds)
@@ -159,7 +175,7 @@ def run(con, tool, jobs=8, limit=None, retry_failed=False, progress=None):
             while queue:
                 done += finish_chunk(con, worker, stage, run_id, queue.popleft().get(), tool.kinds)
                 progress and progress(done, total, time.monotonic() - start)
-        status = "done"
+        status = "stopped" if stopped else "done"
     finally:
         worker and worker.close()
         shutil.rmtree(workdir, ignore_errors=True)
@@ -178,6 +194,15 @@ def finish_chunk(con, worker, stage, run_id, prepared, kinds=None):
 
 
 def layout(con, tool="doclayout-yolo", device="cuda", **kw):
-    """Run the named tool (see corpus.layout_tools.TOOLS)."""
+    """Run the named tool (see corpus.layout_tools.TOOLS). paddle-vl runs inside a vLLM server started for
+    the run (layoutbench/tools/vllm_server.py)."""
     make = TOOLS[tool]
+    if tool == "paddle-vl":
+        from layoutbench.tools import vllm_server
+        say = lambda m: print(m, file=sys.stderr, flush=True)  # noqa: E731
+        if not os.environ.get("PADDLE_VL_SERVER") and not vllm_server.wait_for_room(kw.get("until"), say=say):
+            say("no room on the GPU before the stop time")
+            return 0
+        with vllm_server.serving() as url:
+            return run(con, make(url), **kw)
     return run(con, make(device) if tool == "doclayout-yolo" else make(), **kw)

@@ -19,6 +19,7 @@ DOCLAYOUT_DPI = 150   # boxes match 300 dpi renders within 1 unit; the detector 
 TESSERACT_DPI = 300   # Tesseract wants ~300 dpi text, and the speck size was tuned at 300 dpi
 SPECK = 30            # largest dark cluster, in pixels, removed before Tesseract
 TEXT_KINDS = ("digital", "digital-over-image")
+PADDLE_DPI = 300      # as the layout benchmark's pages, on which PaddleOCR-VL was scored
 
 
 @dataclass
@@ -125,4 +126,17 @@ def pdftotext():
                 version=version(["pdftotext", "-v"]), chunk=32)
 
 
-TOOLS = {"doclayout-yolo": doclayout_yolo, "tesseract": tesseract, "pdftotext": pdftotext}
+def paddle_vl(server=None):
+    """PaddleOCR-VL as a teacher on scanned pages: parsed blocks with text, LaTeX and HTML, in reading order.
+    server is a PaddleX vLLM server's URL; None reads text in-process, about nine times slower."""
+    from layoutbench.tools import paddle_pages, vllm_server
+    served = ["--server", server] if server else []
+    return Tool("paddle-vl", partial(render, dpi=PADDLE_DPI),
+                {"dpi": PADDLE_DPI, "gray": True, "pipeline": "PaddleOCR-VL", "models": "docker/paddle-models.txt",
+                 "vllm": vllm_server.CONFIG if server else None},
+                kinds=SCANNED, chunk=4,
+                worker=[paddle_pages.PYTHON, "-I", str(paddle_pages.WORKER), "--pipeline", "vl", "--device", "gpu",
+                        *served, "-"])
+
+
+TOOLS = {"doclayout-yolo": doclayout_yolo, "tesseract": tesseract, "pdftotext": pdftotext, "paddle-vl": paddle_vl}

@@ -79,6 +79,13 @@ schema is versioned with `PRAGMA user_version` and migrated on open
 - **regions**: layout boxes from any run, in 0–1000 units of the page as
   displayed (after `/Rotate`), origin top left, with label and confidence.
   A page's regions for a stage are replaced when that stage is rerun.
+  Stage `layout:paddle-vl` (PaddleOCR-VL as a teacher, on scanned pages only)
+  stores the parsed blocks instead of the detector's boxes: no confidence,
+  `reading_order` from 0, and `extra = {content}` holding the block's text,
+  LaTeX (formulas) or HTML (tables). It waits until the GPU has room for the
+  vLLM server's half of the card plus 2.5 GB for the client, and never pushes
+  another program out; see
+  [model strategy](#model-strategy-and-repeatability).
 - **document_summary** (view): best-known title, authors, year and DOI, taking
   the file name first, then XMP, then the info dictionary.
 
@@ -370,7 +377,9 @@ direct PDF extraction or conventional tools may be a better fit for some.
 
 The owner wants to own the models, and wants them lean (decided 2026-11-19): small
 enough to stay resident on the shared GPU, which also runs the local LLM and
-speech services, and ideally to run on the CPU. PaddleOCR-VL reads scans far
+speech services, and ideally to run on the CPU. The budget for a resident model is
+at most 1 GB of GPU memory, and fast enough on the CPU to be usable without the
+GPU. PaddleOCR-VL reads scans far
 better than anything else tried, but its 0.9B model takes about 2 GB of weights
 and, served by vLLM, about 8 GB with its cache. So large existing models serve
 as teachers and as the bar to beat, run in batches when the GPU is free, never as

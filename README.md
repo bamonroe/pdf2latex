@@ -57,6 +57,8 @@ scripts/dev.sh run python3 scripts/corpus.py classify --jobs 24  # page kinds fo
 DEV_GPU=1 scripts/dev.sh run python3 scripts/corpus.py layout --jobs 10  # DocLayout-YOLO boxes for every page
 scripts/dev.sh run python3 scripts/corpus.py layout --tool tesseract --jobs 24  # Tesseract lines on scanned pages
 scripts/dev.sh run python3 scripts/corpus.py layout --tool pdftotext --jobs 8   # text-layer lines on digital pages
+DEV_GPU=1 scripts/dev.sh run python3 scripts/corpus.py layout --tool paddle-vl --jobs 4 \
+    --after 2026-11-19T22:00-05:00 --until 2026-11-20T07:00-05:00  # PaddleOCR-VL teacher on scanned pages, overnight
 scripts/dev.sh run python3 scripts/corpus.py fuse                # combine detector regions and text lines, flag disagreements
 scripts/dev.sh run python3 scripts/corpus.py works               # regroup versions of one paper into works
 scripts/dev.sh run python3 scripts/corpus.py status              # counts by kind and processing stage
@@ -74,7 +76,14 @@ other versions. `layout` runs DocLayout-YOLO
 on the GPU by default (about 45 minutes for the whole library on an RTX 2000
 Ada); pass `--device cpu` without `DEV_GPU=1`, and `--limit N` to do only N
 pages. Tesseract takes about 20 minutes for the scanned pages with 20
-processes; pdftotext about a minute. Several tools can run at once. `fuse`
+processes; pdftotext about a minute. `--tool paddle-vl` reads the scanned
+pages with PaddleOCR-VL through a vLLM server started for the run (about
+2.5 seconds a page, so about 6½ hours), storing each block's text, LaTeX or
+HTML. It first waits until the GPU has about 10.5 GB free, so it never
+pushes another program out, but while it runs that memory is taken. `--after` and
+`--until` (ISO times with their UTC offset) hold the start and stop starting
+new pages, so it can run overnight a night at a time; the next run picks up
+where the last stopped. Several tools can run at once. `fuse`
 works on the pages whose layout runs are done (about 90 pages a second), so
 rerun it after more layout pages finish; it prints fused regions by label
 and how many carry each review flag. Its

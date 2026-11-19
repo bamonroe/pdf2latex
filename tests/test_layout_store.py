@@ -71,3 +71,25 @@ def test_a_document_is_done_when_the_pages_the_tool_applies_to_are(tmp_path):
     box = {"label": "line", "conf": None, "box": [1, 2, 3, 4]}
     layout.process(con, None, STAGE, run, (1, "d1.pdf", [1]), {1: {"regions": [box]}}, None, kinds=("digital",))
     assert con.execute("SELECT status FROM stages WHERE page = 0").fetchone()[0] == "done"
+
+
+def test_parsed_blocks_are_stored_in_reading_order_with_their_content(tmp_path):
+    con = corpus(tmp_path, {1: ["scan"]})
+    run = start_run(con, STAGE, "fake")
+    record = {"regions": [{"label": "text", "conf": 0.9, "box": [0, 0, 9, 9]}],
+              "blocks": [{"label": "paragraph_title", "box": [1, 2, 3, 4], "content": "Results"},
+                         {"label": "display_formula", "box": [5, 6, 7, 8], "content": "$$x^{2}$$"}]}
+    with con:
+        layout.store_page(con, 1, 1, STAGE, record, run)
+    rows = con.execute("SELECT label, conf, reading_order, x0, extra FROM regions ORDER BY reading_order").fetchall()
+    assert [tuple(r) for r in rows] == [("paragraph_title", None, 0, 1, '{"content": "Results"}'),
+                                        ("display_formula", None, 1, 5, '{"content": "$$x^{2}$$"}')]
+
+
+def test_a_stop_time_in_the_past_starts_nothing(tmp_path):
+    from corpus.layout_tools import Tool
+    con = corpus(tmp_path, {1: ["scan"]})
+    tool = Tool("fake", lambda path, pages, workdir: ({}, None), {}, version="1")
+    assert layout.run(con, tool, jobs=1, until=1.0) == 0
+    assert con.execute("SELECT status FROM runs").fetchone()[0] == "stopped"
+    assert len(layout.pending(con, "layout:fake")) == 1

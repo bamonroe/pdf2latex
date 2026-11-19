@@ -20,6 +20,34 @@ MODEL_DIR = "/opt/models/paddlex/official_models/PaddleOCR-VL-1.6"
 # PaddleX's defaults ask for 131,072 batched tokens, whose activations leave no room for the KV cache in
 # half of a 16 GB card; 16,384 leaves about 4.9 GB of cache.
 CONFIG = {"gpu-memory-utilization": 0.5, "max-num-batched-tokens": 16384}
+CLIENT_MIB = 2560  # the PaddleOCR-VL client's layout detector and Paddle's own pool, beside the server
+
+
+def gpu_mib():
+    """(free, total) MiB on the first GPU, from nvidia-smi."""
+    r = subprocess.run(["nvidia-smi", "--query-gpu=memory.free,memory.total", "--format=csv,noheader,nounits"],
+                       capture_output=True, text=True, check=True)
+    free, total = map(int, r.stdout.splitlines()[0].split(","))
+    return free, total
+
+
+def room(free, total):
+    """Whether a run fits: the server claims its share of the whole card, and the client needs its own."""
+    return free >= CONFIG["gpu-memory-utilization"] * total + CLIENT_MIB
+
+
+def wait_for_room(until=None, poll=60, say=None):
+    """Block until the GPU has room for a run (other programs are not pushed out); False if until
+    (a time.time() value) passes first."""
+    waited = 0
+    while not room(*gpu_mib()):
+        if until and time.time() > until:
+            return False
+        if say and waited % 30 == 0:
+            say(f"waiting for GPU memory: {gpu_mib()[0]} MiB free")
+        waited += 1
+        time.sleep(poll)
+    return True
 
 
 def up(url):

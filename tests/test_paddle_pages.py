@@ -28,3 +28,9 @@ def test_a_given_server_is_used_as_is(monkeypatch):
     monkeypatch.setenv("PADDLE_VL_SERVER", "in-process")
     with vllm_server.serving() as url:
         assert url is None
+
+
+def test_a_run_needs_the_servers_share_of_the_card_plus_the_client():
+    from layoutbench.tools import vllm_server
+    assert vllm_server.room(16380 // 2 + vllm_server.CLIENT_MIB, 16380)
+    assert not vllm_server.room(2508, 16380)

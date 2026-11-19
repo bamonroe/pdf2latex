@@ -87,8 +87,8 @@ tags = []
 [[task]]
 id = "decide-how-paddleocr-vl-enters-the-pipeline"
 title = "Run PaddleOCR-VL as a teacher over the corpus"
-description = "PaddleOCR-VL is a teacher, not a resident part of the pipeline (docs/architecture.md#model-strategy-and-repeatability). Add stage layout:paddle-vl to the corpus database and run it in batches when the GPU is free: about 5 h for the 9,190 scanned pages, 27 h for all pages, about 2 s a page through vLLM. Its blocks (text, LaTeX formulas, HTML tables, reading order) become candidate training labels."
-status = "active"
+description = "PaddleOCR-VL is a teacher, not a resident part of the pipeline (docs/architecture.md#model-strategy-and-repeatability). Stage layout:paddle-vl stores its parsed blocks (text, LaTeX formulas, HTML tables, reading order) for the 9,190 scanned pages, about 2.5 s a page through vLLM, run overnight with --after/--until and resumed night by night. Then decide whether to run it over the born-digital pages too (about 26 h) for formula LaTeX."
+status = "in-progress"
 level = "task"
 parent = "scope-layout-benchmark"
 category = "feature"
@@ -113,7 +113,7 @@ tags = []
 [[task]]
 id = "train-a-lean-line-recognizer-from-scratch"
 title = "Train a lean line recognizer from scratch"
-description = "A small text-and-maths line recognizer of our own, trained from random initialization, small enough to stay resident on the shared GPU or run on the CPU (memory budget to be set by the owner). Score it on the benchmark against Tesseract and PaddleOCR-VL with layoutbench/textscore.py."
+description = "A small text-and-maths line recognizer of our own, trained from random initialization, within the resident budget: at most 1 GB of GPU memory and usable on the CPU (docs/architecture.md#model-strategy-and-repeatability). Score it on the benchmark against Tesseract and PaddleOCR-VL with layoutbench/textscore.py."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"
