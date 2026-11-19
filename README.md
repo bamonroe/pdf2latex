@@ -55,6 +55,25 @@ It writes one JSON line per PDF, with each page's kind and the signals behind
 it, and prints document and page counts. The whole library takes about two
 minutes. See [page kinds](docs/architecture.md#page-kinds) for the rules.
 
+## Layout benchmark
+
+Make synthetic scans of born-digital pages, with matching ground truth, for
+each degradation profile (`clean`, `light`, `heavy`):
+
+```sh
+scripts/dev.sh run python3 scripts/synth-scan.py 'data/2020 - Monroe = The statistical power of individual-level risk preference estimation.pdf' --pages 6,8,9,11,14,19 --profile heavy --out testing/bench/scans/heavy
+```
+
+Then score layout tools on one or more of those directories:
+
+```sh
+scripts/dev.sh run python3 scripts/layout-baseline.py testing/bench/scans/clean testing/bench/scans/heavy --tools tesseract,unpaper30+tesseract
+```
+
+Each tool's boxes are cached under the scan directory, and the command prints
+edge error, missed lines and empty boxes per page and pooled. See
+[the layout benchmark](docs/architecture.md#layout-benchmark).
+
 Run the unit tests with `scripts/dev.sh run python3 -m pytest -q tests`.
 
 ## Project task tracker

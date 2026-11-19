@@ -46,22 +46,9 @@ created = 2026-11-18
 tags = []
 
 [[task]]
-id = "synthetic-scans"
-title = "Make synthetic scans of born-digital pages"
-description = "Degrade rendered born-digital pages (noise, specks, blur, small tilt, dark borders) so scanned-page tools can be scored against exact pdftotext geometry and their fusion weights calibrated."
-status = "active"
-level = "task"
-parent = "scope-layout-benchmark"
-category = "test"
-urgency = "normal"
-order = 40
-created = 2026-11-18
-tags = []
-
-[[task]]
 id = "detector-baselines"
 title = "Score layout detector baselines"
-description = "Run Tesseract layout analysis and published detectors (DocLayout-YOLO, Surya, PaddleOCR layout) with unchanged weights on the six test pages and their synthetic scans; score lines missed and edge error per tool and per label."
+description = "Tesseract (raw and after unpaper cleaning) is scored in layoutbench. Still to add: published detectors with unchanged weights (DocLayout-YOLO, Surya, PaddleOCR layout) on the same clean, light and heavy scans, scored per tool and per label."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"

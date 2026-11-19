@@ -91,6 +91,33 @@ the geometry is known exactly. A vision-language model only adjudicates what
 the tools disagree on (one block or two, which label), plus reading order and
 a final side-by-side check; it does not produce coordinates.
 
+## Layout benchmark
+
+`layoutbench/` scores layout tools against exact geometry. Ground truth is the
+`pdftotext -bbox-layout` lines of a born-digital page (`truth.py`).
+`degrade.py` turns a 300 dpi render into a synthetic scan, deterministically
+per page, with three profiles: `clean` (render only), `light` (0.3° tilt,
+blur, grey noise, dust, JPEG) and `heavy` (1° tilt, more blur and noise,
+dense dust and blots, a dark gutter and top edge, 1-bit threshold). Tilt is the
+only step that moves content, so ground-truth boxes are rotated with the page
+and replaced by their enclosing boxes. `scoring.py` compares each tool box
+with the union of the lines whose centres it holds, and counts missed lines
+and boxes with no line. Runners in `tools/` return boxes at each granularity
+a tool offers.
+
+Findings on six pages of one paper:
+
+- Tesseract layout analysis on a clean render misses no lines, with left and
+  right edges within about 2 units of the 0–1000 frame. That matches ink
+  snapping of the vision model's boxes, without the model.
+- On heavy scans, dust next to a short last line of a paragraph extends the
+  line toward the margin. Cleaning with unpaper first (speck filter 30 pixels,
+  no deskew or re-centring, so coordinates do not move) brings light scans to
+  clean-page accuracy and heavy scans to no missed lines, apart from a few
+  boxes stretched by period-sized blots.
+- Aggressive cleaning also removes i-dots and punctuation. Use the cleaned
+  image for layout only; OCR reads the original.
+
 ## Qwen layout review pilot
 
 Send a small sample of pages from two Monroe papers to a self-hosted Qwen vision
@@ -143,6 +170,8 @@ across hardware or runtime versions without verifying it.
 
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
-  pilots and `page-kind.py`.
+  pilots, `page-kind.py`, `synth-scan.py` and `layout-baseline.py`.
+- `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
+  tool runners and scoring.
 - `tests/` contains pytest unit tests, run in the development image.
 - `docs/` contains the detailed project documentation, indexed in `CLAUDE.md`.

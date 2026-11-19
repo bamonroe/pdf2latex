@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "synthetic-scans"
+title = "Make synthetic scans of born-digital pages"
+description = "Degrade rendered born-digital pages (noise, specks, blur, small tilt, dark borders) so scanned-page tools can be scored against exact pdftotext geometry and their fusion weights calibrated."
+status = "finished"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "test"
+created = 2026-11-18
+completed = 2026-11-18
+tags = []
+
+[[task]]
 id = "page-kind"
 title = "Classify pages as born digital or scanned"
 description = "scripts/page-kind.py: per-page image cover, text layer and a with/without-text Ghostscript render decide digital, scan, scan-ocr, no-text or digital-over-image, so each page can be routed to the right tools."
