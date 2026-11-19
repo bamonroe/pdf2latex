@@ -48,7 +48,7 @@ tags = []
 [[task]]
 id = "detector-baselines"
 title = "Score layout detector baselines"
-description = "Tesseract (raw and after unpaper cleaning) is scored in layoutbench. Still to add: published detectors with unchanged weights (DocLayout-YOLO, Surya, PaddleOCR layout) on the same clean, light and heavy scans, scored per tool and per label."
+description = "Tesseract (raw and after unpaper) and DocLayout-YOLO are scored in layoutbench. Still to add: Surya and PaddleOCR layout with unchanged weights on the same clean, light and heavy scans, and a per-label score once labelled ground truth exists."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"
@@ -81,5 +81,18 @@ parent = "scope-layout-benchmark"
 category = "feature"
 urgency = "normal"
 order = 70
+created = 2026-11-18
+tags = []
+
+[[task]]
+id = "labelled-truth"
+title = "Hand-label region classes for the benchmark pages"
+description = "pdftotext gives line geometry but no classes. Label the six benchmark pages (heading, footnote, header, footer, caption, figure, table, equation) so detector labels can be scored; DocLayout-YOLO merges footnotes with headers and footers."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "test"
+urgency = "normal"
+order = 80
 created = 2026-11-18
 tags = []

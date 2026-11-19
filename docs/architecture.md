@@ -103,7 +103,8 @@ only step that moves content, so ground-truth boxes are rotated with the page
 and replaced by their enclosing boxes. `scoring.py` compares each tool box
 with the union of the lines whose centres it holds, and counts missed lines
 and boxes with no line. Runners in `tools/` return boxes at each granularity
-a tool offers.
+a tool offers; a detector that needs its own Python environment runs as a
+worker script under that environment's interpreter and returns JSON.
 
 Findings on six pages of one paper:
 
@@ -117,6 +118,17 @@ Findings on six pages of one paper:
   boxes stretched by period-sized blots.
 - Aggressive cleaning also removes i-dots and punctuation. Use the cleaned
   image for layout only; OCR reads the original.
+- DocLayout-YOLO (DocStructBench weights, unchanged) misses at most 1 of 251
+  lines on clean, light and heavy scans with no cleaning, with edges within
+  about 2–6 units, at about 7 seconds a page on the CPU. It is robust to dust
+  but not to dark borders, which a figure box can absorb. Its labels are the
+  weak part: section headings come back as `title`, and footnotes share the
+  `abandon` class with headers, footers and page numbers. Labels of the same
+  boxes agree between clean and degraded scans about 72% of the time.
+- So the tools complement each other: DocLayout-YOLO for region extent and
+  coarse labels, Tesseract for line geometry and text, and the PDF itself on
+  born-digital pages. Distinguishing footnotes, headers and headings needs
+  position, font and text cues on top of either.
 
 ## Qwen layout review pilot
 

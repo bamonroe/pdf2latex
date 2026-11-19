@@ -16,19 +16,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from layoutbench.scoring import score, total  # noqa: E402
 from layoutbench.truth import Line  # noqa: E402
-from layoutbench.tools import tesseract, unpaper  # noqa: E402
+from layoutbench.tools import doclayout, tesseract, unpaper  # noqa: E402
 
 
-def cleaned_tesseract(noise):
+def cleaned(tool, noise):
+    """Run tool on a copy of the page cleaned by unpaper (coordinates unchanged)."""
     def run(image):
         out = image.parent / f"unpaper{noise}" / f"{image.stem}.pgm"
         out.parent.mkdir(exist_ok=True)
-        return tesseract.run(unpaper.clean(image, out, noise))
+        if not out.exists():
+            unpaper.clean(image, out, noise)
+        return tool(out)
     return run
 
 
-TOOLS = {"tesseract": tesseract.run, "unpaper4+tesseract": cleaned_tesseract(4),
-         "unpaper30+tesseract": cleaned_tesseract(30)}
+TOOLS = {"tesseract": tesseract.run, "unpaper4+tesseract": cleaned(tesseract.run, 4),
+         "unpaper30+tesseract": cleaned(tesseract.run, 30),
+         "doclayout-yolo": doclayout.run, "unpaper30+doclayout-yolo": cleaned(doclayout.run, 30)}
 
 
 def run_one(job):
@@ -51,6 +55,8 @@ def report(results):
     by = {}
     for tool, image, res in results:
         for gran, boxes in res["boxes"].items():
+            if gran.startswith("_"):  # labelled detail kept for fusion, not scored on its own
+                continue
             by.setdefault((image.parent.name, tool, gran), []).append((image.stem, score(boxes, truth(image)),
                                                                       res["seconds"]))
     for (profile, tool, gran), rows in sorted(by.items()):

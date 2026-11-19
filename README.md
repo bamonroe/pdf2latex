@@ -67,10 +67,12 @@ scripts/dev.sh run python3 scripts/synth-scan.py 'data/2020 - Monroe = The stati
 Then score layout tools on one or more of those directories:
 
 ```sh
-scripts/dev.sh run python3 scripts/layout-baseline.py testing/bench/scans/clean testing/bench/scans/heavy --tools tesseract,unpaper30+tesseract
+scripts/dev.sh run python3 scripts/layout-baseline.py testing/bench/scans/clean testing/bench/scans/heavy --tools tesseract,unpaper30+tesseract,doclayout-yolo
 ```
 
-Each tool's boxes are cached under the scan directory, and the command prints
+Tools are `tesseract`, `doclayout-yolo`, and either one prefixed with
+`unpaper30+` (or `unpaper4+` for Tesseract) to clean the page first. Each
+tool's boxes are cached under the scan directory, and the command prints
 edge error, missed lines and empty boxes per page and pooled. See
 [the layout benchmark](docs/architecture.md#layout-benchmark).
 
