@@ -43,6 +43,20 @@ python3 scripts/layout-grid.py testing/layout/statistical-power-2020/page-001
 It saves the 10 mm cell pass and selected 2 mm edge refinements under
 `grid-pilot/page-001/`, leaving the first-pass reviews unchanged.
 
+## Page kinds
+
+To classify every page of the corpus as born digital or scanned:
+
+```sh
+scripts/dev.sh run python3 scripts/page-kind.py data --out testing/pagekind/corpus.jsonl --jobs 24
+```
+
+It writes one JSON line per PDF, with each page's kind and the signals behind
+it, and prints document and page counts. The whole library takes about two
+minutes. See [page kinds](docs/architecture.md#page-kinds) for the rules.
+
+Run the unit tests with `scripts/dev.sh run python3 -m pytest -q tests`.
+
 ## Project task tracker
 
 ```sh

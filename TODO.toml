@@ -44,3 +44,55 @@ urgency = "high"
 order = 20
 created = 2026-11-18
 tags = []
+
+[[task]]
+id = "synthetic-scans"
+title = "Make synthetic scans of born-digital pages"
+description = "Degrade rendered born-digital pages (noise, specks, blur, small tilt, dark borders) so scanned-page tools can be scored against exact pdftotext geometry and their fusion weights calibrated."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "test"
+urgency = "normal"
+order = 40
+created = 2026-11-18
+tags = []
+
+[[task]]
+id = "detector-baselines"
+title = "Score layout detector baselines"
+description = "Run Tesseract layout analysis and published detectors (DocLayout-YOLO, Surya, PaddleOCR layout) with unchanged weights on the six test pages and their synthetic scans; score lines missed and edge error per tool and per label."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "test"
+urgency = "normal"
+order = 50
+created = 2026-11-18
+tags = []
+
+[[task]]
+id = "box-fusion"
+title = "Fuse boxes across layout tools"
+description = "Match boxes across tools by overlap, weight agreeing boxes by measured tool accuracy, snap to cleaned ink on scans, and flag disagreements (split vs merge, single-tool boxes) for review."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+urgency = "normal"
+order = 60
+created = 2026-11-18
+tags = []
+
+[[task]]
+id = "model-adjudication"
+title = "Ask the vision model to adjudicate flagged boxes"
+description = "Show the page with candidate boxes for each flagged disagreement and ask only one-or-two and which-label questions, without asking for coordinates; measure whether it beats the fused result."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+urgency = "normal"
+order = 70
+created = 2026-11-18
+tags = []

@@ -52,6 +52,45 @@ keep every page and synthetic scan of a paper in the same split. Include real
 scans in evaluation if available. Preserve page order for later document-level
 work such as linking captions or continuing text across pages.
 
+## Page kinds
+
+Decide per page, not per document, whether a page is born digital or scanned.
+Publishers often add a born-digital cover page to a scanned paper, and the
+`Creator`/`Producer` metadata is blank or misleading for about 40% of the
+corpus, so metadata is at most a hint. [`scripts/page-kind.py`](../scripts/page-kind.py)
+reads three signals from the PDF itself:
+
+1. **Image cover.** The share of the page covered by images drawn at 100 ppi or
+   more, from `pdfimages -list`. A scan is one image (or a few tiles) covering
+   at least 70% of the page; a born-digital raster figure covers part of it.
+2. **Text layer.** Words per page from `pdftotext`, plus font embedding and
+   render-mode-3 text from pypdf. These are recorded but not decisive: OCR
+   tools hide text in different ways (ABBYY places it under the image,
+   OCRmyPDF uses embedded fonts).
+3. **Visible text.** For a page with both a full-page image and text, render it
+   with Ghostscript at 36 dpi with and without `-dFILTERTEXT` and measure the
+   share of the page's ink that disappears. Born-digital text accounts for
+   about all of it; a hidden OCR layer for almost none. On the corpus the
+   ratio is bimodal, below 0.4 or above 0.6, and the cut-off is 0.6.
+
+The kinds are `digital` (text, no full-page image), `no-text` (no text, no
+full-page image: vector-only or blank), `scan` (full-page image, no text),
+`scan-ocr` (full-page image with a hidden text layer) and
+`digital-over-image` (visible text over a full-page image, which is rare and
+needs review). A document is `scanned` when every page but at most one is a
+scan, otherwise `mixed` if it has any scanned page.
+
+Route each page by kind. On born-digital pages the PDF's own line, word,
+font and vector geometry is exact and is trusted outright; detectors add
+region labels and grouping. On scanned pages, clean the image (threshold,
+despeckle, deskew) and fuse the boxes from several detectors and Tesseract,
+with an existing OCR layer as one lower-weight vote. Fuse by matching boxes
+across tools rather than averaging them, since tools disagree on granularity.
+Calibrate each tool's weight on synthetic scans of born-digital pages, where
+the geometry is known exactly. A vision-language model only adjudicates what
+the tools disagree on (one block or two, which label), plus reading order and
+a final side-by-side check; it does not produce coordinates.
+
 ## Qwen layout review pilot
 
 Send a small sample of pages from two Monroe papers to a self-hosted Qwen vision
@@ -74,6 +113,17 @@ back to the model. It can revise coordinates only, not add, remove, or relabel
 regions. Keep first-pass reviews unchanged and save revised reviews and
 before/after coordinates in a separate `pass2/` directory.
 
+Findings on six pages of one born-digital paper, scored against `pdftotext`
+line boxes: without thinking, the model's coordinates were usable only on
+images of about 1758×2665 pixels (2× the pilot's 144 dpi). At 3× and 4× it
+drifted or rescaled its 0–1000 frame, and on very wide strips it shifted x.
+Two full-width strips cut at blank rows of a 3× render missed 1 of 251 lines
+against 20 for the whole page at 2×. Snapping each box to the ink inside it
+brought every edge to within about 2 units of the 0–1000 frame. The model is
+reliable about what a block is and unreliable about where its edges are,
+which is why it adjudicates rather than draws coordinates (see
+[page kinds](#page-kinds)).
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
@@ -92,5 +142,7 @@ across hardware or runtime versions without verifying it.
 ## Repository layout
 
 - `.claude/skills/todo/` contains the task tracker implementation.
-- `scripts/` contains the command-line wrapper for project tooling.
+- `scripts/` contains the command-line wrapper for project tooling, the layout
+  pilots and `page-kind.py`.
+- `tests/` contains pytest unit tests, run in the development image.
 - `docs/` contains the detailed project documentation, indexed in `CLAUDE.md`.
