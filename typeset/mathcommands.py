@@ -54,7 +54,7 @@ def greek(c, italic):
             return "o"
         return "\\" + name if italic else "\\up" + name
     if 0x391 <= o <= 0x3A9:
-        name = unicodedata.name(c).split()[-1].capitalize()
+        name = unicodedata.name(c).split()[-1].capitalize().replace("Lamda", "Lambda")     # Unicode's spelling
         if name not in CAPITALS:                    # Alpha, Beta...: the Latin capital
             latin = {"Alpha": "A", "Beta": "B", "Epsilon": "E", "Zeta": "Z", "Eta": "H", "Iota": "I", "Kappa": "K",
                      "Mu": "M", "Nu": "N", "Omicron": "O", "Rho": "P", "Tau": "T", "Chi": "X"}.get(name)
