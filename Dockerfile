@@ -4,7 +4,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates git \
         python3 python3-pil python3-pypdf python3-pytest python3-venv \
-        ghostscript poppler-utils tesseract-ocr tesseract-ocr-eng \
+        ghostscript poppler-utils tesseract-ocr tesseract-ocr-eng unpaper \
         latexmk texlive-latex-extra texlive-pictures \
     && rm -rf /var/lib/apt/lists/*
 
