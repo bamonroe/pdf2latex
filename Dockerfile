@@ -41,6 +41,24 @@ RUN python3 -m venv /opt/paddle \
 snapshot_download('PaddlePaddle/' + sys.argv[1], revision=sys.argv[2], \
 local_dir='/opt/models/paddlex/official_models/' + sys.argv[1])" "$name" "$revision" || exit 1; done \
     && rm -rf /tmp/paddle-requirements.txt /tmp/paddle-models.txt /tmp/.cache /opt/models/paddlex/official_models/*/.cache
+# PaddleX's vLLM server reads text for PaddleOCR-VL about nine times faster than Paddle in-process (about 2 s a
+# page on the benchmark). It needs torch 2.8 and vLLM 0.10.2, so it gets its own environment, frozen in
+# docker/vllm-requirements.txt, plus flash-attn's release wheel pinned by hash. Triton compiles kernels when the
+# server starts, so the image needs a C compiler and Python's headers.
+COPY docker/vllm-requirements.txt /tmp/
+ARG FLASH_ATTN_WHEEL=https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3%2Bcu12torch2.8cxx11abiTRUE-cp313-cp313-linux_x86_64.whl
+ARG FLASH_ATTN_SHA256=7dd8c64a414130c82d83a472f5498c1b899fba37a30e2a793a7a4dc5dd61a062
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev python3-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/vllm \
+    && /opt/vllm/bin/pip install --no-cache-dir -r /tmp/vllm-requirements.txt \
+    && python3 -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])" \
+        "$FLASH_ATTN_WHEEL" /tmp/flash_attn-2.8.3+cu12torch2.8cxx11abiTRUE-cp313-cp313-linux_x86_64.whl \
+    && echo "$FLASH_ATTN_SHA256  /tmp/flash_attn-2.8.3+cu12torch2.8cxx11abiTRUE-cp313-cp313-linux_x86_64.whl" | sha256sum -c \
+    && /opt/vllm/bin/pip install --no-cache-dir --no-deps /tmp/flash_attn-*.whl \
+    && rm -rf /tmp/vllm-requirements.txt /tmp/flash_attn-*.whl /tmp/.cache
+
 # PaddleX writes scratch files under its cache, which container runs (the host's UID) cannot do in /opt, so
 # its cache is under /tmp and layoutbench/tools/paddle_worker.py links the baked-in models into it.
 ENV PADDLE_PDX_CACHE_HOME=/tmp/paddlex PADDLE_MODELS=/opt/models/paddlex/official_models \

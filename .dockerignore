@@ -2,3 +2,4 @@
 !Dockerfile
 !docker/paddle-requirements.txt
 !docker/paddle-models.txt
+!docker/vllm-requirements.txt
