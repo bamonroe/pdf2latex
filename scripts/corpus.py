@@ -7,6 +7,7 @@ usage: scripts/dev.sh run python3 scripts/corpus.py COMMAND ...
                                  classify pages of documents not yet classified (resumable)
   layout [--device cuda|cpu] [--jobs N] [--limit PAGES] [--retry-failed]
                                  DocLayout-YOLO regions for every classified page not yet done (resumable)
+  works                          regroup documents into works (versions of one paper) and summarise
   status                         counts by kind and stage
   show QUERY                     a document by id, SHA-256 prefix, or text in its path or title
   sql QUERY                      run a read-only SQL query and print the rows
@@ -20,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from corpus import db, report  # noqa: E402
+from corpus import db, report, works  # noqa: E402
 from corpus.classify import classify  # noqa: E402
 from corpus.ingest import scan  # noqa: E402
 from corpus.layout import doclayout_yolo  # noqa: E402
@@ -41,6 +42,7 @@ def parser():
     lay.add_argument("--jobs", type=int, default=8, help="pdftoppm render processes")
     lay.add_argument("--limit", type=int, help="at most this many pages")
     lay.add_argument("--retry-failed", action="store_true")
+    sub.add_parser("works")
     sub.add_parser("status")
     sub.add_parser("show").add_argument("query")
     sub.add_parser("sql").add_argument("query")
@@ -77,6 +79,10 @@ def main():
         n = doclayout_yolo(con, args.device, jobs=args.jobs, limit=args.limit, retry_failed=args.retry_failed,
                            progress=layout_progress)
         print(f"stored regions for {n} pages")
+    elif args.command == "works":
+        n, shared = works.build(con)
+        print(f"{n} works; {shared} documents share a work with another version")
+        report.works(con)
     elif args.command == "status":
         report.status(con)
     elif args.command == "show":

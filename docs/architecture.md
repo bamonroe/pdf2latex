@@ -88,6 +88,36 @@ the page text is a hint, not an identity: different versions of one paper
 share it (useful for grouping), but articles in one journal issue can pick
 up a neighbour's DOI from a cover page.
 
+### Works
+
+A work is one paper in all its versions: working paper and published
+version, other scans, annotated copies, appendices and excerpts.
+`corpus/works.py` rebuilds **works** and **work_members** from scratch each
+time (`scripts/corpus.py works`); a work's id is its lowest document id, and
+every document belongs to exactly one work. Documents are joined by, with
+the reason stored on each member:
+
+- `doi`: the same DOI in XMP metadata;
+- `text-doi`: the same DOI printed on the first two pages;
+- `title`: the same normalised file-name title (case, accents, punctuation
+  and words such as "annotated" ignored), when the title has 30 or more
+  characters or the authors share a surname, so two chapters both called
+  "Introduction" stay apart;
+- `title-similar`: a shared author surname and titles whose word sets
+  overlap by 85% after folding British spellings and dropping articles;
+- `part`: a shared author surname and one title extending the other with a
+  word that names a part (appendix, table, chapter, page, supplement…), so an
+  appendix joins its paper but a follow-up such as Holt and Laury's 2005
+  "…New Data without Order Effects" does not join their 2002 paper.
+
+A DOI only joins two titled documents whose titles overlap by 60%, and joins
+an untitled document only when every titled document carrying that DOI
+agrees (and, for a text DOI, only when two documents carry it): all the
+articles of one 2014 special issue carry the issue's DOI, even in XMP.
+Metadata titles are not used because many are tool names ("ACDSee print
+job"). On the current corpus: 1,081 works, 137 documents sharing a work with
+at least one other version.
+
 ### Layout runs
 
 `corpus/layout.py` runs a detector over every classified page as stage

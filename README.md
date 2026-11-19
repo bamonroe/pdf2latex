@@ -55,6 +55,7 @@ up with the command below. Typical use, from the checkout root:
 scripts/dev.sh run python3 scripts/corpus.py scan --jobs 24      # register new or changed PDFs
 scripts/dev.sh run python3 scripts/corpus.py classify --jobs 24  # page kinds for unclassified documents
 DEV_GPU=1 scripts/dev.sh run python3 scripts/corpus.py layout --jobs 10  # DocLayout-YOLO boxes for every page
+scripts/dev.sh run python3 scripts/corpus.py works               # regroup versions of one paper into works
 scripts/dev.sh run python3 scripts/corpus.py status              # counts by kind and processing stage
 scripts/dev.sh run python3 scripts/corpus.py show Hastings       # one document: files, metadata, pages, stages
 scripts/dev.sh run python3 scripts/corpus.py sql "SELECT * FROM document_summary LIMIT 5"
@@ -64,7 +65,9 @@ scripts/dev.sh run python3 scripts/corpus.py backup state/corpus-backup.sqlite
 `scan` only re-reads files whose size or modification time changed and flags
 files that disappeared; `classify` skips finished documents and `layout` skips
 finished pages, so all three are safe to rerun or interrupt. Add
-`--retry-failed` to retry failed documents or pages. `layout` runs on the GPU
+`--retry-failed` to retry failed documents or pages. `works` rebuilds the
+grouping from scratch, so rerun it after a `scan`; `show` lists a document's
+other versions. `layout` runs on the GPU
 by default (about an hour for the whole library on an RTX 2000 Ada); pass
 `--device cpu` without `DEV_GPU=1`, and `--limit N` to do only N pages. Its
 log goes to standard error, so redirect it for a long run, for example to

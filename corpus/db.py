@@ -114,6 +114,23 @@ MIGRATIONS = [
         (SELECT COUNT(*) FROM files f WHERE f.document_id = d.id AND f.missing = 0) AS copies
     FROM documents d;
     """,
+    # 2: works, rebuilt from documents by corpus.works
+    """
+    CREATE TABLE works (
+        id        INTEGER PRIMARY KEY,      -- the lowest member document id
+        title     TEXT,
+        authors   TEXT,
+        year      INTEGER,                  -- earliest version
+        doi       TEXT,
+        documents INTEGER NOT NULL
+    );
+    CREATE TABLE work_members (
+        document_id INTEGER PRIMARY KEY REFERENCES documents(id),
+        work_id     INTEGER NOT NULL REFERENCES works(id),
+        reason      TEXT                    -- doi | title | text-doi; NULL for a work of one document
+    );
+    CREATE INDEX work_members_work ON work_members(work_id);
+    """,
 ]
 
 

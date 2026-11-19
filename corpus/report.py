@@ -55,3 +55,21 @@ def show(con, query):
         for s in rows(con, "SELECT stage, status, COUNT(*) AS n, MAX(error) AS error FROM stages WHERE document_id = ? "
                            "GROUP BY stage, status", d["id"]):
             print(f"    stage {s['stage']}: {s['status']} ×{s['n']}{'  ' + s['error'][:100] if s['error'] else ''}")
+        work(con, d["id"])
+
+
+def work(con, document_id):
+    """The other documents in this document's work, with the reason each joined."""
+    for m in rows(con, """
+            SELECT m.document_id, m.reason, s.year, s.title FROM work_members m JOIN document_summary s
+              ON s.id = m.document_id
+            WHERE m.work_id = (SELECT work_id FROM work_members WHERE document_id = ?) AND m.document_id != ?
+            ORDER BY s.year, m.document_id""", document_id, document_id):
+        print(f"    same work: [{m['document_id']}] {m['year'] or '-'} {m['title'] or '-'}  ({m['reason']})")
+
+
+def works(con):
+    table("works by size (works, documents):", rows(con, """
+        SELECT documents, COUNT(*), SUM(documents) FROM works GROUP BY 1 ORDER BY 1"""))
+    table("documents joined by:", rows(con, """
+        SELECT reason, COUNT(*) FROM work_members WHERE reason IS NOT NULL GROUP BY 1 ORDER BY 2 DESC"""))

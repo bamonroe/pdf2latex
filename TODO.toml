@@ -98,19 +98,6 @@ created = 2026-11-18
 tags = []
 
 [[task]]
-id = "group-works"
-title = "Group document versions into works"
-description = "Link documents that are versions of one paper (working paper, published, other scans) using DOIs, normalised titles and authors from file names and metadata; treat a text-found DOI as a hint since issue cover pages can carry a neighbour's DOI."
-status = "active"
-level = "task"
-parent = "reconstruct-academic-papers"
-category = "feature"
-urgency = "normal"
-order = 90
-created = 2026-11-18
-tags = []
-
-[[task]]
 id = "store-layout-runs"
 title = "Record layout tool runs in the corpus database"
 description = "Write DocLayout-YOLO and Tesseract boxes into regions with a run row and per-page layout stages, so layout over the whole library is resumable and queryable."

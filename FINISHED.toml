@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "group-works"
+title = "Group document versions into works"
+description = "Link documents that are versions of one paper (working paper, published, other scans) using DOIs, normalised titles and authors from file names and metadata; treat a text-found DOI as a hint since issue cover pages can carry a neighbour's DOI."
+status = "finished"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+created = 2026-11-18
+completed = 2026-11-18
+tags = []
+
+[[task]]
 id = "corpus-database"
 title = "Keep corpus metadata and processing state in a database"
 description = "SQLite at state/corpus.sqlite via scripts/corpus.py: documents by SHA-256, files, metadata per source, page kinds, runs and per-stage status."
