@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Synthetic display equations for the equation reader: random equation trees written as canonical LaTeX and
-drawn in several maths fonts (see docs/architecture.md#synthetic-equations).
+drawn by pdfLaTeX or LibreOffice Math in several fonts (see docs/architecture.md#synthetic-equations).
 
 usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
-  sample [--count N] [--seed S] [--style NAME] [--out DIR]
-                    print N equations' LaTeX from seed S on, and draw them to DIR/<seed>.png
-  build [--split train|val] [--count N] [--jobs N] [--out ROOT]
+  sample [--count N] [--seed S] [--renderer R] [--style NAME] [--out DIR]
+                    print N equations from seed S on (their LaTeX, and for LibreOffice their StarMath), and
+                    draw them to DIR/<seed>.png
+  build [--split train|val] [--count N] [--renderer R] [--jobs N] [--out ROOT]
                     write the split's first N equations as 1,000-equation tars under ROOT/<split>/,
                     keeping shards already built; one JSON summary line per shard
 
-DIR defaults to testing/equations, ROOT to state/equations/v1.
+R is pdflatex (default) or libreoffice. DIR defaults to testing/equations; ROOT to state/equations/v1 for
+pdflatex and state/equations/libreoffice-v1 for libreoffice.
 """
 import argparse
 import sys
@@ -19,16 +21,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from equations import build  # noqa: E402
 from equations.generate import equation  # noqa: E402
 from equations.latex import latex  # noqa: E402
-from equations.render import STYLES, render  # noqa: E402
+
+ROOTS = {"pdflatex": "state/equations/v1", "libreoffice": "state/equations/libreoffice-v1"}
 
 
-def sample(count, seed, style, out):
+def sample(count, seed, renderer, style, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    styles, _, spell, draw, _ = build.RENDERERS[renderer]
+    style = style or sorted(styles)[0]
     seeds = range(seed, seed + count)
-    sources = [latex(equation(s)) for s in seeds]
-    for s, source, img in zip(seeds, sources, render(sources, style, 11, 300)):
-        print(f"{s}\t{source}" + ("" if img else "\t(does not compile)"))
+    trees = [equation(s) for s in seeds]
+    sources = [spell(t) for t in trees]
+    for s, tree, source, img in zip(seeds, trees, sources, draw(sources, style, 11, 300)):
+        shown = latex(tree) if renderer == "pdflatex" else f"{latex(tree)}\t{source}"
+        print(f"{s}\t{shown}" + ("" if img else "\t(does not draw)"))
         if img:
             img.save(out / f"{s}.png")
 
@@ -39,18 +46,21 @@ def main(argv):
     s = sub.add_parser("sample")
     s.add_argument("--count", type=int, default=10)
     s.add_argument("--seed", type=int, default=0)
-    s.add_argument("--style", choices=sorted(STYLES), default="cm")
+    s.add_argument("--renderer", choices=sorted(build.RENDERERS), default="pdflatex")
+    s.add_argument("--style", help="a font of the renderer's (default: its first)")
     s.add_argument("--out", default="testing/equations")
     b = sub.add_parser("build")
     b.add_argument("--split", choices=sorted(build.OFFSETS), default="train")
     b.add_argument("--count", type=int, default=200_000)
+    b.add_argument("--renderer", choices=sorted(build.RENDERERS), default="pdflatex")
     b.add_argument("--jobs", type=int, default=8)
-    b.add_argument("--out", default="state/equations/v1")
+    b.add_argument("--out")
     args = p.parse_args(argv)
     if args.command == "sample":
-        sample(args.count, args.seed, args.style, args.out)
+        sample(args.count, args.seed, args.renderer, args.style, args.out)
     else:
-        failed = [x for x in build.build(args.out, args.split, args.count, args.jobs) if x["error"]]
+        out = args.out or ROOTS[args.renderer]
+        failed = [x for x in build.build(out, args.split, args.count, args.renderer, args.jobs) if x["error"]]
         return 1 if failed else 0
 
 

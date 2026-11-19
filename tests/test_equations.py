@@ -67,3 +67,44 @@ def test_a_bad_equation_is_dropped_alone():
 
 def test_rows_flatten():
     assert row(x, None, row(i, n)) == Row((x, i, n)) and row(x) == x
+
+
+def test_starmath_spelling():
+    from equations.starmath import write
+    assert write(Scripts(x, i, Sym("2"))) == "{x}_{i}^{2}"
+    assert write(Frac(Sym("1"), n)) == "{{1} over {n}}"
+    assert write(row(BigOp("∑", row(i, Sym("="), Sym("1")), n), x)) == "sum from{i = 1} to{n} x"
+    assert write(BigOp("⋃", i)) == "oper ⋃ from{i}"
+    assert write(Func("max", i)) == "func max csub{i}" and write(Func("lim", i)) == "lim from{i}"
+    assert write(row(Sym("φ"), Sym("ϕ"), Sym("ε"), Sym("Δ", upright=True), Sym("d", upright=True))) == \
+        "%ivarphi %iphi %ivarepsilon %DELTA nitalic d"                  # LibreOffice's φ is U+03D5
+    assert write(Fenced("{", "", x, stretch=True)) == "left lbrace x right none"
+    assert write(row(Sym("1"), Sym("4"), Sym("."), Sym("2"), x)) == "14.2 x"
+    assert write(Style("bold", Sym("X"))) == "bold nitalic {X}" and write(Style("blackboard", Sym("R"))) == "setR"
+    assert write(Cases(((x, Text("if")),))) == 'matrix{alignl {x} # alignl {"if"}}'
+
+
+def test_renderers_draw_different_equations_and_keep_latex_seeds():
+    assert build.seed("train", "pdflatex", 5) == 5 and build.seed("val", "pdflatex", 0) == 1_000_000_000
+    assert build.seed("train", "libreoffice", 5) != 5
+    assert build.look("train", 3, "libreoffice")[0] in build.RENDERERS["libreoffice"][0]
+
+
+def has_office():
+    try:
+        import uno  # noqa: F401
+    except ImportError:
+        return False
+    return bool(shutil.which("soffice") and shutil.which("pdftoppm"))
+
+
+@pytest.mark.skipif(not has_office(), reason="needs LibreOffice Math and python3-uno")
+def test_libreoffice_draws_generated_equations():
+    from equations import office
+    from equations.starmath import write
+    try:
+        images = office.render([write(equation(s)) for s in range(150)], "caladea", 12, 100)
+        assert all(images)
+        assert office.render(["x + y", "sum from"], "liberation", 12, 100)[1] is None   # a parse error is dropped
+    finally:
+        office.close()

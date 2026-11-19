@@ -42,18 +42,22 @@ def compile_pdf(tex, workdir):
     return pdf if done.returncode == 0 and pdf.exists() else None
 
 
+def trim(img):
+    """The image cut to its ink, with BORDER pixels of white round it."""
+    box = ImageOps.invert(img).point(lambda v: 255 if v > 64 else 0).getbbox()
+    if not box:
+        return img
+    return img.crop((max(0, box[0] - BORDER), max(0, box[1] - BORDER),
+                     min(img.width, box[2] + BORDER), min(img.height, box[3] + BORDER)))
+
+
 def rasterise(pdf, dpi, workdir):
     """The PDF's pages as greyscale images, trimmed to their ink with a small border."""
     prefix = Path(workdir) / "page"
     subprocess.run(["pdftoppm", "-r", str(dpi), "-gray", "-png", str(pdf), str(prefix)], check=True, timeout=300)
     out = []
     for png in sorted(Path(workdir).glob("page-*.png"), key=lambda p: int(p.stem.split("-")[1])):
-        img = Image.open(png).convert("L")
-        box = ImageOps.invert(img).point(lambda v: 255 if v > 64 else 0).getbbox()
-        if box:
-            img = img.crop((max(0, box[0] - BORDER), max(0, box[1] - BORDER),
-                            min(img.width, box[2] + BORDER), min(img.height, box[3] + BORDER)))
-        out.append(img)
+        out.append(trim(Image.open(png).convert("L")))
         png.unlink()
     return out
 

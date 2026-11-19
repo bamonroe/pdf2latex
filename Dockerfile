@@ -78,6 +78,13 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends texlive-fonts-recommended \
     && rm -rf /var/lib/apt/lists/*
 
+# LibreOffice Math draws the synthetic equations as Word and OpenOffice equations look (equations/starmath.py),
+# headless; Liberation (Times and Arial metrics), DejaVu, Caladea (Cambria metrics) and STIX vary its fonts.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libreoffice-math-nogui python3-uno fonts-liberation2 fonts-dejavu-core \
+        fonts-crosextra-caladea fonts-stix \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
 WORKDIR /workspace
 CMD ["bash"]

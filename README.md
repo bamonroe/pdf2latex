@@ -245,12 +245,18 @@ equation dataset the equation reader trains on:
 scripts/dev.sh run python3 scripts/equations.py sample --count 10 --style times   # LaTeX printed, PNGs in testing/equations
 scripts/dev.sh run python3 scripts/equations.py build --split train --count 200000 --jobs 8
 scripts/dev.sh run python3 scripts/equations.py build --split val --count 2000
+scripts/dev.sh run python3 scripts/equations.py sample --renderer libreoffice --style caladea   # Word-like
+scripts/dev.sh run python3 scripts/equations.py build --renderer libreoffice --count 100000 --jobs 10
 ```
 
-`build` writes 1,000-equation tars to `state/equations/v1/<split>/`
-(`--out`), prints one JSON line per shard, and skips shards already built,
-so an interrupted build resumes. `--style` is one of `cm`, `times`,
-`palatino`, `txfonts` and `pxfonts`. How equations are generated and written
+`--renderer` is `pdflatex` (the default) or `libreoffice`, which draws the
+equations with LibreOffice Math as Word and OpenOffice equations look.
+`build` writes 1,000-equation tars to `state/equations/v1/<split>/`, or
+`state/equations/libreoffice-v1/<split>/` for LibreOffice (`--out`), prints
+one JSON line per shard, and skips shards already built, so an interrupted
+build resumes. `--style` is a font: `cm`, `times`, `palatino`, `txfonts` or
+`pxfonts` for pdfLaTeX; `liberation`, `caladea`, `dejavu`, `stix`, `century`
+or `charter` for LibreOffice. How equations are generated and written
 is in [synthetic equations](docs/architecture.md#synthetic-equations).
 
 ## Project task tracker

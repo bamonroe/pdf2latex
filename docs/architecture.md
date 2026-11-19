@@ -699,8 +699,8 @@ typesetter.
 - **Trees** (`equations/tree.py`): an equation is a tree of what it is
   (symbols as Unicode, scripts, fractions, roots, big operators, functions,
   fences, accents, styled letters, words, spaces, matrices, cases), not of
-  how LaTeX spells it. Every renderer draws the same tree: pdfLaTeX now,
-  LibreOffice Math and typewriter-style drawing next.
+  how LaTeX spells it. Every renderer draws the same tree: pdfLaTeX and
+  LibreOffice Math now, typewriter-style drawing next.
 - **Canonical LaTeX** (`equations/latex.py`): one spelling per construct.
   Scripts are always braced, subscript first, with a prime before both
   (`x ' _ { i }`); fractions are `\frac`; growing fences are `\left`/`\right`
@@ -727,14 +727,38 @@ typesetter.
   `pxfonts`), at 10–12 pt and 150–400 dpi. A batch that does not compile is
   halved until the bad equation is alone and dropped; none of the first
   2,000 failed.
-- **Dataset** (`equations/build.py`): `state/equations/v1/<split>/<k>.tar`,
+- **LibreOffice Math** (`equations/starmath.py`, `equations/office.py`), for
+  the look of Word and OpenOffice equations: their spacing, script sizes and
+  big operators differ visibly from TeX's. The tree is written in StarMath,
+  LibreOffice's formula language; the answer is still the LaTeX. Symbols
+  StarMath has no name for are written as the character itself;
+  LibreOffice's `%phi` is ϕ and `%varphi` is φ, the other way round from
+  TeX, so Greek is mapped by code point; limits under max, min and sup use
+  `func max csub{…}`. Each worker process runs one headless LibreOffice
+  (25.2) with its own profile, driven through UNO (`python3-uno`): the
+  formula and the fonts are set on one Math document, which is exported as a
+  PDF without title, source text or frame (`math_pdf_Export` with
+  `TitleRow`, `FormulaText` and `Border` off in its filter data; the same
+  settings in the user profile are ignored by the export). The formula is
+  found on a 24 dpi render of the A4 page and only that region drawn at full
+  resolution, since drawing the whole page at 300 dpi took 0.4 seconds
+  against 8 ms for the export. A formula LibreOffice cannot parse draws an
+  inverted question mark and is dropped. Fonts for letters, numbers and
+  words: Liberation Serif (LibreOffice's default), Caladea (Cambria's
+  metrics, as Word), DejaVu Serif, STIX, C059 (Century Schoolbook, common in
+  older journals) and Bitstream Charter; symbols stay in OpenSymbol. About
+  9 formulas a second per process; none of the first 2,000 failed.
+- **Dataset** (`equations/build.py`): `<root>/<split>/<k>.tar`, one root per
+  renderer (`state/equations/v1` for pdfLaTeX, `state/equations/libreoffice-v1`),
   1,000 equations each, in the line data's WebDataset layout (`<seed>.png`
-  and `<seed>.json` with the LaTeX, renderer, font, size and resolution).
-  Validation seeds start at 10⁹. Each batch of 50 shares one look, drawn from
+  and `<seed>.json` with the LaTeX, renderer, font, size and resolution, and
+  for LibreOffice the StarMath source). Validation seeds start at 10⁹, and
+  LibreOffice's seeds 2×10⁹ further on, so the renderers draw different
+  equations. Each batch of 50 shares one look, drawn from
   its own seed, so shards rebuild identically and a build resumes by
   skipping finished shards. Images are clean: damage is added at load time,
-  as for the line data. A shard takes about 33 seconds in one process and
-  about 9 MB.
+  as for the line data. A pdfLaTeX shard takes about 33 seconds in one
+  process and about 9 MB; a LibreOffice shard about 2 minutes.
 
 ## Model strategy and repeatability
 
@@ -799,8 +823,8 @@ across hardware or runtime versions without verifying it.
   commands (`maths_commands.tsv`, generated), the fitted LaTeX, compiling,
   and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
-  canonical LaTeX, the random grammar and its symbol pools, drawing with
-  pdfLaTeX, and the dataset's shards.
+  canonical LaTeX and StarMath, the random grammar and its symbol pools,
+  drawing with pdfLaTeX and with LibreOffice Math, and the datasets' shards.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,

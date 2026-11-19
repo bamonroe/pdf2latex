@@ -1,0 +1,166 @@
+"""An equation tree in LibreOffice Math's own language (StarMath), so LibreOffice draws it as Word and OpenOffice
+equations look. The spelling here does not matter to the reader, which always learns the LaTeX; it only has
+to draw the right equation. Symbols StarMath has no name for are written as the Unicode character itself,
+which LibreOffice draws from its fonts. Names were checked against LibreOffice 25.2 (an unknown name draws
+an inverted question mark, which the renderer rejects)."""
+from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Matrix, Root, Row, Scripts, Space,
+                            Style, Sym, Text)
+
+GREEK = ("alpha beta gamma delta varepsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho varsigma "
+         "sigma tau upsilon varphi chi psi omega").split()        # U+03B1.. in LibreOffice's names (φ is varphi)
+GREEK_VARIANTS = {"ϵ": "epsilon", "ϑ": "vartheta", "ϕ": "phi", "ϱ": "varrho", "ϖ": "varpi"}
+NAMED = {
+    "<": "lt", ">": "gt", "≤": "<=", "≥": ">=", "≠": "<>", "≈": "approx", "∼": "sim", "≃": "simeq", "≡": "equiv",
+    "∝": "prop", "∈": "in", "∉": "notin", "⊂": "subset", "⊆": "subseteq", "→": "toward", "⇒": "drarrow",
+    "⇔": "dlrarrow", "≪": "ll", "≫": "gg", "≺": "prec", "≻": "succ", "≼": "preccurlyeq", "≽": "succcurlyeq",
+    "⊥": "ortho", "∣": "divides", "±": "+-", "×": "times", "⋅": "cdot", "∘": "circ", "∪": "union",
+    "∩": "intersection", "⊗": "otimes", "⊕": "oplus", "∧": "and", "∨": "or", "∖": "setminus", "∞": "infinity",
+    "∂": "partial", "∇": "nabla", "∅": "emptyset", "∀": "forall", "∃": "exists", "¬": '"¬"', "…": "dotslow",
+    "⋯": "dotsaxis", "{": "lbrace", "}": "rbrace", "%": '"%"', "#": '"#"', "&": '"&"', "^": '"^"', "_": '"_"',
+    "~": '"~"', "`": '"`"', "*": "∗",
+}
+BIG_OPS = {"∑": "sum", "∏": "prod", "∫": "int", "∬": "iint", "∮": "lint"}         # others: oper <symbol>
+LIMIT_UNDER = {"lim": "lim", "liminf": "liminf", "limsup": "limsup"}              # others: func name csub{...}
+FUNCTIONS = {"sin", "cos", "tan", "ln", "log", "exp", "tanh"}                       # StarMath's own; others: func
+FENCES = {"(": ("(", ")"), ")": ("(", ")"), "[": ("[", "]"), "]": ("[", "]"), "{": ("lbrace", "rbrace"),
+          "}": ("lbrace", "rbrace"), "|": ("lline", "rline"), "‖": ("ldline", "rdline"),
+          "⟨": ("langle", "rangle"), "⟩": ("langle", "rangle")}
+ACCENTS = {"hat": "hat", "bar": "bar", "tilde": "tilde", "dot": "dot", "ddot": "ddot", "vec": "vec"}
+WIDE = {"hat": "widehat", "tilde": "widetilde", "bar": "overline", "vec": "widevec"}
+SPACES = {"thin": "`", "medium": "~", "quad": "~~~", "qquad": "~~~~~~"}
+SETS = {"R": "setR", "N": "setN", "Z": "setZ", "Q": "setQ", "C": "setC"}
+DOUBLE_STRUCK = {c: chr(0x1D538 + i) for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ")} | \
+    {"C": "ℂ", "H": "ℍ", "N": "ℕ", "P": "ℙ", "Q": "ℚ", "R": "ℝ", "Z": "ℤ"}
+SCRIPT = {c: chr(0x1D49C + i) for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ")} | \
+    {"B": "ℬ", "E": "ℰ", "F": "ℱ", "H": "ℋ", "I": "ℐ", "L": "ℒ", "M": "ℳ", "R": "ℛ"}
+
+
+def greek(c, italic):
+    o = ord(c)
+    if c in GREEK_VARIANTS:
+        name = GREEK_VARIANTS[c]
+    elif 0x3B1 <= o <= 0x3C9:
+        name = GREEK[o - 0x3B1]
+    elif 0x391 <= o <= 0x3A9 and o != 0x3A2:
+        name = GREEK[o - 0x391].upper().replace("VAR", "")          # capitals sit 0x20 below their lower case
+    else:
+        return None
+    return "%" + ("i" if italic else "") + name
+
+
+def symbol(node):
+    c = node.char
+    if c.isascii() and c.isalnum():
+        return f"nitalic {c}" if node.upright and c.isalpha() else c
+    g = greek(c, italic=not node.upright)
+    return g or NAMED.get(c, c)
+
+
+def group(node):
+    return "{" + write(node) + "}"
+
+
+def scripts(node):
+    out = group(node.base)
+    if node.sub is not None:
+        out += "_" + group(node.sub)
+    if node.sup is not None:
+        out += "^" + group(node.sup)
+    return out
+
+
+def big_op(node):
+    head = BIG_OPS.get(node.op) or f"oper {node.op}"
+    if node.lower is not None:
+        head += " from" + group(node.lower)
+    if node.upper is not None:
+        head += " to" + group(node.upper)
+    return head
+
+
+def func(node):
+    if node.name in LIMIT_UNDER:
+        return LIMIT_UNDER[node.name] + (" from" + group(node.lower) if node.lower is not None else "")
+    head = node.name if node.name in FUNCTIONS else f"func {node.name}"
+    return head + (" csub" + group(node.lower) if node.lower is not None else "")
+
+
+def fenced(node):
+    left = FENCES[node.left][0] if node.left else "none"
+    right = FENCES[node.right][1] if node.right else "none"
+    if node.stretch or "none" in (left, right):
+        return f"left {left} {write(node.body)} right {right}"
+    return f"{left} {write(node.body)} {right}"
+
+
+def accent(node):
+    wide = isinstance(node.body, Row) and node.kind in WIDE
+    return f"{WIDE[node.kind] if wide else ACCENTS[node.kind]} {group(node.body)}"
+
+
+def style(node):
+    body = node.body
+    if isinstance(body, Sym) and body.char.isascii():
+        if node.kind == "blackboard":
+            return SETS.get(body.char) or DOUBLE_STRUCK[body.char.upper()]
+        if node.kind == "calligraphic":
+            return SCRIPT[body.char.upper()]
+    if node.kind == "roman":
+        return "nitalic " + group(body)
+    upright = isinstance(body, Sym) and body.char.isascii()          # \mathbf is upright, \boldsymbol not
+    return ("bold nitalic " if upright else "bold ") + group(body)
+
+
+def table(rows, align=""):
+    return "matrix{" + " ## ".join(" # ".join(align + group(cell) for cell in cells) for cells in rows) + "}"
+
+
+def text(words):
+    return '"' + words.replace('"', "'") + '"'
+
+
+def row(items):
+    """Items side by side; a run of digits and points is one number (spaces between them would show)."""
+    out = []
+    for item in items:
+        digit = isinstance(item, Sym) and (item.char.isdigit() or item.char == ".")
+        if digit and out and out[-1][0]:
+            out[-1] = (True, out[-1][1] + item.char)
+        else:
+            out.append((digit, write(item)))
+    return " ".join(text for _, text in out)
+
+
+def write(node):
+    """The StarMath source of a node."""
+    kind = type(node)
+    if kind is Sym:
+        return symbol(node)
+    if kind is Row:
+        return row(node.items)
+    if kind is Scripts:
+        return scripts(node)
+    if kind is Frac:
+        return f"{{{group(node.num)} over {group(node.den)}}}"      # braced, so over takes nothing else
+    if kind is Root:
+        return f"nroot{group(node.index)}{group(node.body)}" if node.index is not None else f"sqrt{group(node.body)}"
+    if kind is BigOp:
+        return big_op(node)
+    if kind is Func:
+        return func(node)
+    if kind is Fenced:
+        return fenced(node)
+    if kind is Accent:
+        return accent(node)
+    if kind is Style:
+        return style(node)
+    if kind is Text:
+        return text(node.words)
+    if kind is Space:
+        return SPACES[node.width]
+    if kind is Matrix:
+        inner = table(node.rows)
+        return f"left {FENCES[node.fence][0]} {inner} right {FENCES[node.fence][1]}" if node.fence else inner
+    if kind is Cases:
+        return table(node.rows, "alignl ")
+    raise TypeError(f"not an equation node: {node!r}")
