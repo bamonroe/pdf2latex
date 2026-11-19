@@ -26,6 +26,26 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends python3-numpy python3-scipy \
     && rm -rf /var/lib/apt/lists/*
 
+# PaddleOCR (PP-StructureV3 and PaddleOCR-VL), benchmarked against DocLayout-YOLO and Tesseract. Paddle's GPU
+# build comes from its own CUDA 12.6 index (the driver's CUDA 13 runs it) and cannot be imported without a
+# GPU, so the models (about 4 GB) are fetched straight from Hugging Face at the revisions pinned in
+# docker/paddle-models.txt into PaddleX's cache layout; everything else is frozen in
+# docker/paddle-requirements.txt.
+COPY docker/paddle-requirements.txt docker/paddle-models.txt /tmp/
+RUN python3 -m venv /opt/paddle \
+    && /opt/paddle/bin/pip install --no-cache-dir paddlepaddle-gpu==3.3.1 \
+        --index-url https://www.paddlepaddle.org.cn/packages/stable/cu126/ \
+    && /opt/paddle/bin/pip install --no-cache-dir -r /tmp/paddle-requirements.txt \
+    && grep -v '^#' /tmp/paddle-models.txt | while read -r name revision; do \
+        /opt/paddle/bin/python -c "import sys; from huggingface_hub import snapshot_download; \
+snapshot_download('PaddlePaddle/' + sys.argv[1], revision=sys.argv[2], \
+local_dir='/opt/models/paddlex/official_models/' + sys.argv[1])" "$name" "$revision" || exit 1; done \
+    && rm -rf /tmp/paddle-requirements.txt /tmp/paddle-models.txt /tmp/.cache /opt/models/paddlex/official_models/*/.cache
+# PaddleX writes scratch files under its cache, which container runs (the host's UID) cannot do in /opt, so
+# its cache is under /tmp and layoutbench/tools/paddle_worker.py links the baked-in models into it.
+ENV PADDLE_PDX_CACHE_HOME=/tmp/paddlex PADDLE_MODELS=/opt/models/paddlex/official_models \
+    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
+
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
 WORKDIR /workspace
 CMD ["bash"]

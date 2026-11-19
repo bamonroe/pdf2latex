@@ -1,2 +1,4 @@
 **
 !Dockerfile
+!docker/paddle-requirements.txt
+!docker/paddle-models.txt

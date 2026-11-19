@@ -36,6 +36,9 @@ gs -q -dSAFER -dNOPAUSE -dBATCH -sDEVICE=pgmraw -r36 -dFILTERTEXT -sOutputFile=n
 unpaper --overwrite --layout none --no-deskew page.png cleaned.pgm >/dev/null 2>&1
 test -s cleaned.pgm
 /opt/doclayout-yolo/bin/python "$root/layoutbench/tools/doclayout_yolo_worker.py" page.png | grep -F '"label"'
+# Paddle's GPU build imports only with a GPU, so without one just check PaddleOCR and its models are there.
+/opt/paddle/bin/python -I -c "from importlib.metadata import version; print('paddleocr', version('paddleocr'))"
+test -s /opt/models/paddlex/official_models/PaddleOCR-VL-1.6/model.safetensors
 python3 "$root/scripts/page-kind.py" sample.pdf --out kinds.jsonl | grep -F "'digital': 1"
 python3 - "$root" <<'PY'
 import sys
