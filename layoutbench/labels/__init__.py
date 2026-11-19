@@ -13,7 +13,14 @@ HERE = Path(__file__).parent
 CLASSES = {"plain text": "body", "text": "body", "title": "heading", "abandon": "abandon",
            "figure_caption": "caption", "table_caption": "caption", "formula_caption": "equation",
            "table_footnote": "footnote", "table": "table", "figure": "figure", "isolate_formula": "equation",
-           "header": "header", "footer": "footer", "footnote": "footnote"}
+           "header": "header", "footer": "footer", "footnote": "footnote",
+           # PaddleOCR (PP-DocLayout and PaddleOCR-VL); a bare page "number" may be header or footer
+           "paragraph_title": "heading", "doc_title": "heading", "abstract": "body", "content": "body",
+           "reference": "body", "reference_content": "body", "algorithm": "body", "vertical_text": "body",
+           "figure_title": "caption", "chart_title": "caption", "image": "figure", "chart": "figure",
+           "seal": "figure", "formula": "equation", "display_formula": "equation", "inline_formula": "equation",
+           "formula_number": "equation", "vision_footnote": "footnote", "header_image": "header",
+           "footer_image": "footer", "number": "abandon", "aside_text": "abandon"}
 ABANDON = {"header", "footer", "footnote"}
 
 

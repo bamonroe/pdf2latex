@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from layoutbench.scoring import score, total  # noqa: E402
 from layoutbench.truth import Line  # noqa: E402
 from layoutbench import fusion, labels  # noqa: E402
-from layoutbench.tools import despeckle, doclayout, tesseract, unpaper  # noqa: E402
+from layoutbench.tools import despeckle, doclayout, paddle_pages, tesseract, unpaper  # noqa: E402
 
 
 def cleaned(tool, noise, cleaner=unpaper, name="unpaper"):
@@ -104,6 +104,8 @@ def main():
     args = ap.parse_args()
     jobs = [(tool, img) for d in args.dirs for img in sorted(Path(d).glob("page-*.png"))
             for tool in args.tools.split(",")]
+    for tool in set(args.tools.split(",")) & set(paddle_pages.TOOLS):  # one GPU worker per tool, before the pool
+        paddle_pages.prepare(tool, [img for t, img in jobs if t == tool])
     with Pool(args.jobs) as pool:
         results = pool.map(run_one, jobs)
     report(results)

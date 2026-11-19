@@ -48,7 +48,7 @@ tags = []
 [[task]]
 id = "detector-baselines"
 title = "Score layout detector baselines"
-description = "Tesseract (raw, after unpaper, after despeckle), DocLayout-YOLO and their fusion are scored in layoutbench, with per-line label scores against layoutbench/labels. Surya was tried and set aside (it returned no boxes on about half the pages; work parked on branch surya-wip). Still open: PaddleOCR layout with unchanged weights, if a third detector is wanted, and labelling pages from more papers so label scores are not tuned to one."
+description = "Tesseract (raw, after unpaper, after despeckle), DocLayout-YOLO, their fusion and PaddleOCR 3.7 (PP-StructureV3 and PaddleOCR-VL, branch paddleocr) are scored in layoutbench, with per-line label scores against layoutbench/labels and text scores (layoutbench/textscore.py). Surya was tried and set aside (it returned no boxes on about half the pages; branch surya-wip). Still open: labelling pages from more papers so label scores are not tuned to one."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"
@@ -82,4 +82,17 @@ category = "feature"
 urgency = "normal"
 order = 120
 created = 2026-11-18
+tags = []
+
+[[task]]
+id = "decide-how-paddleocr-vl-enters-the-pipeline"
+title = "Decide how PaddleOCR-VL enters the pipeline"
+description = "PaddleOCR-VL 1.6 reads scanned text far better than Tesseract (heavy scans: 99.7% of characters against 97.9%) and writes clean LaTeX for inline maths, but takes about 18 s a page and 10 GB of GPU: about 46 h for the 9,190 scanned pages. Options: run it on scans only as stage layout:paddle-vl and use its blocks' text; try its vLLM backend for speed; use it only on formula regions of born-digital pages; score its formulas against born-digital pages with many equations. See docs/architecture.md#layout-benchmark."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+urgency = "normal"
+order = 130
+created = 2026-11-19
 tags = []

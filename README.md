@@ -116,7 +116,10 @@ Tools are `tesseract`, `doclayout-yolo`, either one prefixed with
 `despeckle30+tesseract` (the fast speck filter the corpus runs use), and
 `fusion` (DocLayout-YOLO regions fused with `unpaper30+tesseract` lines,
 scored as `region` with and `confirmed` without the regions only Tesseract
-found). For pages with hand labels in `layoutbench/labels/`, it also prints
+found). `paddle-structure` and `paddle-vl` run PaddleOCR's PP-StructureV3 and
+PaddleOCR-VL pipelines (one GPU worker per tool, so give the container the
+GPU with `DEV_GPU=1`) and also save each page's Markdown under
+`<tool>/md/`. For pages with hand labels in `layoutbench/labels/`, it also prints
 how many lines each labelled tool classes correctly and its confusions. Each
 tool's boxes are cached under the scan directory, and the command prints
 edge error, missed lines and empty boxes per page and pooled. See
@@ -131,6 +134,13 @@ python3 scripts/adjudicate-bench.py testing/bench/scans/clean testing/bench/scan
 
 It needs `fusion` results from `layout-baseline.py` first and prints line
 label accuracy for several policies of accepting the model's answers.
+
+To score each tool's text against the PDF's own text (needs
+`despeckle30+tesseract` results, and PaddleOCR results if wanted):
+
+```sh
+scripts/dev.sh run python3 -m layoutbench.textscore testing/bench/scans/clean testing/bench/scans/heavy
+```
 
 Run the unit tests with `scripts/dev.sh run python3 -m pytest -q tests`.
 

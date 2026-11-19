@@ -298,6 +298,28 @@ Findings on six pages of one paper:
   coarse labels, Tesseract for line geometry and text, and the PDF itself on
   born-digital pages. Distinguishing footnotes, headers and headings needs
   position, font and text cues on top of either.
+- PaddleOCR 3.7 (`layoutbench/tools/paddle_pages.py`, 2026-11-19), both whole-page
+  pipelines on the GPU, scored as `block` (their parsed blocks); their `region`
+  boxes include nested and page-wide boxes, so those edge errors are not
+  comparable:
+  - PP-StructureV3 (about 5 s a page): block edges are worse than fusion's
+    (clean x0 5.6 against 2.2) and on heavy scans it drops a table and a
+    header (20 of 251 lines missed). Labels are 98% right on clean, 96% on
+    light and 81% on heavy scans. Its PP-OCRv5 text drops the spaces between
+    words on light scans (21% of words, though 98% of characters) and reads
+    specks as accents in formulas. It is not better than what we have.
+  - PaddleOCR-VL 1.6 (the 0.9B vision-language model, about 18 s a page and
+    about 10 GB of GPU memory) reads text far better than Tesseract
+    (`layoutbench/textscore.py`, letters and digits recovered in order):
+    clean 99.8% against 99.2%, heavy 99.7% against 97.9%; 97% of words on
+    heavy scans against 91%. Its heavy-scan "extra" words are mostly a
+    figure's numbers, which the PDF has no text for. Its LaTeX for inline
+    maths on heavy scans is clean (`$H_{0}: \phi = \eta = 1$`). Labels: 98%
+    clean, 97% light, 94% heavy (fusion: 100, 100, 90); every clean error is
+    a page number it calls `number`, which the label map leaves as
+    `abandon`. Block edges are like DocLayout-YOLO's (x0 5.7, y1 2.7 clean).
+    At 18 s a page the 9,190 scanned pages take about 46 hours and the whole
+    corpus about 10 days, before trying its faster vLLM backend.
 
 ## Qwen layout review pilot
 
@@ -356,7 +378,7 @@ across hardware or runtime versions without verifying it.
   layout runs, processing stages and reports.
 - `state/` (not in Git) holds the corpus database.
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
-  tool runners (including speck removal), box fusion, hand labels, model
-  adjudication and scoring.
+  tool runners (including speck removal and PaddleOCR), box fusion, hand
+  labels, model adjudication, and box and text scoring.
 - `tests/` contains pytest unit tests, run in the development image.
 - `docs/` contains the detailed project documentation, indexed in `CLAUDE.md`.
