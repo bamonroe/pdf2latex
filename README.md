@@ -206,6 +206,25 @@ It needs each scan directory's `doclayout-yolo` and `despeckle30` outputs
 (from `scripts/layout-baseline.py`), and runs on the CPU. The design is in
 [line recognizer](docs/architecture.md#line-recognizer).
 
+## Typesetting pages as LaTeX
+
+To typeset born-digital pages as LaTeX, with each block of text a paragraph
+fitted to its place, and score them against the original:
+
+```sh
+scripts/dev.sh run python3 scripts/typeset.py page paper.pdf 6,8 --out testing/typeset
+scripts/dev.sh run python3 scripts/typeset.py sample --pages 40   # random corpus pages, summarized
+```
+
+`page` writes `page-NNN.tex` and `page-NNN.pdf` for each page (1-based) into
+`--out` (default `testing/typeset`), prints the scores, and writes
+`overlay-NNN.png`: the original's ink in red, ours in blue, both in black.
+`sample` typesets `--pages` random born-digital corpus pages, one per
+document (`--seed`, `--jobs`), into `testing/typeset/sample` and summarizes
+them; it needs the corpus database. Compiling uses LuaLaTeX, whose font cache
+is kept in `state/cache/texmf-var`. How it works and what the scores mean is
+in [typesetting](docs/architecture.md#typesetting).
+
 ## Project task tracker
 
 ```sh

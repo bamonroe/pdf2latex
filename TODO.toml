@@ -122,3 +122,16 @@ urgency = "normal"
 order = 150
 created = 2026-11-19
 tags = []
+
+[[task]]
+id = "typeset-pages"
+title = "Typeset pages as LaTeX, each text block fitted to its place"
+description = "typeset/ (scripts/typeset.py) sets born-digital pages from their text layer: each block a paragraph at its place, letter width (then size) fitted to the original's line count, fonts mapped by name to metric twins, bold/italic/colour/superscripts kept; scored by ink overlap and words read back (docs/architecture.md#typesetting). Remaining: rules and vector drawings; figures as image crops (DocLayout-YOLO regions); display equations as teacher LaTeX; scanned pages through lineocr (needs bold/italic from the recognizer); a reflowing mode (sections, paragraphs in reading order) from the same content."
+status = "in-progress"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+urgency = "normal"
+order = 160
+created = 2026-11-19
+tags = []

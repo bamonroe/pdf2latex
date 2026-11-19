@@ -64,6 +64,13 @@ RUN apt-get update \
 ENV PADDLE_PDX_CACHE_HOME=/tmp/paddlex PADDLE_MODELS=/opt/models/paddlex/official_models \
     PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
 
+# The typesetter (typeset/) compiles with LuaLaTeX, for Unicode text and system fonts by name (the URW fonts
+# Ghostscript brings, metric twins of Times, Helvetica, Courier and Palatino); its font loader, luaotfload, is
+# in texlive-luatex. A late layer, so adding it does not rebuild the model environments above.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends texlive-luatex \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
 WORKDIR /workspace
 CMD ["bash"]

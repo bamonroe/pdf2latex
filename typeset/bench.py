@@ -1,0 +1,66 @@
+"""Typeset a random sample of the corpus's born-digital pages and score each against its original."""
+import json
+import random
+import time
+import traceback
+from multiprocessing import Pool
+from pathlib import Path
+
+from corpus.db import ROOT
+from linedata.build import documents
+from typeset import build, compare
+
+
+def sample(con, n, seed=0):
+    """[(document, pdf path, page)]: n pages, from n different documents where there are enough."""
+    docs = documents(con)
+    rng = random.Random(seed)
+    picked = rng.sample(docs, min(n, len(docs)))
+    return [(d, str(ROOT / path), rng.choice(pages)) for d, path, _, pages in picked]
+
+
+def one(task):
+    doc, pdf, page, out = task
+    t = time.time()
+    row = {"document": doc, "page": page}
+    try:
+        made, fits, _ = build.typeset_page(pdf, page, Path(out) / str(doc))
+        row["compiled"] = made is not None
+        done = [f for f in fits if f["lines"] is not None]
+        row.update({"paragraphs": len(fits), "unlogged": len(fits) - len(done),
+                    "squeezed": sum(f["width"] < 1 for f in done), "stretched": sum(f["width"] > 1 for f in done),
+                    "shrunk": sum(f["shrink"] > 0.005 for f in done), "max_shrink": max((f["shrink"] for f in done), default=0),
+                    "short": sum(f["lines"] < f["target"] for f in done), "overflow": sum(f["lines"] > f["target"] for f in done)})
+        if made:
+            row.update(compare.compare(pdf, page, made))
+            compare.overlay(pdf, page, made, Path(out) / str(doc) / f"overlay-{page:03d}.png")
+    except Exception as e:
+        row["error"] = f"{type(e).__name__}: {e}"[:300]
+        row["trace"] = traceback.format_exc()[-800:]
+    row["seconds"] = round(time.time() - t, 1)
+    return row
+
+
+def bench(con, out, n=40, seed=0, jobs=8, say=print):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    with Pool(jobs) as pool, open(out / "results.jsonl", "w") as f:
+        for row in pool.imap_unordered(one, [(*t, str(out)) for t in sample(con, n, seed)]):
+            f.write(json.dumps(row) + "\n")
+            rows.append(row)
+            say(json.dumps({k: v for k, v in row.items() if k != "trace"}))
+    return rows
+
+
+def summary(rows):
+    """Lines of text: pages compiled, medians and spread of the scores, and what the fitting did."""
+    ok = [r for r in rows if r.get("compiled")]
+    out = [f"{len(rows)} pages, {len(ok)} compiled, {sum('error' in r for r in rows)} errors"]
+    for k in ("ink", "precision", "recall", "words", "extra"):
+        v = sorted(r[k] for r in ok if k in r)
+        if v:
+            out.append(f"{k:9s} median {v[len(v) // 2]:.3f}  p10 {v[len(v) // 10]:.3f}  p90 {v[9 * len(v) // 10]:.3f}")
+    counts = {k: sum(r.get(k, 0) for r in ok) for k in ("paragraphs", "squeezed", "stretched", "shrunk", "short", "overflow")}
+    out.append("paragraphs " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    return "\n".join(out)

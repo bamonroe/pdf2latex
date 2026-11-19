@@ -1,0 +1,62 @@
+"""Typesetting: font mapping, paragraphs from text-layer blocks, the LaTeX, the fit log, and a page end to end."""
+import shutil
+import subprocess
+
+import pytest
+
+from typeset import build, fonts, latex, paragraphs, source
+
+XML = """<page width="300.000000" height="400.000000">
+<flow><block xMin="20" yMin="20" xMax="280" yMax="70">
+<line xMin="35" yMin="20" xMax="280" yMax="32"><word xMin="35" yMin="20" xMax="80" yMax="32">First</word><word xMin="90" yMin="20" xMax="280" yMax="32">exam-</word></line>
+<line xMin="20" yMin="32" xMax="280" yMax="44"><word xMin="20" yMin="32" xMax="60" yMax="44">ple</word><word xMin="70" yMin="32" xMax="280" yMax="44">text</word></line>
+<line xMin="20" yMin="44" xMax="150" yMax="56"><word xMin="20" yMin="44" xMax="150" yMax="56">ends.</word></line>
+<line xMin="35" yMin="56" xMax="200" yMax="68"><word xMin="35" yMin="56" xMax="120" yMax="68">Second</word><word xMin="125" yMin="56" xMax="200" yMax="68">one</word></line>
+</block></flow></page>"""
+
+
+def test_fonts_map_by_name_with_their_style():
+    assert fonts.family("ABCDEF+TimesNewRomanPS-BoldMT") == "times" and fonts.style("TimesNewRomanPS-BoldMT") == (True, False)
+    assert fonts.family("CMR10") == "lm-roman" and fonts.style("CMTI10") == (False, True)
+    assert fonts.family("Helvetica-Oblique") == "helvetica" and fonts.style("Helvetica-Oblique")[1]
+    assert fonts.family("CMMI10") is None and fonts.style("CMMI10") == (False, True)    # maths italic letters
+    assert fonts.style("AdvOT596495f2.B") == (True, False)                              # Elsevier's names
+
+
+def test_blocks_split_at_indents_and_join_broken_words():
+    w, h, blocks = source.text_layer(XML)
+    for word in (w for b in blocks for l in b.lines for w in l.words):
+        word.font = source.Font("Times-Roman", 10.0, "#000000")
+    ps = paragraphs.paragraphs(blocks[0])
+    assert [p.lines for p in ps] == [3, 1]
+    first = ps[0]
+    assert first.indent == pytest.approx(15) and first.x == 20 and first.skip == pytest.approx(12)
+    assert " ".join(r.text for r in first.runs) == "First example text ends."
+    assert first.baseline == pytest.approx(32 - 0.2 * 12) and not first.runs_on
+
+
+def test_styles_become_runs_and_text_is_escaped():
+    p = paragraphs.Paragraph(0, 10, 100, 1, 10, 12, "times", runs=[
+        paragraphs.Run("50% of"), paragraphs.Run("x_1", italic=True), paragraphs.Run("6", sup=True)])
+    assert latex.text(p) == r"50\% of \textit{x\_1}\textsuperscript{6}"
+    assert latex.escape("a\x14bc") == "abc"
+    assert latex.shape(p).endswith(r"\relax")       # or a page number after it joins the setting
+
+
+def test_fit_log_lines_are_read_back_even_when_wrapped():
+    ps = [paragraphs.Paragraph(0, 0, 100, 3, 10.0, 12, "times")]
+    log = "FIT 0 5 3 3 950 9.\n5pt\nother"
+    got = build.fits(log, ps)[0]
+    assert got["width"] == 0.95 and got["lines"] == 3 and got["shrink"] == pytest.approx(1 - 9.5 * 72 / 72.27 / 10, abs=1e-3)
+
+
+@pytest.mark.skipif(not shutil.which("lualatex"), reason="needs LuaLaTeX")
+def test_a_page_typesets_and_reads_back(tmp_path):
+    (tmp_path / "in.tex").write_text(r"""\documentclass{article}\usepackage{fontspec}\setmainfont{Nimbus Roman}
+\begin{document}\section*{A heading}Some \textbf{bold} words and a paragraph long enough to wrap across a
+line or two, so that the typesetter has to fit it back into its box on the page.\end{document}""")
+    subprocess.run(["lualatex", "-interaction=nonstopmode", "in.tex"], cwd=tmp_path, capture_output=True, timeout=300)
+    made, fits, log = build.typeset_page(tmp_path / "in.pdf", 1, tmp_path / "out")
+    assert made and all(f["lines"] == f["target"] for f in fits)
+    text = subprocess.run(["pdftotext", str(made), "-"], capture_output=True, text=True).stdout
+    assert "A heading" in text and "bold" in text and r"\textbf{bold}" in made.with_suffix(".tex").read_text()

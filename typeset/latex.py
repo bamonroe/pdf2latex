@@ -1,0 +1,134 @@
+r"""A page as a LuaLaTeX document: the page's own size with no margins, and each paragraph a box whose
+first baseline sits where the original's did, typeset by \fitpara.
+
+\fitpara sets the paragraph at the original's size, width and line spacing and counts its lines
+(\prevgraf). With more lines than the original, it narrows the letters a percent at a time (down to 85%),
+then shrinks the font a percent at a time (FIT_TRIES steps in all). With fewer, it widens the letters a
+percent at a time (up to 115%) until one more step would add a line. Letter width, not size, is fitted
+first, so the lines keep the original's height and stay on its baselines (the line spacing is never
+changed); a substitute font wider or narrower than the original is what it mostly corrects. Each call
+logs "FIT <id> <steps> <lines> <target> <width per mille> <size>", which typeset.build reads back.
+"""
+import unicodedata
+
+from typeset import fonts
+
+FIT_TRIES = 60
+STEP, SQUEEZE = 10, 150      # letter width steps and limit either way, in thousandths
+SPECIAL = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$", "&": r"\&", "#": r"\#", "%": r"\%",
+           "_": r"\_", "^": r"\^{}", "~": r"\textasciitilde{}"}
+
+PREAMBLE = r"""\documentclass{article}
+\usepackage[paperwidth=%(w).3fbp,paperheight=%(h).3fbp,margin=0pt]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{eso-pic}
+\directlua{luaotfload.add_fallback("fallback", {"Latin Modern Math:mode=node;"})}
+\setmainfont{Nimbus Roman}[RawFeature={fallback=fallback}]
+%(families)s
+\pagestyle{empty}
+\setlength\parindent{0pt}
+\setlength\parskip{0pt}
+\tolerance=3000 \hbadness=10000 \hfuzz=0.5pt
+\newsavebox\fitbox
+\newdimen\fitsize
+\newcount\fittries
+\newcount\fitextend
+\newif\iffitgrowing
+\newcommand\fitpara[7]{%% id, width, target lines, size, skip, shape, text
+  \fitsize=#4\relax \fittries=0 \fitextend=1000 \fitgrowingfalse
+  \def\fitwidth{#2}\def\fittarget{#3}\def\fitskip{#5}\def\fitshape{#6}\def\fittext{#7}%%
+  \fitattempt
+  \typeout{FIT #1 \the\fittries\space\fitlines\space #3 \the\fitextend\space\the\fitsize}%%
+  \usebox\fitbox}
+\def\fitset{%%
+  \sbox\fitbox{\parbox[t]{\fitwidth}{\fontsize{\fitsize}{\fitskip}\selectfont
+    \addfontfeature{FakeStretch=\fpeval{\the\fitextend/1000}}\fitshape\fittext\par
+    \xdef\fitlines{\the\prevgraf}}}}
+\def\fitattempt{%%
+  \fitset
+  \let\fitnext\relax
+  \ifnum\fitlines>\fittarget\relax
+    \iffitgrowing                                   %% one step too wide: step back and stop
+      \advance\fitextend by -%(step)d\relax \fitset
+    \else\ifnum\fittries<%(tries)d\relax
+      \advance\fittries by 1\relax
+      \ifnum\fitextend>%(narrowest)d\relax \advance\fitextend by -%(step)d\relax
+      \else \fitsize=0.99\fitsize \fi
+      \let\fitnext\fitattempt
+    \fi\fi
+  \else\ifnum\fitlines<\fittarget\relax
+    \ifnum\fittries=0 \ifnum\fitextend<%(widest)d\relax  %% short of lines and never squeezed: stretch
+      \fitgrowingtrue \advance\fitextend by %(step)d\relax
+      \let\fitnext\fitattempt
+    \fi\fi
+  \fi\fi
+  \fitnext}
+\begin{document}
+"""
+
+
+def escape(text):
+    """Text safe for LaTeX: its special characters escaped, control and private-use characters (glyphs a
+    font left without a Unicode value) dropped."""
+    return "".join(SPECIAL.get(c, c) for c in text if unicodedata.category(c) not in ("Cc", "Cs", "Co"))
+
+
+def run(r):
+    t = escape(r.text)
+    if r.bold:
+        t = rf"\textbf{{{t}}}"
+    if r.italic:
+        t = rf"\textit{{{t}}}"
+    if r.sup:
+        t = rf"\textsuperscript{{{t}}}"
+    if r.color != "#000000":
+        t = rf"\textcolor[HTML]{{{r.color[1:].upper()}}}{{{t}}}"
+    return t
+
+
+def text(p):
+    out = ""
+    for r in p.runs:
+        out += ("" if not out or r.sup else " ") + run(r)
+    return out
+
+
+def shape(p):
+    """The paragraph's shape settings; each ends in \\relax, or TeX reads on into the text ("10000" then
+    "175" is one number)."""
+    s = ""
+    if p.ragged:
+        s += r"\raggedright"
+    if p.lines == 1:
+        s += r"\raggedright\hyphenpenalty=10000\relax"
+    if p.hang:
+        s += rf"\hangindent={p.hang:.2f}bp\hangafter=1\relax"
+    if p.runs_on:
+        s += r"\parfillskip=0pt\relax"
+    if p.indent:
+        s += rf"\hspace*{{{p.indent:.2f}bp}}"
+    return s
+
+
+def family_command(key):
+    return r"\ff" + key.replace("-", "")
+
+
+def put(i, p, page_height):
+    r"""One paragraph's \put, in the page's shipout picture (origin bottom left, unit 1bp)."""
+    width = p.width + (p.size * 0.6 if p.lines == 1 else 0.5)      # room for a substitute font's wider line
+    fam = "" if p.family == "times" else family_command(p.family)
+    return (rf"\put({p.x:.2f},{page_height - p.baseline:.2f}){{{fam}\fitpara{{{i}}}{{{width:.2f}bp}}{{{p.lines}}}"
+            rf"{{{p.size:.2f}bp}}{{{p.skip:.2f}bp}}{{{shape(p)}}}{{{text(p)}}}}}")
+
+
+def document(page, paras):
+    """LaTeX for one page and its paragraphs (in reading order)."""
+    used = sorted({p.family for p in paras} - {"times"})
+    families = "\n".join(rf"\newfontfamily{family_command(k)}{{{fonts.FAMILIES[k][1]}}}[RawFeature={{fallback=fallback}}]"
+                         for k in used)
+    body = "\n".join(put(i, p, page.height) for i, p in enumerate(paras))
+    return (PREAMBLE % {"w": page.width, "h": page.height, "families": families, "tries": FIT_TRIES,
+                          "step": STEP, "narrowest": 1000 - SQUEEZE, "widest": 1000 + SQUEEZE}
+            + "\\AddToShipoutPictureFG*{\\setlength\\unitlength{1bp}%\n" + body + "}\n\\null\n\\end{document}\n")

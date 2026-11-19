@@ -496,6 +496,88 @@ text does not hold. On heavy scans the gap between found and true lines is
 specks read as dots and lines framed too large. Six pages per profile is
 too few to tune the finder's constants on further.
 
+## Typesetting
+
+`typeset/` (`scripts/typeset.py`) is the first pass at generating LaTeX:
+each block of text becomes a paragraph in a box at its place on the page,
+fitted until it has as many lines as the original. It is deterministic, with
+no language model: what a page needs (where each paragraph sits, its font,
+size, spacing, bold, italic and colour) is measured, and the LaTeX follows
+from it by rule. So far it works on born-digital pages, from their text layer.
+
+- **Source** (`typeset/source.py`): the text layer's blocks, lines and words
+  with their boxes (`pdftotext -bbox-layout`). Each word gets the font of
+  the text run holding it (`pdftohtml -xml`): the PDF's font name, size and
+  colour.
+- **Fonts** (`typeset/fonts.py`): a font's name decides its family, and
+  whether it is bold or italic. Each family maps to an installed font with
+  the same metrics where there is one: the URW fonts Ghostscript brings
+  (Nimbus Roman for Times, Nimbus Sans for Helvetica and other sans faces,
+  Nimbus Mono, P052 for Palatino, C059 for Century Schoolbook), and Latin
+  Modern for TeX's Computer Modern. Any other face is set in Nimbus Roman.
+  Maths fonts take the text's family, but a maths italic font sets its
+  letters in italic. Greek and maths characters come from the Latin Modern
+  Math fallback.
+- **Paragraphs** (`typeset/paragraphs.py`): a block splits into paragraphs
+  where a line starts in from, or out from, the block's commonest left
+  edge (an indented first line, or a hanging indent). Words broken across
+  lines are joined. Each paragraph has:
+  - its box: left edge, first baseline, width
+  - its line count, size and line spacing
+  - its shape: indent, hanging indent, ragged right, or a full last line
+    that runs on into the next block
+  - its words as runs of one style. A word much smaller and raised is a
+    superscript.
+- **LaTeX** (`typeset/latex.py`): one LuaLaTeX document per page, at the
+  page's size with no margins. Each paragraph is placed by
+  `\AddToShipoutPictureFG` with its first baseline on the original's, and
+  set by `\fitpara`:
+  - **Too many lines:** it narrows the letters a percent at a time, down to
+    85%, then shrinks the font.
+  - **Too few lines:** it widens them, up to 115%, until one more step
+    would add a line.
+  - **Line spacing never changes,** so every line keeps the original's
+    height and baseline.
+  - **What this corrects:** mostly a substitute font being wider or
+    narrower than the original. The fit is logged, and `typeset/build.py`
+    reads it back.
+- **Scores** (`typeset/compare.py`): both pages are rendered at 100 dpi.
+  - **ink** is the harmonic mean of the share of our ink within 2 pixels of
+    the original's, and the reverse.
+  - **words** is the share of the original's words read back from our PDF
+    in order, both read in poppler's reading order.
+  - An overlay image shows the original's ink in red, ours in blue, and
+    both in black.
+
+On 40 random born-digital pages (`typeset.py sample`, 2026-11-19), all
+compiled, in about a second a page:
+
+| score  | median | worst tenth | best tenth |
+|--------|--------|-------------|------------|
+| ink    | 0.863  | 0.646       | 0.932      |
+| words  | 0.995  | 0.927       | 1.000      |
+| extra  | 0.006  | 0.147       | 0.000      |
+
+Of 1,110 paragraphs, 42 were narrowed, 59 widened and 7 shrunk; 23 ended
+short and 1 still overflowed.
+
+Ink is the weaker score, for three reasons:
+- **Line breaks:** reflowed paragraphs break lines in other places than
+  the original, so the right words sit a word along.
+- **Drawings and images aren't set yet:** rules, figures, logos and plots
+  cost recall. On cover pages and figure pages recall falls to about half.
+- **Substitute fonts:** a face set in a substitute font differs glyph by
+  glyph.
+
+**Still to do:**
+- rules and vector drawings
+- figures as image crops
+- display equations as LaTeX from the teacher
+- scanned pages, through the line finder and recognizer, which needs it to
+  report bold and italic
+- a reflowing output mode, with sections and paragraphs in reading order,
+  built from the same content
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
@@ -530,7 +612,7 @@ across hardware or runtime versions without verifying it.
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
   pilots, `corpus.py`, `page-kind.py`, `synth-scan.py`, `layout-baseline.py`, `adjudicate-bench.py`,
-  `line-data.py` and `line-ocr.py`.
+  `line-data.py`, `line-ocr.py` and `typeset.py`.
 - `corpus/` contains the corpus database: schema, ingest, page kinds,
   layout runs, processing stages and reports.
 - `linedata/` builds line-recognition training data from born-digital pages:
@@ -538,6 +620,9 @@ across hardware or runtime versions without verifying it.
 - `lineocr/` is the lean line recognizer: character set, data loading and
   damage, model, training and scoring, and the page line finder and the
   benchmark on scanned pages.
+- `typeset/` typesets pages as LaTeX: the text layer's words and fonts,
+  font mapping, paragraphs, the fitted LaTeX, compiling, and scoring against
+  the original.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
