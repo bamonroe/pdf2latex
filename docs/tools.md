@@ -10,6 +10,7 @@ build, smoke test, and shell commands.
 |---|---|
 | Python, pypdf, Pillow, pytest | Inspect PDF pages and images, develop the pipeline, and test it |
 | Poppler | Inspect page geometry, extract embedded text, and render pages to images |
+| Ghostscript | Render pages without their text layer (`-dFILTERTEXT`) to tell hidden OCR text from visible text |
 | Tesseract (English) | Run a baseline OCR pass on page images |
 | TeX Live, latexmk, TikZ/PGFPlots | Compile LaTeX and generate native vector plots |
 
