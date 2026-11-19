@@ -413,6 +413,12 @@ On a trial of 12 papers (313 pages): 15,852 lines kept, of which 3,293 are maths
 (1,438 unmapped); 1,304 dropped as overlapping, 377 for failing the page check,
 and 281 for shape. About 1.5 s a page per process, and about 8 KB a line.
 
+The full build (2026-11-19, 971 documents, 70 minutes with 20 processes, 12 GB):
+1.34 million plain-text lines and 278,000 maths lines (46,000 of them unmapped);
+1,105 pages (3%) failed the page check. Train has 1.4 million lines, validation
+109,000 and test 64,000. One document (705) failed on a page Tesseract could not
+read in five minutes.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
