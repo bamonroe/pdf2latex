@@ -59,7 +59,7 @@ line recognizer on it (in `/opt/doclayout-yolo`'s Python, which has torch). `scr
 typesets born-digital pages as LaTeX, each text block a paragraph fitted to its place, and scores the result;
 `scripts/maths-commands.py` regenerates its table of maths symbols' LaTeX commands (a drift test checks it).
 `scripts/equations.py` generates synthetic display equations (canonical LaTeX and their images, drawn by
-pdfLaTeX or headless LibreOffice Math) for the equation reader.
+pdfLaTeX, headless LibreOffice Math or a simulated typewriter) for the equation reader.
 See `README.md` for usage.
 
 ## External tools & build pipelines — see `docs/tools.md`

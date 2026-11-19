@@ -247,16 +247,22 @@ scripts/dev.sh run python3 scripts/equations.py build --split train --count 2000
 scripts/dev.sh run python3 scripts/equations.py build --split val --count 2000
 scripts/dev.sh run python3 scripts/equations.py sample --renderer libreoffice --style caladea   # Word-like
 scripts/dev.sh run python3 scripts/equations.py build --renderer libreoffice --count 100000 --jobs 10
+scripts/dev.sh run python3 scripts/equations.py sample --renderer typewriter --style courier   # typed, 1950s-70s
+scripts/dev.sh run python3 scripts/equations.py build --renderer typewriter --count 100000 --jobs 8
 ```
 
-`--renderer` is `pdflatex` (the default) or `libreoffice`, which draws the
-equations with LibreOffice Math as Word and OpenOffice equations look.
+`--renderer` is `pdflatex` (the default), `libreoffice`, which draws the
+equations with LibreOffice Math as Word and OpenOffice equations look, or
+`typewriter`, which types them as on an office typewriter with symbols
+overstruck, typed from a symbol element or drawn in by hand.
 `build` writes 1,000-equation tars to `state/equations/v1/<split>/`, or
-`state/equations/libreoffice-v1/<split>/` for LibreOffice (`--out`), prints
+`state/equations/libreoffice-v1/<split>/` for LibreOffice and
+`state/equations/typewriter-v1/<split>/` for the typewriter (`--out`), prints
 one JSON line per shard, and skips shards already built, so an interrupted
 build resumes. `--style` is a font: `cm`, `times`, `palatino`, `txfonts` or
 `pxfonts` for pdfLaTeX; `liberation`, `caladea`, `dejavu`, `stix`, `century`
-or `charter` for LibreOffice. How equations are generated and written
+or `charter` for LibreOffice; `courier`, `liberation`, `gothic` or `prestige`
+for the typewriter. How equations are generated and written
 is in [synthetic equations](docs/architecture.md#synthetic-equations).
 
 ## Project task tracker

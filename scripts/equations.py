@@ -10,8 +10,9 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
                     write the split's first N equations as 1,000-equation tars under ROOT/<split>/,
                     keeping shards already built; one JSON summary line per shard
 
-R is pdflatex (default) or libreoffice. DIR defaults to testing/equations; ROOT to state/equations/v1 for
-pdflatex and state/equations/libreoffice-v1 for libreoffice.
+R is pdflatex (default), libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
+pdflatex, state/equations/libreoffice-v1 for libreoffice and
+state/equations/typewriter-v1 for typewriter.
 """
 import argparse
 import sys
@@ -22,7 +23,8 @@ from equations import build  # noqa: E402
 from equations.generate import equation  # noqa: E402
 from equations.latex import latex  # noqa: E402
 
-ROOTS = {"pdflatex": "state/equations/v1", "libreoffice": "state/equations/libreoffice-v1"}
+ROOTS = {"pdflatex": "state/equations/v1", "libreoffice": "state/equations/libreoffice-v1",
+         "typewriter": "state/equations/typewriter-v1"}
 
 
 def sample(count, seed, renderer, style, out):
@@ -34,7 +36,7 @@ def sample(count, seed, renderer, style, out):
     trees = [equation(s) for s in seeds]
     sources = [spell(t) for t in trees]
     for s, tree, source, img in zip(seeds, trees, sources, draw(sources, style, 11, 300)):
-        shown = latex(tree) if renderer == "pdflatex" else f"{latex(tree)}\t{source}"
+        shown = f"{latex(tree)}\t{source}" if isinstance(source, str) and renderer != "pdflatex" else latex(tree)
         print(f"{s}\t{shown}" + ("" if img else "\t(does not draw)"))
         if img:
             img.save(out / f"{s}.png")

@@ -108,3 +108,21 @@ def test_libreoffice_draws_generated_equations():
         assert office.render(["x + y", "sum from"], "liberation", 12, 100)[1] is None   # a parse error is dropped
     finally:
         office.close()
+
+
+@pytest.mark.skipif(not shutil.which("fc-match"), reason="needs fontconfig and the typewriter faces")
+def test_the_typewriter_types_generated_equations_reproducibly():
+    from equations import typewriter
+    trees = [equation(s) for s in range(120)]
+    for style in typewriter.FONTS:
+        assert all(typewriter.render(trees, style, 10 if style == "gothic" else 12, 150))
+    again = typewriter.render(trees[:5], "courier", 12, 200)
+    assert [a.tobytes() for a in again] == [b.tobytes() for b in typewriter.render(trees[:5], "courier", 12, 200)]
+
+
+@pytest.mark.skipif(not shutil.which("fc-match"), reason="needs fontconfig and the typewriter faces")
+def test_typed_scripts_roll_half_a_line():
+    from equations import typewriter
+    plain, sub, frac = typewriter.render([x, Scripts(x, i), Frac(x, n)], "courier", 12, 300)
+    assert sub.height - plain.height >= 0.6 * 300 / 12          # half a line at six lines an inch, less ink
+    assert frac.height > 2 * plain.height

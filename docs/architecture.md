@@ -699,8 +699,8 @@ typesetter.
 - **Trees** (`equations/tree.py`): an equation is a tree of what it is
   (symbols as Unicode, scripts, fractions, roots, big operators, functions,
   fences, accents, styled letters, words, spaces, matrices, cases), not of
-  how LaTeX spells it. Every renderer draws the same tree: pdfLaTeX and
-  LibreOffice Math now, typewriter-style drawing next.
+  how LaTeX spells it. Every renderer draws the same tree: pdfLaTeX,
+  LibreOffice Math and a simulated typewriter.
 - **Canonical LaTeX** (`equations/latex.py`): one spelling per construct.
   Scripts are always braced, subscript first, with a prime before both
   (`x ' _ { i }`); fractions are `\frac`; growing fences are `\left`/`\right`
@@ -748,17 +748,40 @@ typesetter.
   metrics, as Word), DejaVu Serif, STIX, C059 (Century Schoolbook, common in
   older journals) and Bitstream Charter; symbols stay in OpenSymbol. About
   9 formulas a second per process; none of the first 2,000 failed.
+- **Typewriter** (`equations/typewriter.py` lays out, `equations/machine.py`
+  is the typist, `equations/hand.py` the pen shapes, `equations/ink.py` the
+  marks), for typed reports and theses of the 1950s–70s. Every mark sits in a
+  fixed-pitch cell (10 or 12 characters an inch) and the platen rolls in half
+  lines (a line is 1/6 inch), so scripts are full size, half a line up or
+  down, and a fraction's parts sit on half-line steps above and below a bar of
+  underscores, hyphens or a ruled line. Keys are printable ASCII. Anything
+  else is overstruck from keys where a typist would (≠ as `=` and `/`, ≤ as
+  `<` over `_`, ± as `+` over `_`), typed from a symbol element in a sans face
+  if the typist has one, or lettered by hand: a STIX glyph slanted, turned and
+  inked as pen work. Tall fences, large sums, products and integrals,
+  radicals, braces and wide accents are pen strokes (smoothed, wobbling),
+  left whole cells wide as a typist leaves blank cells to draw in. Strikes
+  vary in darkness, sit a little off their cell, are mottled by the ribbon,
+  and with a worn or fresh ribbon fill in; bold is struck twice, slightly
+  apart. These habits are drawn per equation from a generator seeded by the
+  equation and its look, so a drawing is reproducible. Faces: Nimbus Mono PS
+  (Courier), Liberation Mono, DejaVu Sans Mono (Letter Gothic-like) and Latin
+  Modern Mono (Prestige Elite-like). No external program runs: about 9 ms an
+  equation. Hastings (1970), the first test paper, was set in hot metal
+  rather than typed, so it tests the other looks more than this one.
 - **Dataset** (`equations/build.py`): `<root>/<split>/<k>.tar`, one root per
-  renderer (`state/equations/v1` for pdfLaTeX, `state/equations/libreoffice-v1`),
+  renderer (`state/equations/v1` for pdfLaTeX, `state/equations/libreoffice-v1`,
+  `state/equations/typewriter-v1`),
   1,000 equations each, in the line data's WebDataset layout (`<seed>.png`
   and `<seed>.json` with the LaTeX, renderer, font, size and resolution, and
   for LibreOffice the StarMath source). Validation seeds start at 10⁹, and
-  LibreOffice's seeds 2×10⁹ further on, so the renderers draw different
+  LibreOffice's seeds 2×10⁹ and the typewriter's 3×10⁹ further on, so the renderers draw different
   equations. Each batch of 50 shares one look, drawn from
   its own seed, so shards rebuild identically and a build resumes by
   skipping finished shards. Images are clean: damage is added at load time,
   as for the line data. A pdfLaTeX shard takes about 33 seconds in one
-  process and about 9 MB; a LibreOffice shard about 2 minutes.
+  process and about 9 MB; a LibreOffice shard about 2 minutes; a typewriter
+  shard about 20 seconds.
 
 ## Model strategy and repeatability
 
@@ -824,7 +847,8 @@ across hardware or runtime versions without verifying it.
   and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
-  drawing with pdfLaTeX and with LibreOffice Math, and the datasets' shards.
+  drawing with pdfLaTeX, with LibreOffice Math and as typed (layout, typist,
+  pen shapes, ink), and the datasets' shards.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
