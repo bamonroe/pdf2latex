@@ -85,19 +85,6 @@ created = 2026-11-18
 tags = []
 
 [[task]]
-id = "labelled-truth"
-title = "Hand-label region classes for the benchmark pages"
-description = "pdftotext gives line geometry but no classes. Label the six benchmark pages (heading, footnote, header, footer, caption, figure, table, equation) so detector labels can be scored; DocLayout-YOLO merges footnotes with headers and footers."
-status = "active"
-level = "task"
-parent = "scope-layout-benchmark"
-category = "test"
-urgency = "normal"
-order = 80
-created = 2026-11-18
-tags = []
-
-[[task]]
 id = "store-layout-runs"
 title = "Record layout tool runs in the corpus database"
 description = "Write DocLayout-YOLO and Tesseract boxes into regions with a run row and per-page layout stages, so layout over the whole library is resumable and queryable."

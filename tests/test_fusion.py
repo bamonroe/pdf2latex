@@ -47,3 +47,13 @@ def test_a_region_inside_another_regions_line_is_not_flagged_empty():
     formula, number = ("isolate_formula", 0.9, [100, 99, 450, 112]), ("formula_caption", 0.8, [470, 101, 499, 109])
     regions = fuse([formula, number], [[100, 100, 500, 110]], lines_are="exact")
     assert [r.flags for r in regions] == [[], []] and regions[0].lines == [0]
+
+
+def test_abandon_regions_become_header_footer_or_footnote_by_position():
+    regions = fuse([("abandon", 0.9, [100, 40, 300, 50]), ("plain text", 0.9, [100, 100, 900, 700]),
+                    ("abandon", 0.8, [100, 800, 900, 860]), ("abandon", 0.8, [100, 950, 200, 960]),
+                    ("abandon", 0.7, [920, 300, 990, 400])], [], lines_are="exact")
+    assert {tuple(r.box): r.label for r in regions} == {
+        (100, 40, 300, 50): "header", (100, 100, 900, 700): "plain text", (100, 800, 900, 860): "footnote",
+        (100, 950, 200, 960): "footer", (920, 300, 990, 400): "abandon"}
+    assert all(r.alt == "abandon" for r in regions if r.label in ("header", "footer", "footnote"))

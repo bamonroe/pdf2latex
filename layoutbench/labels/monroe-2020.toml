@@ -1,0 +1,13 @@
+# Region class of every pdftotext block (layoutbench.truth Line.block) on the benchmark pages, labelled by
+# eye from renders with the blocks drawn and numbered. Classes: body, heading, header, footer, footnote,
+# caption, table. The figure on page 11 is an image with no text lines, so it has no block.
+pdf = "data/2020 - Monroe = The statistical power of individual-level risk preference estimation.pdf"
+
+[pages]
+6 = ["header", "header", "heading", "body", "heading", "body", "footnote", "footer"]
+8 = ["header", "caption", "header", "table", "table", "table", "table", "table", "table", "table", "table",
+     "heading", "body", "footnote", "footer"]
+9 = ["header", "header", "body", "heading", "body", "footnote", "footer"]
+11 = ["header", "header", "caption", "body", "footer"]
+14 = ["header", "header", "body", "heading", "body", "footnote", "footer"]
+19 = ["header", "header", "body", "heading", "body", "footnote", "footer"]

@@ -261,6 +261,17 @@ Findings on six pages of one paper:
   detector misses on heavy scans, but also turn a dark page edge and a
   blot-stretched line into false regions, so they are flagged `lines-only`
   rather than trusted.
+- Region classes (`layoutbench/labels/`): every pdftotext block of the six
+  pages is labelled by eye (body, heading, header, footer, footnote,
+  caption, table), and a tool's label for each line is that of the region
+  holding its centre. DocLayout-YOLO gets 76% of lines right on every
+  profile; all of its errors on clean and light scans are `abandon`, which
+  it uses for headers, footers and footnotes alike. Splitting `abandon` by
+  position in fusion (above the body: header; the lowest short region below
+  it: footer; the rest below it: footnote) brings clean and light scans to
+  100% and heavy scans to 90%, where the remaining errors are footnotes the
+  detector calls body text. The rule was tuned on these six pages of one
+  paper, so the figure is optimistic until more pages are labelled.
 - So the tools complement each other: DocLayout-YOLO for region extent and
   coarse labels, Tesseract for line geometry and text, and the PDF itself on
   born-digital pages. Distinguishing footnotes, headers and headings needs

@@ -116,7 +116,8 @@ Tools are `tesseract`, `doclayout-yolo`, either one prefixed with
 `despeckle30+tesseract` (the fast speck filter the corpus runs use), and
 `fusion` (DocLayout-YOLO regions fused with `unpaper30+tesseract` lines,
 scored as `region` with and `confirmed` without the regions only Tesseract
-found). Each
+found). For pages with hand labels in `layoutbench/labels/`, it also prints
+how many lines each labelled tool classes correctly and its confusions. Each
 tool's boxes are cached under the scan directory, and the command prints
 edge error, missed lines and empty boxes per page and pooled. See
 [the layout benchmark](docs/architecture.md#layout-benchmark).

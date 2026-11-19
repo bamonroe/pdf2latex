@@ -7,6 +7,7 @@ For each DIR (one degradation profile) and tool, saves DIR/<tool>/page-NNN.json 
 each box granularity per page and pooled. See layoutbench/scoring.py for the measures.
 """
 import argparse
+from collections import Counter
 import json
 import sys
 import time
@@ -16,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from layoutbench.scoring import score, total  # noqa: E402
 from layoutbench.truth import Line  # noqa: E402
-from layoutbench import fusion  # noqa: E402
+from layoutbench import fusion, labels  # noqa: E402
 from layoutbench.tools import despeckle, doclayout, tesseract, unpaper  # noqa: E402
 
 
@@ -63,6 +64,23 @@ def truth(image):
     return [Line(l["box"], l["block"]) for l in meta["lines"]]
 
 
+def label_report(results):
+    """Pooled label accuracy against layoutbench/labels for tools that return labelled _regions."""
+    by = {}
+    for tool, image, res in results:
+        meta = json.loads(image.with_suffix(".truth.json").read_text())
+        classes = labels.load(meta["pdf"], meta["page"])
+        if classes is None or "_regions" not in res["boxes"]:
+            continue
+        by.setdefault((image.parent.name, tool), Counter()).update(
+            labels.score(res["boxes"]["_regions"], truth(image), classes))
+    for (profile, tool), pairs in sorted(by.items()):
+        strict, coarse = labels.accuracy(pairs)
+        wrong = ", ".join(f"{t}→{p} {n}" for (t, p), n in pairs.most_common() if t != p)
+        print(f"== labels {profile} {tool}: strict {strict:.0%} coarse {coarse:.0%} of {sum(pairs.values())} lines"
+              f" | {wrong}")
+
+
 def report(results):
     by = {}
     for tool, image, res in results:
@@ -87,7 +105,9 @@ def main():
     jobs = [(tool, img) for d in args.dirs for img in sorted(Path(d).glob("page-*.png"))
             for tool in args.tools.split(",")]
     with Pool(args.jobs) as pool:
-        report(pool.map(run_one, jobs))
+        results = pool.map(run_one, jobs)
+    report(results)
+    label_report(results)
 
 
 if __name__ == "__main__":

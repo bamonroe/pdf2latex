@@ -20,15 +20,20 @@ against 2-6 for the detector in the benchmark. So:
      split           a one-line region cut from a same-label region sharing its source block (maybe one)
      overlap         two detector regions on the same spot with different labels (alt holds the other)
      lines-only      a region found only by the line tool
+5. DocLayout-YOLO's "abandon" (headers, footers, footnotes and page numbers alike) is split by position into
+   header, footer and footnote (name_margins).
 """
 import statistics
 from dataclasses import dataclass, field
 
-TEXT = {"plain text", "title", "abandon", "figure_caption", "table_caption", "table_footnote", "formula_caption"}
+TEXT = {"plain text", "title", "abandon", "figure_caption", "table_caption", "table_footnote", "formula_caption",
+        "header", "footer", "footnote"}
 HOLD = 0.5       # share of a line's area a region must hold to own it
 EXTENT = 15      # units of edge disagreement worth a flag
 GAP = 2.5        # vertical gap, in median line heights, worth a flag
 OVERLAP = 0.6    # intersection over union at which two detector regions are the same region
+MARGIN_SLACK = 5   # units a header or footnote may overlap the body's extent
+FOOTER_HEIGHT = 30 # units: taller regions below the body are footnotes, not a footer
 EDGES = {"exact": (True, True, True, True),     # pdftotext: lines set x0, y0, x1, y1
          "ink": (True, False, True, False)}     # Tesseract: lines set x0 and x1 only
 
@@ -104,7 +109,29 @@ def fuse(detected, lines, blocks=None, lines_are="ink"):
     regions += leftovers(lines, [i for i, o in enumerate(owners) if o is None])
     if blocks is not None:
         flag_splits(regions, blocks)
+    name_margins(regions)
     return regions
+
+
+def name_margins(regions):
+    """Split DocLayout-YOLO's "abandon" by position: above the body it is a header; below it, the lowest short
+    region is the footer and the rest are footnotes. Anything else (a side note) stays "abandon". The old
+    label is kept in alt."""
+    body = [r for r in regions if r.label not in ("abandon", "text")  # "text" is lines-only: unconfirmed
+            and r.label in TEXT | {"figure", "table", "isolate_formula"}]
+    if not body:
+        return
+    top, bottom = min(r.box[1] for r in body), max(r.box[3] for r in body)
+    below = sorted((r for r in regions if r.label == "abandon" and r.box[1] >= bottom - MARGIN_SLACK),
+                   key=lambda r: r.box[3])
+    for r in regions:
+        if r.label != "abandon":
+            continue
+        new = ("header" if r.box[3] <= top + MARGIN_SLACK else
+               "footer" if below and r is below[-1] and r.box[3] - r.box[1] <= FOOTER_HEIGHT else
+               "footnote" if r in below else None)
+        if new:
+            r.alt, r.label = r.alt or "abandon", new
 
 
 def shape(r, lines, trusted):
