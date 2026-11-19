@@ -10,6 +10,7 @@ build, smoke test, and shell commands.
 |---|---|
 | Python, pypdf, Pillow, pytest | Inspect PDF pages and images, develop the pipeline, and test it |
 | Poppler | Inspect page geometry, extract embedded text, and render pages to images |
+| DocLayout-YOLO (DocStructBench weights, CPU) | Detect labelled layout regions; isolated in `/opt/doclayout-yolo` with its weights fetched at build time |
 | unpaper | Remove specks and dark borders from scanned pages before layout analysis |
 | Ghostscript | Render pages without their text layer (`-dFILTERTEXT`) to tell hidden OCR text from visible text |
 | Tesseract (English) | Run a baseline OCR pass on page images |
@@ -23,8 +24,11 @@ read-only when present. The PDF library is never baked into the image.
 Docker is the default. With rootless Podman, set `CONTAINER_ENGINE=podman` for
 both build and run. Add new tool dependencies to the Dockerfile rather than
 installing them on the host. The base image is pinned by digest; Debian package
-updates can still change subsequent builds. Model runtimes, weights, and GPU
-support are intentionally deferred until a layout baseline is selected.
+updates can still change subsequent builds. Each layout detector gets its own
+virtual environment under `/opt` so their dependencies cannot clash, with
+package versions and model weights pinned in the Dockerfile and downloaded at
+build time; runs stay offline. Detectors run on the CPU; GPU support is
+deferred.
 
 `scripts/check-dev.sh` compiles a synthetic PGFPlots document, extracts and
 renders its text with Poppler, OCRs the rendered page, and checks Python library

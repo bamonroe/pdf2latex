@@ -35,6 +35,7 @@ grep -Fi 'Layout check' ocr.txt
 gs -q -dSAFER -dNOPAUSE -dBATCH -sDEVICE=pgmraw -r36 -dFILTERTEXT -sOutputFile=notext.pgm sample.pdf
 unpaper --overwrite --layout none --no-deskew page.png cleaned.pgm >/dev/null 2>&1
 test -s cleaned.pgm
+/opt/doclayout-yolo/bin/python "$root/layoutbench/tools/doclayout_yolo_worker.py" page.png | grep -F '"label"'
 python3 "$root/scripts/page-kind.py" sample.pdf --out kinds.jsonl | grep -F "'digital': 1"
 python3 - <<'PY'
 import pytest
