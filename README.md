@@ -122,6 +122,16 @@ tool's boxes are cached under the scan directory, and the command prints
 edge error, missed lines and empty boxes per page and pooled. See
 [the layout benchmark](docs/architecture.md#layout-benchmark).
 
+To measure whether the vision model improves fused labels, run on the host
+(it talks to Ollama; answers are cached under each scan directory):
+
+```sh
+python3 scripts/adjudicate-bench.py testing/bench/scans/clean testing/bench/scans/heavy
+```
+
+It needs `fusion` results from `layout-baseline.py` first and prints line
+label accuracy for several policies of accepting the model's answers.
+
 Run the unit tests with `scripts/dev.sh run python3 -m pytest -q tests`.
 
 ## Project task tracker

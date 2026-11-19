@@ -281,6 +281,19 @@ Findings on six pages of one paper:
   100% and heavy scans to 90%, where the remaining errors are footnotes the
   detector calls body text. The rule was tuned on these six pages of one
   paper, so the figure is optimistic until more pages are labelled.
+- Asking the vision model (`default:labeller`, no thinking) which class a
+  fused region is (`layoutbench/adjudicate.py`, `scripts/adjudicate-bench.py`):
+  with every box numbered on one page, it called every box "header" on 7
+  of 18 pages and lost to fusion everywhere. Asked one box at a time (the
+  full page width from a quarter page above to a quarter page below, only
+  that box outlined, its vertical position in the prompt) it is right
+  almost always: taking every answer except "noise" (it calls the
+  publisher's logo footer noise) keeps clean scans at 100% of lines and
+  lifts heavy scans from 90% to 98%, fixing the footnotes the detector calls
+  body text. Asking only about flagged regions does not help, because those
+  footnotes are not flagged. Each question takes about 16 seconds on the
+  shared GPU, so the whole corpus (600,699 regions) is out of reach; it has
+  to be aimed at regions whose label is in doubt.
 - So the tools complement each other: DocLayout-YOLO for region extent and
   coarse labels, Tesseract for line geometry and text, and the PDF itself on
   born-digital pages. Distinguishing footnotes, headers and headings needs
@@ -338,11 +351,12 @@ across hardware or runtime versions without verifying it.
 
 - `.claude/skills/todo/` contains the task tracker implementation.
 - `scripts/` contains the command-line wrapper for project tooling, the layout
-  pilots, `corpus.py`, `page-kind.py`, `synth-scan.py` and `layout-baseline.py`.
+  pilots, `corpus.py`, `page-kind.py`, `synth-scan.py`, `layout-baseline.py` and `adjudicate-bench.py`.
 - `corpus/` contains the corpus database: schema, ingest, page kinds,
   layout runs, processing stages and reports.
 - `state/` (not in Git) holds the corpus database.
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
-  tool runners (including speck removal), box fusion and scoring.
+  tool runners (including speck removal), box fusion, hand labels, model
+  adjudication and scoring.
 - `tests/` contains pytest unit tests, run in the development image.
 - `docs/` contains the detailed project documentation, indexed in `CLAUDE.md`.

@@ -59,19 +59,6 @@ created = 2026-11-18
 tags = []
 
 [[task]]
-id = "model-adjudication"
-title = "Ask the vision model to adjudicate flagged boxes"
-description = "Show the page with candidate boxes for each flagged disagreement and ask only one-or-two and which-label questions, without asking for coordinates; measure whether it beats the fused result."
-status = "active"
-level = "task"
-parent = "scope-layout-benchmark"
-category = "feature"
-urgency = "normal"
-order = 70
-created = 2026-11-18
-tags = []
-
-[[task]]
 id = "store-layout-runs"
 title = "Record layout tool runs in the corpus database"
 description = "Write DocLayout-YOLO and Tesseract boxes into regions with a run row and per-page layout stages, so layout over the whole library is resumable and queryable."
@@ -94,5 +81,18 @@ parent = "scope-layout-benchmark"
 category = "feature"
 urgency = "normal"
 order = 110
+created = 2026-11-18
+tags = []
+
+[[task]]
+id = "adjudicate-corpus"
+title = "Aim model label questions at doubtful corpus regions"
+description = "Per-box which-label questions lift heavy-scan line labels from 90% to 98% but cost about 16 s each, too slow for 600,699 regions. Pick the regions worth asking (e.g. plain text below the body on scans, abandon left over, lines-only, overlap), store answers as a run in regions with the question and model, and add the one-or-two question for split and gap flags. Label pages from more papers first so the gain is measured beyond one paper."
+status = "active"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+urgency = "normal"
+order = 120
 created = 2026-11-18
 tags = []

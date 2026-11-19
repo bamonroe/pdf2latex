@@ -57,3 +57,13 @@ def test_abandon_regions_become_header_footer_or_footnote_by_position():
         (100, 40, 300, 50): "header", (100, 100, 900, 700): "plain text", (100, 800, 900, 860): "footnote",
         (100, 950, 200, 960): "footer", (920, 300, 990, 400): "abandon"}
     assert all(r.alt == "abandon" for r in regions if r.label in ("header", "footer", "footnote"))
+
+
+def test_adjudication_policies():
+    from layoutbench.adjudicate import apply
+    regions = [{"label": "plain text", "flags": []}, {"label": "footer", "flags": ["extent"]}]
+    answers = {0: "footnote", 1: "noise"}
+    assert [r["label"] for r in apply(regions, answers, "fused")] == ["plain text", "footer"]
+    assert [r["label"] for r in apply(regions, answers, "all")] == ["footnote", "noise"]
+    assert [r["label"] for r in apply(regions, answers, "unless-noise")] == ["footnote", "footer"]
+    assert [r["label"] for r in apply(regions, answers, "flagged")] == ["plain text", "noise"]

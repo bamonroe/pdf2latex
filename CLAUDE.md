@@ -51,6 +51,8 @@ either here.
 checks the toolchain inside it, and `scripts/todo.sh` runs the project task tracker.
 `scripts/corpus.py` maintains the corpus database (`state/corpus.sqlite`, git-ignored): what is
 known about every PDF and page, and how far each has been processed.
+`scripts/adjudicate-bench.py` (run on the host, since it talks to Ollama) measures
+whether the vision model's per-box answers improve fused region labels.
 See `README.md` for usage.
 
 ## External tools & build pipelines — see `docs/tools.md`
