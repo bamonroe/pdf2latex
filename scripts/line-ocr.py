@@ -8,6 +8,9 @@ usage: DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-
                     (ISO 8601 with its UTC offset)
   score [--data DIR] [--model FILE] [--split NAME] [--lines N] [--tesseract] [--cpu]
                     character and word error rates per damage profile, and Tesseract's on the same crops
+  bench [--model FILE] SCAN_DIR...
+                    read the layout benchmark's scanned pages (lines found in DocLayout-YOLO's regions, and
+                    the true lines) and score them beside Tesseract and PaddleOCR, as layoutbench.textscore
 
 DIR defaults to state/lines/v1 and OUT to state/models/lineocr/run1.
 """
@@ -47,10 +50,20 @@ def main(argv):
     s.add_argument("--lines", type=int, default=1500)
     s.add_argument("--tesseract", action="store_true")
     s.add_argument("--cpu", action="store_true")
+    b = sub.add_parser("bench")
+    b.add_argument("--model", default=OUT + "/best.pt")
+    b.add_argument("dirs", nargs="+")
     a = p.parse_args(argv)
     if a.command == "train":
         cfg = {k: getattr(a, k) for k in trainer.DEFAULTS}
         trainer.train(a.data, a.out, cfg, until=a.until, say=lambda m: print(m, flush=True))
+    elif a.command == "bench":
+        from lineocr import bench, score
+        model, charset, state = score.load(a.model)
+        print(f"model {a.model}, step {state['step']}")
+        for d, rows in bench.bench(model, charset, a.dirs).items():
+            for k, (w, e, c, n) in rows.items():
+                print(f"{d:6s} {k:17s} words {w:.1%} extra {e:.1%} chars {c:.1%} ({n} pages)")
     else:
         from lineocr import score
         print(json.dumps(score.score(a.data, a.model, a.split, a.lines, a.tesseract, a.cpu), indent=1))

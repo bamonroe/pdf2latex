@@ -458,8 +458,43 @@ memory, usable on the CPU).
   (`/opt/doclayout-yolo`) rather than one of its own, since container runs
   have no network and that torch is already pinned there.
 
+- **Pages** (`lineocr/pagelines.py`): to read a scanned page, it is first
+  straightened. The tilt is the angle, within 2°, at which the rows of ink
+  are sharpest, and the benchmark's tilts are found to within 0.1°. Lines
+  are then found in DocLayout-YOLO's text-bearing regions, with overlapping
+  regions merged, read top to bottom and column by column between
+  full-width regions. A line's core is its busy rows, mostly the x-height.
+  It is grown through the ink above and below in the core's own columns,
+  so specks don't stretch it. Rules and solid bars are not lines. The crop
+  is framed as a training crop would have been: training crops come from
+  the text layer's line box, the font's full height, about 1.7 times the
+  ink's, plus padding, so they show slivers of the neighbouring lines. A
+  crop framed tightly to the ink alone was misread at the wrong scale (i
+  as 1, w as W).
+- **Benchmark** (`lineocr/bench.py`, `line-ocr.py bench`): the layout
+  benchmark's scanned pages, scored as `layoutbench/textscore.py` scores the
+  other tools. Each page is read twice: from the lines the finder finds,
+  and from the true line boxes, which scores the reader apart from line
+  finding.
+
 A 600-step smoke run reached 10% character error on validation, at about 600
 lines a second on the GPU.
+
+On the benchmark (2026-11-19, the step-75,000 checkpoint of run 1, partly
+trained), the share of the page's words recovered in order:
+
+| scans | found lines | true lines | Tesseract | PaddleOCR-VL |
+|-------|-------------|------------|-----------|--------------|
+| clean | 99.0%       | 98.1%      | 96.5%     | 97.8%        |
+| light | 96.7%       | 98.1%      | 96.4%     | 97.8%        |
+| heavy | 91.0%       | 95.7%      | 91.3%     | 97.4%        |
+
+Its characters recovered are 99.5%, 98.9% and 98.0%, against Tesseract's
+99.2%, 99.1% and 97.9%. Its extra words (12–22%, against Tesseract's 6–15%)
+are mostly from a figure page, where it reads labels and marks the page's
+text does not hold. On heavy scans the gap between found and true lines is
+specks read as dots and lines framed too large. Six pages per profile is
+too few to tune the finder's constants on further.
 
 ## Model strategy and repeatability
 
@@ -501,7 +536,8 @@ across hardware or runtime versions without verifying it.
 - `linedata/` builds line-recognition training data from born-digital pages:
   text-layer lines, maths flags, the page check, crops and splits.
 - `lineocr/` is the lean line recognizer: character set, data loading and
-  damage, model, training and scoring.
+  damage, model, training and scoring, and the page line finder and the
+  benchmark on scanned pages.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,

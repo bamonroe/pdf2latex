@@ -66,3 +66,37 @@ def test_model_gives_a_frame_per_four_columns():
     model = LineOCR(10, dim=32, layers=1, heads=2).eval()
     logp, frames = model(torch.zeros(2, 1, data.HEIGHT, 64), [64, 40])
     assert logp.shape == (2, 16, 10) and frames.tolist() == [16, 10]
+
+
+def page_of_lines(tilt=0.0):
+    """A white page with three ruled-off 'lines' of block letters, and a speck far off to the right."""
+    img = Image.new("L", (1200, 600), 255)
+    d = ImageDraw.Draw(img)
+    for row, y in enumerate((100, 200, 300)):
+        for k in range(12):
+            x = 100 + 70 * k
+            d.rectangle([x, y, x + 40, y + 30], fill=0)          # x-height body
+            if k % 3 == 0:
+                d.rectangle([x, y - 15, x + 8, y], fill=0)       # an ascender
+    d.rectangle([1150, 205, 1152, 207], fill=0)                  # a speck
+    d.rectangle([100, 420, 1000, 424], fill=0)                   # a rule
+    return img.rotate(tilt, resample=Image.BICUBIC, fillcolor=255) if tilt else img
+
+
+def test_line_finder_straightens_and_frames_lines_like_training_crops():
+    from lineocr import pagelines
+    img = page_of_lines(1.0)
+    assert abs(pagelines.tilt(img) - 1.0) <= 0.2
+    _, _, lines = pagelines.find(page_of_lines(), [("plain text", (50, 100, 950, 800)), ("figure", (0, 0, 1000, 1000))])
+    assert len(lines) == 3                                       # the rule is no line; the figure is skipped
+    x0, y0, x1, y1 = lines[1]
+    ink = 46                                                     # ascender top to body bottom
+    assert abs((y1 - y0) - (1 + 2 * 0.25) * pagelines.FONT_BOX * ink) < 10
+    assert x1 < 1100                                             # the speck is not part of the line
+
+
+def test_regions_merge_when_they_overlap_and_read_by_column():
+    from lineocr import pagelines
+    assert pagelines.merged([(0, 0, 10, 10), (5, 5, 20, 20), (30, 30, 40, 40)]) == [[0, 0, 20, 20], [30, 30, 40, 40]]
+    left, right, wide = (50, 300, 480, 600), (520, 200, 950, 600), (50, 100, 950, 150)
+    assert pagelines.reading_order([right, left, wide]) == [wide, left, right]

@@ -193,7 +193,17 @@ caps its GPU memory (1024), `--workers` sets the data processes (10), and
 `--budget` sets the pixel columns per batch (20,000). `score` reads
 `best.pt` (`--model FILE`) on 1,500 test lines per damage profile
 (`--split`, `--lines`). `--tesseract` adds Tesseract's rates on the same crops,
-and `--cpu` runs the model on the CPU. The design is in
+and `--cpu` runs the model on the CPU. To read the layout benchmark's
+scanned pages (lines found by its own line finder, and the true lines) and
+score them beside Tesseract and PaddleOCR:
+
+```sh
+scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-ocr.py bench \
+    testing/bench/scans/clean testing/bench/scans/light testing/bench/scans/heavy
+```
+
+It needs each scan directory's `doclayout-yolo` and `despeckle30` outputs
+(from `scripts/layout-baseline.py`), and runs on the CPU. The design is in
 [line recognizer](docs/architecture.md#line-recognizer).
 
 ## Project task tracker
