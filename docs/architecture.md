@@ -860,6 +860,20 @@ entry gives its own `points`.
   transcriptions of the crops (they agreed on all 42 up to spelling), then
   each label rendered and compared with its crop by eye. The owner does not
   hand-check labels.
+- **davidson-marschak-1958**: Davidson & Marschak (1958), "Experimental Tests
+  of a Stochastic Decision Theory", a typewritten report (corpus document
+  51): 38 display equations. The fused layout boxed 43, of which 13 were the
+  typed page numbers (`-3-`), two small tables and one list line of words;
+  these were dropped, as were three numbered statements whose numbers sit in
+  the line. A page-by-page check found 13 displays with no box (11 on pages
+  19 to 22 alone) and one box holding two equations; those boxes were drawn
+  by hand, and boxes that took in an equation number were trimmed. Labels by
+  two independent transcriptions (39 of 43 first crops and 14 of 15 added
+  ones agreed; the rest settled by looking: typed dots on the line are
+  `\ldots`, subscripts typed at full height are capitals), then rendered
+  beside the crops and compared by eye, 2026-11-20. Typed `<`, `>` round a
+  tuple are `\langle`, `\rangle`, and the typed ≥ (> struck over _) is
+  `\geq`.
 
 ## Equation reader
 
