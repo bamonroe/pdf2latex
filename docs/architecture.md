@@ -951,7 +951,14 @@ equation's image in, its canonical LaTeX out.
   to the `arxiv-<renderer>-v3` sets: 250,000 lines a renderer drawn from
   `state/arxiv/equations-v2` (four RedPajama files, 1,846,389 training lines,
   the parser reading arrays, `\over` and underlines), with the upright face
-  and typists without a 1 key.
+  and typists without a 1 key. Five thousand steps later the test sets had got much
+  worse (Hastings 39.6%, the 1982 set 86.0%): several-line crops came out as
+  bare matrices of empty cells. The new parser had read 38,000 arrays as
+  matrices, many of them laying out the lines of one equation. So arrays are
+  now matrices only inside `\left...\right`, the reader skips labels with a
+  bare matrix or empty cells (12,695 of the v3 lines), and run2 went back to
+  its step-30,000 checkpoint (the discarded one is kept as
+  `step35000-matrices.pt`).
 
 ## Model strategy and repeatability
 

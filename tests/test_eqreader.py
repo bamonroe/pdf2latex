@@ -5,7 +5,7 @@ from PIL import Image
 
 from eqbench.score import Score, loose
 from eqreader import vocab as V
-from eqreader.data import EM, MIXES, STRIDE, batches, collate, em_pixels, prepare, rounds
+from eqreader.data import EM, MIXES, bare_array, STRIDE, batches, collate, em_pixels, prepare, rounds
 
 
 def test_tokens_round_trip_and_spell_out_text():
@@ -64,3 +64,9 @@ def test_mixes_read_real_equations_twice_as_often():
 def test_batches_keep_to_a_token_budget():
     items = [(k, np.ones((20, 50), np.float32), [3] * 98, "") for k in range(10)]
     assert all(len(b) <= 3 for b in batches(items, 10 ** 9, tokens=300))
+
+
+def test_bare_arrays_are_left_out_but_fenced_matrices_kept():
+    assert bare_array(r"\begin{matrix} a & = & b \\ & = & c \end{matrix}")
+    assert not bare_array(r"A = \left ( \begin{matrix} 1 & 0 \\ 0 & 1 \end{matrix} \right )")
+    assert not bare_array(r"A = \begin{pmatrix} 1 \end{pmatrix}")

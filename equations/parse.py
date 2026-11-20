@@ -3,8 +3,9 @@ can be drawn by every renderer and labelled in the canonical spelling (equations
 
 It reads the amsmath that papers write: symbols by their commands (and the usual aliases, \\le, \\to),
 scripts and primes, \\frac, \\sqrt, big operators and their limits, named functions, \\left...\\right and
-\\big fences, accents, \\mathbf and its kin (and old {\\bf x}), \\text, spacing, matrices (and arrays, as bare
-matrices), cases and plain TeX's \\over. What the
+\\big fences, accents, \\mathbf and its kin (and old {\\bf x}), \\text, spacing, matrices (and arrays inside
+\\left...\\right, as bare matrices; elsewhere an array lays out lines and is left out), cases and plain TeX's
+\\over. What the
 tree cannot say (author macros, \\binom, \\underbrace, arrays, colour) raises Unsupported, and the line is
 left out rather than drawn wrong. Labels, tags and size commands are dropped."""
 import re
@@ -73,6 +74,7 @@ def tokenize(latex):
 class Parser:
     def __init__(self, latex):
         self.tokens, self.pos = tokenize(latex), 0
+        self.fences = 0                               # \left...\right pairs open around this point
 
     def peek(self, skip_space=True):
         while skip_space and self.pos < len(self.tokens) and self.tokens[self.pos].isspace():
@@ -224,12 +226,16 @@ class Parser:
 
     def stretched(self):
         left = fence(self.take())
+        self.fences += 1
         body = self.expression({"\\right"}, closing=True)
+        self.fences -= 1
         right = fence(self.take())
         return Fenced(left, right, body, stretch=True)
 
     def environment(self, name):
         if name == "array":
+            if not self.fences:                     # outside fences an array lays out lines, not a matrix
+                raise Unsupported("environment array outside fences")
             self.raw_group()                        # the column spec
         elif name not in MATRICES and name != "cases":
             raise Unsupported(f"environment {name}")

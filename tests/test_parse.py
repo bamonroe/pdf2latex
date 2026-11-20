@@ -32,7 +32,7 @@ def test_people_s_latex_reads_to_the_canonical_spelling(written, canon):
     assert latex(parse(written)) == canon
 
 
-@pytest.mark.parametrize("written", [r"\E[X]", r"\binom{n}{k}", r"x_1_2", r"\mathbb{xy}", r"\text{if $x$}", r"{x"])
+@pytest.mark.parametrize("written", [r"\begin{array}{rcl} a & = & b \\ & = & c \end{array}", r"\E[X]", r"\binom{n}{k}", r"x_1_2", r"\mathbb{xy}", r"\text{if $x$}", r"{x"])
 def test_what_the_tree_cannot_say_is_left_out(written):
     with pytest.raises(Unsupported):
         parse(written)

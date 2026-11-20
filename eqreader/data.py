@@ -34,6 +34,15 @@ def seed(*parts):
     return int.from_bytes(hashlib.sha256("/".join(map(str, parts)).encode()).digest()[:8], "little")
 
 
+def bare_array(latex):
+    """Whether a label has a bare matrix outside \\left...\\right: the arxiv-*-v3 sets drew real arrays that
+    lay out lines as matrices, which taught the reader to read any several-line crop as one (2026-11-20)."""
+    tokens = latex.split(" ")
+    if "& &" in latex or "& \\\\" in latex or "\\\\ &" in latex or "& \\end{" in latex:
+        return True                                 # empty cells: a table used to lay out lines
+    return any(t == "\\begin{matrix}" and not (i >= 2 and tokens[i - 2] == "\\left") for i, t in enumerate(tokens))
+
+
 def em_pixels(meta):
     """The body text's em in pixels of the equation's image: its point size at its dpi (a typewriter's
     size is its pitch in characters per inch, and 10 cpi is a 12 point face)."""
@@ -59,7 +68,7 @@ def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True)
     for path in shards(root, split)[part[0]::part[1]]:
         for key, png, meta in samples(path):
             ids = vocab.encode(meta["latex"])
-            if ids is None or OLD_CASES in meta["latex"]:
+            if ids is None or OLD_CASES in meta["latex"] or bare_array(meta["latex"]):
                 continue
             s = seed(root, path.stem, key, epoch)
             rng = random.Random(s)
