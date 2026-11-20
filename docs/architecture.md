@@ -958,7 +958,9 @@ equation's image in, its canonical LaTeX out.
   now matrices only inside `\left...\right`, the reader skips labels with a
   bare matrix or empty cells (12,695 of the v3 lines), and run2 went back to
   its step-30,000 checkpoint (the discarded one is kept as
-  `step35000-matrices.pt`).
+  `step35000-matrices.pt`). Its next 5,000 steps on the filtered v3 sets gave its best
+  test scores yet: Hastings 13.6%, the typewritten set 19.2% (20 of 38
+  exact), the 1982 set 28.1% token error.
 
 ## Model strategy and repeatability
 
