@@ -898,7 +898,10 @@ equation's image in, its canonical LaTeX out.
 - **Runs**: run1 (grammar only, from 2026-11-19) read its synthetic
   validation equations well within 15,000 steps (8.8% token error) while
   Hastings stayed at 44%: the random grammar does not teach what real
-  equations look like. run2 trains on the `real` mix to test that.
+  equations look like. run2 (the `real` mix, from 2026-11-19 23:20) reads
+  Hastings far better from the start: at step 5,000, 28.7% token error and
+  7 of 42 equations exact, against run1's 53.7% and none at the same step
+  (and 38.4% at its best, step 30,000, where run1 was stopped).
 
 ## Model strategy and repeatability
 
