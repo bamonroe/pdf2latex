@@ -33,6 +33,8 @@ def test_tables():
     assert latex(Matrix(((x, n), (i, Sym("1"))), "[")) == "\\begin{bmatrix} x & n \\\\ i & 1 \\end{bmatrix}"
     assert latex(Cases(((x, Text("if")), (n, Text("otherwise"))))) == \
         "\\begin{cases} x & \\text { if } \\\\ n & \\text { otherwise } \\end{cases}"
+    braced = Fenced("{", "", Cases(((x, Text("if")),)))      # as the generator writes cases: one brace
+    assert latex(braced) == latex(braced.body)
 
 
 def test_every_pool_symbol_has_a_command():

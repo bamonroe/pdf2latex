@@ -708,7 +708,10 @@ typesetter.
   form; bold is `\mathbf`, or `\boldsymbol` for Greek; symbols and letters are
   the commands of `typeset/mathcommands.py` (capital Greek upright unless
   italic, as `\varDelta`). Tokens are joined by single spaces; a `\text`
-  argument is one token.
+  argument is one token. Cases are `\begin{cases}` alone: the tree's brace
+  round them is the environment's own. (Sets built before 2026-11-20 wrote a
+  second `\{` before it and drew two braces; the reader skips those, about
+  one equation in a thousand.)
 - **The grammar** (`equations/generate.py`, symbol pools in
   `equations/pools.py`): a left side, a relation and a right side of terms
   joined by binary operators, each term a few factors (variables with

@@ -75,6 +75,8 @@ def limits(head, lower, upper=None):
 
 
 def fenced(node):
+    if isinstance(node.body, Cases) and node.left == "{" and not node.right:
+        return tokens(node.body)                # cases draws its own brace
     if node.stretch:
         return ["\\left", FENCES[node.left], *tokens(node.body), "\\right", FENCES[node.right]]
     return [FENCES[node.left]] * bool(node.left) + tokens(node.body) + [FENCES[node.right]] * bool(node.right)

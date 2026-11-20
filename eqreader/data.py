@@ -22,6 +22,7 @@ EM = 28                    # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 320, 1600   # larger equations (after scaling) are left out
 MAX_TOKENS = 256
+OLD_CASES = "\\{ \\begin{cases}"      # sets built before 2026-11-20 drew cases with a second brace
 STRIDE = 8                 # image pixels per encoder position, each way (eqreader.model)
 
 
@@ -54,7 +55,7 @@ def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True)
     for path in shards(root, split)[part[0]::part[1]]:
         for key, png, meta in samples(path):
             ids = vocab.encode(meta["latex"])
-            if ids is None:
+            if ids is None or OLD_CASES in meta["latex"]:
                 continue
             s = seed(root, path.stem, key, epoch)
             rng = random.Random(s)
