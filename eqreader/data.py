@@ -18,6 +18,10 @@ from lineocr.shards import samples, shards
 
 ROOTS = {"pdflatex": "state/equations/v1", "hotmetal": "state/equations/hotmetal-v1",
          "libreoffice": "state/equations/libreoffice-v1", "typewriter": "state/equations/typewriter-v1"}
+REAL = {f"arxiv-{r}": f"state/equations/arxiv-{r}-v1" for r in ROOTS}
+# training mixes: {name: (root, weight)}; equations are read from each root in turn, weight times per round
+MIXES = {"grammar": {name: (root, 1) for name, root in ROOTS.items()},
+         "real": {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in REAL.items()}}}
 EM = 28                    # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 320, 1600   # larger equations (after scaling) are left out
@@ -66,14 +70,20 @@ def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True)
                 yield f"{meta['renderer']}/{path.stem}/{key}", x, ids, meta["latex"]
 
 
-def mixed(roots, split, vocab, epoch, part):
-    """The roots' equations interleaved one from each in turn, each root endlessly (new damage per pass)."""
+def rounds(weights):
+    """One round's order of roots by index, each weight times, spread out: [1, 2] gives 0 1 1."""
+    return [k for r in range(max(weights)) for k, w in enumerate(weights) if w > r]
+
+
+def mixed(roots, split, vocab, epoch, part, weights=None):
+    """The roots' equations interleaved, weight from each root per round (one each by default), each root
+    endlessly (new damage per pass)."""
     def endless(root):
         for e in itertools.count(epoch):
             yield from examples(root, split, vocab, e, part)
     streams = [endless(r) for r in roots]
-    for s in itertools.cycle(streams):
-        yield next(s)
+    for k in itertools.cycle(rounds(weights or [1] * len(roots))):
+        yield next(streams[k])
 
 
 def batches(items, budget, pool=2000, rng=None):

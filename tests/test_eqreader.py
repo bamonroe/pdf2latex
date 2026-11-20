@@ -5,7 +5,7 @@ from PIL import Image
 
 from eqbench.score import Score, loose
 from eqreader import vocab as V
-from eqreader.data import EM, STRIDE, batches, collate, em_pixels, prepare
+from eqreader.data import EM, MIXES, STRIDE, batches, collate, em_pixels, prepare, rounds
 
 
 def test_tokens_round_trip_and_spell_out_text():
@@ -53,3 +53,9 @@ def test_loose_tokens_ignore_spelling():
     s.add("a + b", "a + b")
     s.add("a + b", "a - b")
     assert s.summary() == {"equations": 2, "ter": round(1 / 6, 4), "exact": 0.5}
+
+
+def test_mixes_read_real_equations_twice_as_often():
+    assert rounds([1, 1, 2, 2]) == [0, 1, 2, 3, 2, 3]
+    weights = [w for _, w in MIXES["real"].values()]
+    assert sum(w for w in weights if w == 2) == 2 * sum(w for w in weights if w == 1)

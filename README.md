@@ -308,7 +308,8 @@ scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py rea
 ```
 
 `train` resumes `last.pt` when it is there and stops at `--steps` or
-`--until TIME`; `read` takes crops cut from 300 dpi pages of 10 point text.
+`--until TIME`; `--mix real` (the default) trains on the grammar's and the real
+equations, `--mix grammar` on the grammar's only (a resumed run keeps its own); `read` takes crops cut from 300 dpi pages of 10 point text.
 
 ## Project task tracker
 

@@ -23,20 +23,20 @@ from lineocr.metrics import distance
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 DEFAULTS = {"budget": 500000, "accumulate": 4, "lr": 5e-4, "warmup": 2000, "steps": 150000, "eval_every": 5000,
-            "eval_count": 250, "workers": 12, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0}
+            "eval_count": 250, "workers": 12, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real"}
 SETS = sorted(Path(__file__).resolve().parents[1].glob("eqbench/sets/*.jsonl"))
 
 
 class Stream(IterableDataset):
     """Endless collated batches; each worker reads its own share of every root's shards."""
-    def __init__(self, roots, vocab, budget, start=0):
-        self.roots, self.vocab, self.budget, self.start = roots, vocab, budget, start
+    def __init__(self, roots, vocab, budget, start=0, weights=None):
+        self.roots, self.vocab, self.budget, self.start, self.weights = roots, vocab, budget, start, weights
 
     def __iter__(self):
         info = get_worker_info()
         i, n = (info.id, info.num_workers) if info else (0, 1)
         rng = np.random.default_rng([self.start, i])
-        items = data.mixed(self.roots, "train", self.vocab, self.start, (i, n))
+        items = data.mixed(self.roots, "train", self.vocab, self.start, (i, n), self.weights)
         for batch in data.batches(items, self.budget, rng=rng):
             yield data.collate(batch)
 
@@ -157,11 +157,19 @@ def step(model, opt, loss_fn, group, device, cfg, state):
     return total, seen
 
 
-def train(out, cfg, roots=data.ROOTS, until=None, say=print):
-    """Train until cfg['steps'] or the time until (a timestamp); returns the last state."""
+def train(out, cfg, until=None, say=print):
+    """Train until cfg['steps'] or the time until (a timestamp) on the mix cfg['mix'] names (data.MIXES; a
+    run from before mixes had the grammar's); returns the last state."""
     out = Path(out)
+    ckpt_cfg = torch.load(out / "last.pt", map_location="cpu", weights_only=False)["config"] \
+        if (out / "last.pt").exists() else None
+    if ckpt_cfg is not None:
+        cfg = {**cfg, "mix": ckpt_cfg.get("mix", "grammar")}
+    mix = data.MIXES[cfg["mix"]]
+    roots = {name: root for name, (root, _) in mix.items()}
     model, ckpt, vocab = setup(out, roots, cfg)
-    cfg = {**cfg, **(ckpt["config"] if ckpt else {}), **{k: cfg[k] for k in ("steps", "workers", "gpu_mib")}}
+    cfg = {**cfg, **(ckpt["config"] if ckpt else {}), "mix": cfg["mix"],
+           **{k: cfg[k] for k in ("steps", "workers", "gpu_mib")}}
     device = prepare_device(cfg)
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=0.01)
@@ -172,7 +180,8 @@ def train(out, cfg, roots=data.ROOTS, until=None, say=print):
     say(f"{sum(p.numel() for p in model.parameters()):,} parameters, {len(vocab)} tokens, step {state['step']}, {device}")
     val = sample(roots, vocab, cfg["eval_count"])
     tests = {p.stem: bench.arrays(*bench.crops(p)) for p in SETS}
-    stream = Stream(list(roots.values()), vocab, cfg["budget"], start=1000 * state["resumes"])
+    stream = Stream(list(roots.values()), vocab, cfg["budget"], start=1000 * state["resumes"],
+                    weights=[w for _, w in mix.values()])
     loader = DataLoader(stream, batch_size=None, num_workers=cfg["workers"], prefetch_factor=4, persistent_workers=True)
     loss_fn = torch.nn.CrossEntropyLoss(ignore_index=PAD, label_smoothing=cfg["smoothing"])
     log, t0, seen, losses = open(out / "log.jsonl", "a"), time.time(), 0, []

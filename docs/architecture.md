@@ -878,8 +878,11 @@ equation's image in, its canonical LaTeX out.
   typewriter's 10 cpi counts as 12 point), varied by up to 20% either way in
   training, then framed with a few pixels of paper. Equations over 320 by
   1600 pixels or 256 tokens after that are left out.
-- **Training** (`eqreader/train.py`): the four synthetic roots are read in
-  turn, one equation from each, each damaged with the line recognizer's scan
+- **Training** (`eqreader/train.py`): the roots of a mix (`data.MIXES`) are
+  read in turn: `grammar` is the four renderers' random-grammar sets, one
+  equation from each a round (run1); `real` adds the four real-equation sets
+  (`arxiv-<renderer>-v1`), two from each a round, so two thirds of what it
+  reads is real maths. Each equation is damaged with the line recognizer's scan
   profiles (clean, light, heavy) seeded by the equation and epoch. Batches
   are of similar size up to 500,000 pixels; four batches make one AdamW step
   (learning rate 5e-4, warm-up, cosine decay, label smoothing 0.1, bfloat16,
@@ -889,6 +892,10 @@ equation's image in, its canonical LaTeX out.
   and `last.pt`, from which a run resumes.
 - Teacher LaTeX for real corpus crops, kept only when compiling it matches
   the crop, is the next data source (`TODO.toml`).
+- **Runs**: run1 (grammar only, from 2026-11-19) read its synthetic
+  validation equations well within 15,000 steps (8.8% token error) while
+  Hastings stayed at 44%: the random grammar does not teach what real
+  equations look like. run2 trains on the `real` mix to test that.
 
 ## Model strategy and repeatability
 

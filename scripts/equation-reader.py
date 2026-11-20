@@ -6,11 +6,13 @@ usage: DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equat
                     train from random initialization, or resume OUT/last.pt; stops at N steps or TIME
                     (ISO 8601 with its UTC offset)
   score [--model FILE] [--count N] [--cpu]
-                    token error and exact reads on each renderer's validation equations and each test set
+                    token error and exact reads on each renderer's validation equations (grammar's and real)
+                    and each test set
   read [--model FILE] [--cpu] IMAGE...
                     the LaTeX of equation images cut from 300 dpi pages of 10 point text
 
-OUT defaults to state/models/eqreader/run1.
+OUT defaults to state/models/eqreader/run1. --mix is grammar (the random grammar's equations only) or real
+(those and the real arXiv equations, the real twice as often); a resumed run keeps its own.
 """
 import argparse
 import json
@@ -65,7 +67,7 @@ def main(argv):
         return
     model, vocab, device, ckpt = load(a.model, a.cpu)
     if a.command == "score":
-        val = trainer.sample(trainer.data.ROOTS, vocab, a.count)
+        val = trainer.sample({**trainer.data.ROOTS, **trainer.data.REAL}, vocab, a.count)
         tests = {q.stem: trainer.bench.arrays(*trainer.bench.crops(q)) for q in trainer.SETS}
         scores, sets = trainer.evaluate(model, vocab, val, tests, device, ckpt["config"]["budget"])
         print(json.dumps({"step": ckpt["state"]["step"], "val": scores, "sets": sets}, indent=1))
