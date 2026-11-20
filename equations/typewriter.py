@@ -158,8 +158,22 @@ def fenced(t, n):
     return hbox([fence(t, n.left, body, tall, True), body, fence(t, n.right, body, tall, False)])
 
 
+def underline(t, n, body):
+    """Underscores struck in the body's cells (always under one letter), or a rule ruled under it by pen."""
+    out = Box(body.w, body.up, body.down, list(body.items))
+    if isinstance(n.body, Sym) or t.rng.random() < 0.6:
+        for k in range(max(1, round(body.w / t.pitch))):
+            put(out, t.typed("_"), k * t.pitch, 0)
+        return out
+    rule = strokes(hand.rule(body.w, body.down + 0.08 * t.em), t.pen, t.pen_ink, t.rng, smooth=False)
+    put(out, Box(body.w, rule.up, rule.down, rule.items), 0, 0)
+    return out
+
+
 def accent(t, n):
     body = lay(t, n.body)
+    if n.kind == "underline":
+        return underline(t, n, body)
     out = Box(body.w, body.up, body.down, list(body.items))
     if isinstance(n.body, Sym) and n.kind in TYPED_ACCENTS and t.rng.random() < 0.7:
         ch = TYPED_ACCENTS[n.kind]

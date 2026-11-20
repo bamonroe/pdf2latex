@@ -152,3 +152,11 @@ def test_a_typist_without_a_1_key_types_l():
     t.no_one = False
     t.key("1")
     assert struck == ["l", "1"]
+
+
+def test_underlines_are_typed_or_ruled():
+    from equations import typewriter
+    from equations.parse import parse
+    tree = parse(r"\underline{v} \leq \underline{x + y}")
+    assert latex(tree) == r"\underline { v } \leq \underline { x + y }"
+    assert all(im is not None for im in typewriter.render([tree], "courier", 12, 300))

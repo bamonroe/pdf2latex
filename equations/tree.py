@@ -58,7 +58,7 @@ class Fenced:
 
 @dataclass(frozen=True)
 class Accent:
-    kind: str                 # hat bar tilde dot ddot vec
+    kind: str                 # hat bar tilde dot ddot vec, or underline (a bound, typed emphasis)
     body: object
 
 

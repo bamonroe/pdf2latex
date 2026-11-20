@@ -698,7 +698,8 @@ typesetter.
 
 - **Trees** (`equations/tree.py`): an equation is a tree of what it is
   (symbols as Unicode, scripts, fractions, roots, big operators, functions,
-  fences, accents, styled letters, words, spaces, matrices, cases), not of
+  fences, accents and underlines, styled letters, words, spaces, matrices,
+  cases), not of
   how LaTeX spells it. Every renderer draws the same tree: pdfLaTeX (as TeX
   and as hot-metal journals), LibreOffice Math and a simulated typewriter.
 - **Canonical LaTeX** (`equations/latex.py`): one spelling per construct.
@@ -735,7 +736,9 @@ typesetter.
   drawing with another preamble, so the canonical LaTeX compiles unchanged.
   Letters and digits come from an old journal text face through `mathastext`
   (italic): Century Schoolbook, Bookman or Utopia, or Computer Modern (which
-  descends from Monotype Modern 8A) or Times. Monotype habits are TeX
+  descends from Monotype Modern 8A) or Times; and `upright`, Times with the
+  letters set roman (`mathastext` without `italic`), as some phototypeset
+  journals set maths (Cox, Roberson & Smith 1982). Monotype habits are TeX
   redefinitions: sums, products and big set operators are text-sized with
   their limits stacked over and under; integrals stay full size, as Hastings
   prints them (checked against the test set's crops); scripts are larger (8 on 10 point, not 7); `\leq` and `\geq` draw
@@ -774,7 +777,9 @@ typesetter.
   if the typist has one, or lettered by hand: a STIX glyph slanted, turned and
   inked as pen work. Tall fences, large sums, products and integrals,
   radicals, braces and wide accents are pen strokes (smoothed, wobbling),
-  left whole cells wide as a typist leaves blank cells to draw in. Strikes
+  left whole cells wide as a typist leaves blank cells to draw in. An
+  underline is underscores struck in the body's cells (always under one
+  letter), or else a ruled line. Strikes
   vary in darkness, sit a little off their cell, are mottled by the ribbon,
   and with a worn or fresh ribbon fill in; bold is struck twice, slightly
   apart. About three typists in ten have an old machine with no 1 key and

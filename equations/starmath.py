@@ -27,7 +27,8 @@ FUNCTIONS = {"sin", "cos", "tan", "ln", "log", "exp", "tanh"}                   
 FENCES = {"(": ("(", ")"), ")": ("(", ")"), "[": ("[", "]"), "]": ("[", "]"), "{": ("lbrace", "rbrace"),
           "}": ("lbrace", "rbrace"), "|": ("lline", "rline"), "‖": ("ldline", "rdline"),
           "⟨": ("langle", "rangle"), "⟩": ("langle", "rangle")}
-ACCENTS = {"hat": "hat", "bar": "bar", "tilde": "tilde", "dot": "dot", "ddot": "ddot", "vec": "vec"}
+ACCENTS = {"hat": "hat", "bar": "bar", "tilde": "tilde", "dot": "dot", "ddot": "ddot", "vec": "vec",
+           "underline": "underline"}
 WIDE = {"hat": "widehat", "tilde": "widetilde", "bar": "overline", "vec": "widevec"}
 SPACES = {"thin": "`", "medium": "~", "quad": "~~~", "qquad": "~~~~~~"}
 SETS = {"R": "setR", "N": "setN", "Z": "setZ", "Q": "setQ", "C": "setC"}

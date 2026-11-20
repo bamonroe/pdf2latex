@@ -34,7 +34,8 @@ FUNCTIONS = set("sin cos tan cot sec csc sinh cosh tanh arcsin arccos arctan log
 LIMITS = {"max", "min", "lim", "sup", "inf", "liminf", "limsup"}
 FRACS = {"\\frac", "\\dfrac", "\\tfrac", "\\cfrac"}
 ACCENTS = {"\\hat": "hat", "\\widehat": "hat", "\\bar": "bar", "\\overline": "bar", "\\tilde": "tilde",
-           "\\widetilde": "tilde", "\\dot": "dot", "\\ddot": "ddot", "\\vec": "vec", "\\overrightarrow": "vec"}
+           "\\widetilde": "tilde", "\\dot": "dot", "\\ddot": "ddot", "\\vec": "vec", "\\overrightarrow": "vec",
+           "\\underline": "underline"}
 STYLES = {"\\mathbf": "bold", "\\boldsymbol": "bold", "\\bm": "bold", "\\mathbb": "blackboard",
           "\\mathcal": "calligraphic", "\\mathscr": "calligraphic", "\\mathrm": "roman", "\\operatorname": "roman",
           "\\operatorname*": "roman", "\\textbf": "bold"}

@@ -267,7 +267,8 @@ one JSON line per shard, and skips shards already built, so an interrupted
 build resumes. `--style` is a font: `cm`, `times`, `palatino`, `txfonts` or
 `pxfonts` for pdfLaTeX; `liberation`, `caladea`, `dejavu`, `stix`, `century`
 or `charter` for LibreOffice; `courier`, `liberation`, `gothic` or `prestige`
-for the typewriter; `century`, `bookman`, `utopia`, `modern` or `times` for
+for the typewriter; `century`, `bookman`, `utopia`, `modern`, `times` or
+`upright` (Times with roman letters) for
 hot metal. How equations are generated and written
 is in [synthetic equations](docs/architecture.md#synthetic-equations).
 

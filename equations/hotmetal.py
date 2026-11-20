@@ -24,7 +24,8 @@ FACES = {
     "utopia": r"\usepackage[T1]{fontenc}\renewcommand{\rmdefault}{put}\usepackage[italic]{mathastext}",
     "modern": "",                                       # Computer Modern descends from Monotype Modern 8A
     "times": r"\usepackage{mathptmx}",                  # Monotype Times New Roman
-}
+    "upright": r"\usepackage[T1]{fontenc}\usepackage{mathptmx}\usepackage{mathastext}",   # letters set roman,
+}                                                       # as some journals' phototypesetting did (Cox et al. 1982)
 STYLES = {name: face + HABITS for name, face in FACES.items()}
 SIZES = latex_render.SIZES
 

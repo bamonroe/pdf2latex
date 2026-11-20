@@ -24,6 +24,7 @@ def test_canonical_latex_reads_back_to_itself():
     (r"\left(\frac ab\right)^2 \le \sqrt[3]{x} \label{eq:1}", r"\left ( \frac { a } { b } \right ) ^ { 2 } \leq \sqrt [ 3 ] { x }"),
     (r"x^\prime \neq \bigl( y \bigr)", r"x ' \ne ( y )"),
     (r"{a+b \over 2}", r"\frac { a + b } { 2 }"),
+    (r"\int_{\underline v}^{\bar v} p", r"\int _ { \underline { v } } ^ { \bar { v } } p"),
     (r"\left(\begin{array}{cc} 1 & x \\ y & 2 \end{array}\right)",
      r"\left ( \begin{matrix} 1 & x \\ y & 2 \end{matrix} \right )"),
 ])
