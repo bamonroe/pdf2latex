@@ -17,7 +17,7 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
 
 R is pdflatex (default), hotmetal, libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
 pdflatex, state/equations/libreoffice-v1 for libreoffice and
-state/equations/typewriter-v1 for typewriter and state/equations/hotmetal-v1 for hotmetal; with --source,
+state/equations/typewriter-v2 for typewriter and state/equations/hotmetal-v1 for hotmetal; with --source,
 state/equations/arxiv-R-v1.
 """
 import argparse
@@ -30,7 +30,7 @@ from equations.generate import equation  # noqa: E402
 from equations.latex import latex  # noqa: E402
 
 ROOTS = {"pdflatex": "state/equations/v1", "libreoffice": "state/equations/libreoffice-v1",
-         "typewriter": "state/equations/typewriter-v1", "hotmetal": "state/equations/hotmetal-v1"}
+         "typewriter": "state/equations/typewriter-v2", "hotmetal": "state/equations/hotmetal-v1"}
 
 
 def sample(count, seed, renderer, style, out):

@@ -779,16 +779,18 @@ typesetter.
   and with a worn or fresh ribbon fill in; bold is struck twice, slightly
   apart. About three typists in ten have an old machine with no 1 key and
   type a lower-case l for it (added 2026-11-20 when the typewritten test
-  paper's 1s were read as l; typewriter shards built before then lack it).
+  paper's 1s were read as l). The typewriter sets were redrawn with it as
+  `typewriter-v2` and `arxiv-typewriter-v2` (200,000 real lines); the v1
+  sets lack it.
   These habits are drawn per equation from a generator seeded by the
   equation and its look, so a drawing is reproducible. Faces: Nimbus Mono PS
   (Courier), Liberation Mono, DejaVu Sans Mono (Letter Gothic-like) and Latin
   Modern Mono (Prestige Elite-like). No external program runs: about 9 ms an
-  equation. Hastings (1970), the first test paper, was set in hot metal
-  rather than typed, so it tests the hot-metal look more than this one.
+  equation. Davidson & Marschak (1958), a typed report, is the test paper
+  for this look; Hastings (1970) was set in hot metal.
 - **Dataset** (`equations/build.py`): `<root>/<split>/<k>.tar`, one root per
   renderer (`state/equations/v1` for pdfLaTeX, `state/equations/libreoffice-v1`,
-  `state/equations/typewriter-v1`, `state/equations/hotmetal-v1`),
+  `state/equations/typewriter-v2`, `state/equations/hotmetal-v1`),
   1,000 equations each, in the line data's WebDataset layout (`<seed>.png`
   and `<seed>.json` with the LaTeX, renderer, font, size and resolution, and
   for LibreOffice the StarMath source). Validation seeds start at 10⁹, and
@@ -831,10 +833,10 @@ typesetter.
   side an empty group (`{} =`); LibreOffice still fails on about 6% of them,
   which the build leaves out. `build --source` draws them in any look into
   `state/equations/arxiv-<renderer>-v1/`; renderer k of the four draws from
-  line k × lines / 4 on, so each draws different lines. Built 2026-11-19 at
-  100,000 training and 2,000 validation lines a renderer: pdfLaTeX and hot
-  metal drew 98.9% (the rest fail to compile), the typewriter all of them,
-  LibreOffice 92.4%.
+  line k × lines / 4 on, so each draws different lines. Built 2026-11-19/20
+  at 200,000 training and 2,000 validation lines a renderer (the whole of
+  each renderer's quarter): pdfLaTeX and hot metal drew 98.9% (the rest fail
+  to compile), the typewriter all of them, LibreOffice 92.4%.
 
 ## Equation test set
 
@@ -920,7 +922,10 @@ equation's image in, its canonical LaTeX out.
   equations look like. run2 (the `real` mix, from 2026-11-19 23:20) reads
   Hastings far better from the start: at step 5,000, 28.7% token error and
   7 of 42 equations exact, against run1's 53.7% and none at the same step
-  (and 38.4% at its best, step 30,000, where run1 was stopped).
+  (and 38.4% at its best, step 30,000, where run1 was stopped). At step
+  10,000 it was restarted on the redrawn typewriter sets (typists with no 1
+  key) and with the typewritten test set; its validation numbers for the
+  typewriter shift a little there.
 
 ## Model strategy and repeatability
 

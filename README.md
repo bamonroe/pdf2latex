@@ -261,7 +261,7 @@ equations with LibreOffice Math as Word and OpenOffice equations look, or
 overstruck, typed from a symbol element or drawn in by hand.
 `build` writes 1,000-equation tars to `state/equations/v1/<split>/`, or
 `state/equations/libreoffice-v1/<split>/` for LibreOffice and
-`state/equations/typewriter-v1/<split>/` for the typewriter and
+`state/equations/typewriter-v2/<split>/` for the typewriter and
 `state/equations/hotmetal-v1/<split>/` for hot metal (`--out`), prints
 one JSON line per shard, and skips shards already built, so an interrupted
 build resumes. `--style` is a font: `cm`, `times`, `palatino`, `txfonts` or
