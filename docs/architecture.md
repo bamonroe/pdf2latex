@@ -940,8 +940,19 @@ equation's image in, its canonical LaTeX out.
 - **Scale** (`eqreader/data.py`): the reader needs no dpi. Each image is
   scaled so the body text's em is 28 pixels (its point size at its dpi; a
   typewriter's 10 cpi counts as 12 point), varied by up to 20% either way in
-  training, then framed with a few pixels of paper. Equations over 320 by
+  training, then framed with a few pixels of paper. Equations over 480 by
   1600 pixels or 256 tokens after that are left out.
+- **Framing** (`eqreader/scan.py`, from 2026-11-20, run3's step 55,000): a
+  test crop is cut from a padded layout box, so it holds a loose margin and
+  often the clipped bottom of the prose line above or top of the line below;
+  its paper is grey and its type printed thicker or softer than drawn. The
+  training crops were tight, clean and white, and the reader read the clipped
+  lines as maths. In training each scaled crop now gets 1–16 pixels of paper
+  at the sides and 1–20 above and below; a 35% chance each of a line above
+  and below, 15–60% of its height shown, 0.15–0.6 em from the equation,
+  taken from 400 body-text lines of the line data (`state/lines/v1`, eight
+  shards) or the last 64 equations; and now and then spread or thinned type,
+  grey paper and ink, and a soft focus. Validation keeps the plain frame.
 - **Training** (`eqreader/train.py`): the roots of a mix (`data.MIXES`) are
   read in turn: `grammar` is the four renderers' random-grammar sets, one
   equation from each a round (run1); `real` adds the four real-equation sets
@@ -1069,7 +1080,7 @@ across hardware or runtime versions without verifying it.
 - `eqbench/` holds the equation test sets (`sets/`), cuts their crops and
   scores readings of them.
 - `eqreader/` is the lean equation reader: tokens, data loading and scaling,
-  model, training and reading the test sets.
+  framing training crops as scanned ones, model, training and reading the test sets.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,

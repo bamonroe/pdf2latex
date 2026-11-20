@@ -2,16 +2,21 @@
 
 Each equation is damaged as a scan (layoutbench.degrade.degrade_line, a profile chosen and seeded by the
 equation and the epoch), then scaled so the body text's em is EM pixels, give or take JITTER so the reader
-does not depend on knowing the size exactly, padded a little and inverted (ink is 1). Batches hold
+does not depend on knowing the size exactly, and inverted (ink is 1). In training it is then framed as a
+test crop is (eqreader.scan: a loose margin, clipped prose or equation lines above and below now and then,
+the print's texture); scoring keeps a plain 4 pixel frame. Batches hold
 equations of similar size, up to a pixel budget, so little of a batch is padding."""
 import hashlib
 import io
+import collections
 import itertools
+import os
 import random
 
 import numpy as np
 from PIL import Image, ImageOps
 
+from eqreader import scan
 from layoutbench.degrade import degrade_line
 from lineocr.data import profile
 from lineocr.shards import samples, shards
@@ -78,6 +83,25 @@ def trim(latex):
     return " ".join(tokens)
 
 
+RECENT = 64                # equations kept to clip as neighbouring lines
+
+
+def neighbours(recent):
+    """Lines to clip above and below a crop: prose (eqreader.scan.prose, when its root is there) and the
+    last few equations."""
+    found = scan.prose(EM / scan.PROSE_EM) if os.path.isdir(scan.PROSE_ROOT) else ()
+    return found + tuple(recent)
+
+
+def framed(img, scale, s, recent):
+    """A training array: img scaled by scale, framed as a test crop is (eqreader.scan.scanned), ink 1; the
+    scaled image joins recent."""
+    img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.BILINEAR)
+    out = scan.scanned(img, s, neighbours(recent), EM)
+    recent.append(img)
+    return 1.0 - np.asarray(out, dtype=np.float32) / 255.0
+
+
 def fits(x, ids):
     return x.shape[0] <= MAX_H and x.shape[1] <= MAX_W and len(ids) <= MAX_TOKENS
 
@@ -85,6 +109,7 @@ def fits(x, ids):
 def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True):
     """(key, image array, token ids, latex) for the root's usable equations, in shard order. part=(i, n)
     takes every nth shard from the ith; damage fixes the profile (None: chosen per equation)."""
+    recent = collections.deque(maxlen=RECENT)
     for path in shards(root, split)[part[0]::part[1]]:
         for key, png, meta in samples(path):
             latex = trim(meta["latex"])
@@ -95,7 +120,7 @@ def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True)
             rng = random.Random(s)
             img = degrade_line(Image.open(io.BytesIO(png)).convert("L"), damage or profile(rng), s)
             scale = EM / em_pixels(meta) * (rng.uniform(1 - JITTER, 1 + JITTER) if jitter else 1)
-            x = prepare(img, scale, rng.randint(1, 8) if jitter else 4)
+            x = framed(img, scale, s, recent) if jitter else prepare(img, scale, 4)
             if fits(x, ids):
                 yield f"{meta['renderer']}/{path.stem}/{key}", x, ids, latex
 

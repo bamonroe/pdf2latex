@@ -110,3 +110,18 @@ def test_a_one_line_reading_loses_its_aligned_wrapper():
 
 def test_an_environment_is_one_loose_token():
     assert loose(r"\begin{aligned} a \end{aligned}") == [r"\begin{aligned}", "a", r"\end{aligned}"]
+
+
+def test_a_training_crop_is_framed_like_a_test_crop():
+    import random
+    from eqreader import scan
+    eq = Image.new("L", (120, 30), 255)
+    eq.paste(0, (10, 5, 110, 25))
+    line = Image.new("L", (300, 20), 0)
+    tall = [scan.surround(eq, random.Random(i), [line], EM) for i in range(40)]
+    assert all(t.width >= eq.width + 2 and t.height >= eq.height + 2 for t in tall)
+    clipped = [t for t in tall if min(t.getpixel((x, 0)) for x in range(t.width)) == 0]
+    assert 5 < len(clipped) < 35                      # a line above now and then, its ink at the edge
+    assert scan.scanned(eq, 7, [line], EM).tobytes() == scan.scanned(eq, 7, [line], EM).tobytes()
+    grey = [scan.texture(eq, random.Random(i)) for i in range(20)]
+    assert any(min(g.getdata()) > 0 or max(g.getdata()) < 255 for g in grey)   # grey paper or ink
