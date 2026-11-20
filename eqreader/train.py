@@ -23,7 +23,7 @@ from lineocr.metrics import distance
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 DEFAULTS = {"budget": 500000, "accumulate": 4, "lr": 5e-4, "warmup": 2000, "steps": 150000, "eval_every": 5000,
-            "eval_count": 250, "workers": 12, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real",
+            "eval_count": 250, "workers": 8, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real",
             "token_budget": 6000}
 SETS = sorted(Path(__file__).resolve().parents[1].glob("eqbench/sets/*.jsonl"))
 

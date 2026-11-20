@@ -946,7 +946,12 @@ equation's image in, its canonical LaTeX out.
   (and 38.4% at its best, step 30,000, where run1 was stopped). At step
   10,000 it was restarted on the redrawn typewriter sets (typists with no 1
   key) and with the typewritten test set; its validation numbers for the
-  typewriter shift a little there.
+  typewriter shift a little there. At step 30,000 (2026-11-20 05:45; Hastings
+  18.3%, the typewritten set 31.0%, the 1982 set 39.4% token error) it moved
+  to the `arxiv-<renderer>-v3` sets: 250,000 lines a renderer drawn from
+  `state/arxiv/equations-v2` (four RedPajama files, 1,846,389 training lines,
+  the parser reading arrays, `\over` and underlines), with the upright face
+  and typists without a 1 key.
 
 ## Model strategy and repeatability
 

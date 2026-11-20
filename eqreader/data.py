@@ -18,7 +18,7 @@ from lineocr.shards import samples, shards
 
 ROOTS = {"pdflatex": "state/equations/v1", "hotmetal": "state/equations/hotmetal-v1",
          "libreoffice": "state/equations/libreoffice-v1", "typewriter": "state/equations/typewriter-v2"}
-REAL = {f"arxiv-{r}": f"state/equations/arxiv-{r}-{'v2' if r == 'typewriter' else 'v1'}" for r in ROOTS}
+REAL = {f"arxiv-{r}": f"state/equations/arxiv-{r}-v3" for r in ROOTS}     # from equations-v2, 250,000 each
 # training mixes: {name: (root, weight)}; equations are read from each root in turn, weight times per round
 MIXES = {"grammar": {name: (root, 1) for name, root in ROOTS.items()},
          "real": {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in REAL.items()}}}
