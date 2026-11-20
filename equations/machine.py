@@ -52,6 +52,7 @@ class Typist:
         self.slant = rng.uniform(-0.2, 0.2)
         self.bar = rng.choice(("underscore", "hyphen", "rule"))
         self.spaced = rng.random() < 0.6               # spaces round + and -
+        self.no_one = rng.random() < 0.3               # an old machine with no 1 key: lower-case l for it
         self.bold = self.double = self.depth = 0
 
     def cells(self, w):
@@ -97,6 +98,8 @@ class Typist:
 
     def key(self, ch):
         """A symbol as this typist makes it."""
+        if ch == "1" and self.no_one:
+            return self.typed("l")
         if ch in KEYS:
             return self.typed(ch)
         if ch in OVERSTRIKES and self.overstrike:

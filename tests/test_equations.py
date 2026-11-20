@@ -139,3 +139,16 @@ def test_hot_metal_draws_the_canonical_latex_in_every_face():
     small, display = hotmetal.render(["\\sum _ { i } x"], "century", 10, 300)[0], \
         render(["\\sum _ { i } x"], "cm", 10, 300)[0]
     assert small.height < display.height                     # sums are text-sized
+
+
+def test_a_typist_without_a_1_key_types_l():
+    import random
+    from equations.machine import Typist
+    t = Typist("Nimbus Mono PS", 12, 300, random.Random(0))
+    struck = []
+    t.typed = lambda ch, *a: struck.append(ch)
+    t.no_one = True
+    t.key("1")
+    t.no_one = False
+    t.key("1")
+    assert struck == ["l", "1"]

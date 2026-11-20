@@ -777,7 +777,10 @@ typesetter.
   left whole cells wide as a typist leaves blank cells to draw in. Strikes
   vary in darkness, sit a little off their cell, are mottled by the ribbon,
   and with a worn or fresh ribbon fill in; bold is struck twice, slightly
-  apart. These habits are drawn per equation from a generator seeded by the
+  apart. About three typists in ten have an old machine with no 1 key and
+  type a lower-case l for it (added 2026-11-20 when the typewritten test
+  paper's 1s were read as l; typewriter shards built before then lack it).
+  These habits are drawn per equation from a generator seeded by the
   equation and its look, so a drawing is reproducible. Faces: Nimbus Mono PS
   (Courier), Liberation Mono, DejaVu Sans Mono (Letter Gothic-like) and Latin
   Modern Mono (Prestige Elite-like). No external program runs: about 9 ms an
