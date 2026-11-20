@@ -920,7 +920,11 @@ equation's image in, its canonical LaTeX out.
   read in turn: `grammar` is the four renderers' random-grammar sets, one
   equation from each a round (run1); `real` adds the four real-equation sets
   (`arxiv-<renderer>-v1`), two from each a round, so two thirds of what it
-  reads is real maths. Each equation is damaged with the line recognizer's scan
+  reads is real maths. Batches are capped at a pixel budget and at 6,000
+  padded tokens (real lines run long); a batch that still overflows the GPU
+  cap is skipped and counted (`skipped` in the log) rather than ending the
+  run, as run2 ended at 01:00 on 2026-11-20. A resumed run takes the
+  `--budget` and `--token-budget` it is given. Each equation is damaged with the line recognizer's scan
   profiles (clean, light, heavy) seeded by the equation and epoch. Batches
   are of similar size up to 500,000 pixels; four batches make one AdamW step
   (learning rate 5e-4, warm-up, cosine decay, label smoothing 0.1, bfloat16,

@@ -86,21 +86,22 @@ def mixed(roots, split, vocab, epoch, part, weights=None):
         yield next(streams[k])
 
 
-def batches(items, budget, pool=2000, rng=None):
+def batches(items, budget, pool=2000, rng=None, tokens=None):
     """Group items (key, image, ids, latex) into lists of similar size whose padded area is at most budget
-    pixels, from a pool of items at a time; batch order is shuffled with rng when given."""
+    pixels (and, given tokens, whose padded token count is at most that), from a pool of items at a time;
+    batch order is shuffled with rng when given."""
     buf = []
 
     def flush():
         buf.sort(key=lambda it: (it[1].shape[0] // 32, it[1].shape[1]))
-        out, cur, h, w = [], [], 0, 0
+        out, cur, h, w, n = [], [], 0, 0, 0
         for it in buf:
-            nh, nw = max(h, it[1].shape[0]), max(w, it[1].shape[1])
-            if cur and (len(cur) + 1) * nh * nw > budget:
+            nh, nw, nn = max(h, it[1].shape[0]), max(w, it[1].shape[1]), max(n, len(it[2]) + 2)
+            if cur and ((len(cur) + 1) * nh * nw > budget or (tokens and (len(cur) + 1) * nn > tokens)):
                 out.append(cur)
-                cur, nh, nw = [], it[1].shape[0], it[1].shape[1]
+                cur, nh, nw, nn = [], it[1].shape[0], it[1].shape[1], len(it[2]) + 2
             cur.append(it)
-            h, w = nh, nw
+            h, w, n = nh, nw, nn
         if cur:
             out.append(cur)
         if rng:

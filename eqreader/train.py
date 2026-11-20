@@ -23,21 +23,23 @@ from lineocr.metrics import distance
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 DEFAULTS = {"budget": 500000, "accumulate": 4, "lr": 5e-4, "warmup": 2000, "steps": 150000, "eval_every": 5000,
-            "eval_count": 250, "workers": 12, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real"}
+            "eval_count": 250, "workers": 12, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real",
+            "token_budget": 6000}
 SETS = sorted(Path(__file__).resolve().parents[1].glob("eqbench/sets/*.jsonl"))
 
 
 class Stream(IterableDataset):
     """Endless collated batches; each worker reads its own share of every root's shards."""
-    def __init__(self, roots, vocab, budget, start=0, weights=None):
+    def __init__(self, roots, vocab, budget, start=0, weights=None, tokens=None):
         self.roots, self.vocab, self.budget, self.start, self.weights = roots, vocab, budget, start, weights
+        self.tokens = tokens
 
     def __iter__(self):
         info = get_worker_info()
         i, n = (info.id, info.num_workers) if info else (0, 1)
         rng = np.random.default_rng([self.start, i])
         items = data.mixed(self.roots, "train", self.vocab, self.start, (i, n), self.weights)
-        for batch in data.batches(items, self.budget, rng=rng):
+        for batch in data.batches(items, self.budget, rng=rng, tokens=self.tokens):
             yield data.collate(batch)
 
 
@@ -123,6 +125,7 @@ def log_row(log, state, losses, seen, t0, opt, scores, sets, device):
     mean = sum(s["ter"] for s in scores.values()) / len(scores)
     row = {"step": state["step"], "loss": round(sum(losses) / len(losses), 4), "lr": opt.param_groups[0]["lr"],
            "equations_per_s": round(seen / (time.time() - t0)), "ter": round(mean, 4), "val": scores, "sets": sets,
+           "skipped": state.get("skipped", 0),
            "gpu_mib": round(torch.cuda.max_memory_allocated() / 2**20) if device.type == "cuda" else None,
            "time": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     log.write(json.dumps(row) + "\n")
@@ -134,7 +137,7 @@ def describe(row):
     val = " ".join(f"{k} {v['ter']}/{v['exact']}" for k, v in row["val"].items())
     sets = " ".join(f"{k} {v['ter']}/{v['exact']}" for k, v in row["sets"].items())
     return (f"step {row['step']}: loss {row['loss']}, ter {row['ter']:.4f} ({val}; ter/exact) sets {sets}, "
-            f"{row['equations_per_s']} eq/s, {row['gpu_mib']} MiB")
+            f"{row['equations_per_s']} eq/s, {row['gpu_mib']} MiB, {row['skipped']} batches skipped")
 
 
 def step(model, opt, loss_fn, group, device, cfg, state):
@@ -144,11 +147,17 @@ def step(model, opt, loss_fn, group, device, cfg, state):
     opt.zero_grad(set_to_none=True)
     total, seen = 0.0, 0
     for images, sizes, tokens, _, _ in group:
-        tokens = torch.as_tensor(tokens).to(device)
-        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
-            logits = model(torch.as_tensor(images).to(device), sizes, tokens[:, :-1])
-        loss = loss_fn(logits.float().reshape(-1, logits.shape[-1]), tokens[:, 1:].reshape(-1)) / len(group)
-        loss.backward()
+        try:
+            tokens = torch.as_tensor(tokens).to(device)
+            with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+                logits = model(torch.as_tensor(images).to(device), sizes, tokens[:, :-1])
+            loss = loss_fn(logits.float().reshape(-1, logits.shape[-1]), tokens[:, 1:].reshape(-1)) / len(group)
+            loss.backward()
+        except torch.OutOfMemoryError:                  # a batch too big for the GPU cap: skip it, carry on
+            logits = loss = None
+            torch.cuda.empty_cache()
+            state["skipped"] = state.get("skipped", 0) + 1
+            continue
         total += loss.item()
         seen += len(sizes)
     torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -169,7 +178,7 @@ def train(out, cfg, until=None, say=print):
     roots = {name: root for name, (root, _) in mix.items()}
     model, ckpt, vocab = setup(out, roots, cfg)
     cfg = {**cfg, **(ckpt["config"] if ckpt else {}), "mix": cfg["mix"],
-           **{k: cfg[k] for k in ("steps", "workers", "gpu_mib")}}
+           **{k: cfg[k] for k in ("steps", "workers", "gpu_mib", "budget", "token_budget")}}
     device = prepare_device(cfg)
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=0.01)
@@ -181,7 +190,7 @@ def train(out, cfg, until=None, say=print):
     val = sample(roots, vocab, cfg["eval_count"])
     tests = {p.stem: bench.arrays(*bench.crops(p)) for p in SETS}
     stream = Stream(list(roots.values()), vocab, cfg["budget"], start=1000 * state["resumes"],
-                    weights=[w for _, w in mix.values()])
+                    weights=[w for _, w in mix.values()], tokens=cfg["token_budget"])
     loader = DataLoader(stream, batch_size=None, num_workers=cfg["workers"], prefetch_factor=4, persistent_workers=True)
     loss_fn = torch.nn.CrossEntropyLoss(ignore_index=PAD, label_smoothing=cfg["smoothing"])
     log, t0, seen, losses = open(out / "log.jsonl", "a"), time.time(), 0, []

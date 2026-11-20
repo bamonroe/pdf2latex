@@ -59,3 +59,8 @@ def test_mixes_read_real_equations_twice_as_often():
     assert rounds([1, 1, 2, 2]) == [0, 1, 2, 3, 2, 3]
     weights = [w for _, w in MIXES["real"].values()]
     assert sum(w for w in weights if w == 2) == 2 * sum(w for w in weights if w == 1)
+
+
+def test_batches_keep_to_a_token_budget():
+    items = [(k, np.ones((20, 50), np.float32), [3] * 98, "") for k in range(10)]
+    assert all(len(b) <= 3 for b in batches(items, 10 ** 9, tokens=300))
