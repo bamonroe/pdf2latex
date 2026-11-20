@@ -14,6 +14,7 @@ from collections import Counter
 
 from equations.latex import latex, tokens
 from equations.parse import Unsupported, parse
+from equations.tree import Row, Space, row
 
 ENVIRONMENTS = "equation|align|alignat|gather|multline|eqnarray|displaymath|flalign"
 DISPLAY = re.compile(r"\\begin\{(" + ENVIRONMENTS + r")(\*?)\}(?:\{\d+\})?(.*?)\\end\{\1\2\}|\\\[(.*?)\\\]|"
@@ -88,7 +89,7 @@ def split_lines(body):
 def read(line):
     """(canonical LaTeX, None) for a line the tree can say, else (None, the reason)."""
     try:
-        tree = parse(line)
+        tree = trimmed(parse(line))
         n = len(tokens(tree))
         if not MIN_TOKENS <= n <= MAX_TOKENS:
             return None, "length"
@@ -106,6 +107,20 @@ def candidates(env, body):
     if 2 <= len(cells) <= MAX_LINES:
         out.append(whole(cells))
     return out
+
+
+def trimmed(tree):
+    """A line without spacing at its ends (a carried-on line's indent), which its crop cannot show."""
+    if not isinstance(tree, Row):
+        return tree
+    items = list(tree.items)
+    while items and isinstance(items[0], Space):
+        items.pop(0)
+    while items and isinstance(items[-1], Space):
+        items.pop()
+    if not items:
+        raise Unsupported("empty")
+    return row(*items)
 
 
 def split(paper_id, val_share=0.02):

@@ -74,3 +74,7 @@ def test_several_line_displays_get_a_source_of_their_own(tmp_path):
         (tmp_path / f"{split}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     assert several(tmp_path) == {"several_train": 1, "several_val": 1}
     assert json.loads((tmp_path / "several" / "train.jsonl").read_text())["latex"] == "x"
+
+
+def test_a_carried_on_line_loses_its_indent():
+    assert read(r"\qquad - 2 F_i(b) \,")[0] == r"- 2 F _ { i } ( b )"

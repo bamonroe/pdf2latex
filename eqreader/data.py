@@ -63,6 +63,21 @@ def prepare(img, scale, pad=2):
     return 1.0 - np.asarray(img, dtype=np.float32) / 255.0
 
 
+EDGE_SPACES = {"\\,", "\\;", "\\quad", "\\qquad"}
+
+
+def trim(latex):
+    """A label without spacing at its ends, which a crop cannot show: a real display's carried-on line starts
+    with the \\quad that indented it (1.5% of equations-v3's lines), which taught the reader to start a
+    reading with \\quad when unsure (run3, 2026-11-20)."""
+    tokens = latex.split(" ")
+    while tokens and tokens[0] in EDGE_SPACES:
+        tokens.pop(0)
+    while tokens and tokens[-1] in EDGE_SPACES:
+        tokens.pop()
+    return " ".join(tokens)
+
+
 def fits(x, ids):
     return x.shape[0] <= MAX_H and x.shape[1] <= MAX_W and len(ids) <= MAX_TOKENS
 
@@ -72,8 +87,9 @@ def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True)
     takes every nth shard from the ith; damage fixes the profile (None: chosen per equation)."""
     for path in shards(root, split)[part[0]::part[1]]:
         for key, png, meta in samples(path):
-            ids = vocab.encode(meta["latex"])
-            if ids is None or OLD_CASES in meta["latex"] or bare_array(meta["latex"]):
+            latex = trim(meta["latex"])
+            ids = vocab.encode(latex)
+            if ids is None or OLD_CASES in latex or bare_array(latex):
                 continue
             s = seed(root, path.stem, key, epoch)
             rng = random.Random(s)
@@ -81,7 +97,7 @@ def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True)
             scale = EM / em_pixels(meta) * (rng.uniform(1 - JITTER, 1 + JITTER) if jitter else 1)
             x = prepare(img, scale, rng.randint(1, 8) if jitter else 4)
             if fits(x, ids):
-                yield f"{meta['renderer']}/{path.stem}/{key}", x, ids, meta["latex"]
+                yield f"{meta['renderer']}/{path.stem}/{key}", x, ids, latex
 
 
 def rounds(weights):

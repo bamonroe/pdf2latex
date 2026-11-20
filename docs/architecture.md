@@ -993,7 +993,11 @@ equation's image in, its canonical LaTeX out.
   step 5,000 the several-line crops read nearly right, and with the loop
   guard the test sets were at their best: the 1982 set 12.2%, the
   typewritten set 6.1%, Hastings 10.7% token error (alignment marks
-  ignored). It now and then wraps a one-line equation in `aligned`.
+  ignored). It now and then wraps a one-line equation in `aligned`. At step
+  15,000 two one-line crops read as a lone `\quad`: 1.5% of the real lines
+  (a long display's carried-on lines) start with the `\quad` that indented
+  them, which a crop cannot show. Spacing at a label's ends is now trimmed
+  when loading (`data.trim`) and when extracting, and run3 resumed with it.
 
 ## Model strategy and repeatability
 

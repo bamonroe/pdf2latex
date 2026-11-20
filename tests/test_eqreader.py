@@ -92,3 +92,9 @@ def test_a_reading_caught_in_a_loop_is_cut_to_one_copy():
     row = [1, 5] + [7, 8, 9, 10] * 3
     assert row[:looping(row)] == [1, 5, 7, 8, 9, 10]
     assert looping([1, 5, 6, 5, 6]) is None
+
+
+def test_labels_lose_the_spacing_a_crop_cannot_show():
+    from eqreader.data import trim
+    assert trim(r"\quad - 2 F \,") == "- 2 F"
+    assert trim(r"\begin{aligned} a & = b \\ & \quad + c \end{aligned}") == r"\begin{aligned} a & = b \\ & \quad + c \end{aligned}"
