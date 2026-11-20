@@ -7,7 +7,7 @@ import re
 
 from lineocr.metrics import distance
 
-TOKEN = re.compile(r"\\[a-zA-Z]+|\\.|[^\s{}]")
+TOKEN = re.compile(r"\\(?:begin|end)\{[a-zA-Z*]+\}|\\[a-zA-Z]+|\\.|[^\s{}]")      # an environment is one token
 DROPPED = {"\\left", "\\right", "\\big", "\\Big", "\\bigg", "\\Bigg", "\\bigl", "\\bigr", "\\Bigl", "\\Bigr",
            "\\displaystyle", "\\textstyle", "\\limits", "\\nolimits", "\\,", "\\;", "\\:", "\\!", "\\ ",
            "\\quad", "\\qquad", "&"}

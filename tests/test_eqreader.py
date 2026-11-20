@@ -98,3 +98,15 @@ def test_labels_lose_the_spacing_a_crop_cannot_show():
     from eqreader.data import trim
     assert trim(r"\quad - 2 F \,") == "- 2 F"
     assert trim(r"\begin{aligned} a & = b \\ & \quad + c \end{aligned}") == r"\begin{aligned} a & = b \\ & \quad + c \end{aligned}"
+
+
+def test_a_one_line_reading_loses_its_aligned_wrapper():
+    assert V.one_line(r"\begin{aligned} a & = b \end{aligned}") == "a = b"
+    two = r"\begin{aligned} a & = b \\ & = c \end{aligned}"
+    assert V.one_line(two) == two
+    assert V.one_line(r"\begin{aligned} A = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix} \end{aligned}") == \
+        r"A = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}"
+
+
+def test_an_environment_is_one_loose_token():
+    assert loose(r"\begin{aligned} a \end{aligned}") == [r"\begin{aligned}", "a", r"\end{aligned}"]

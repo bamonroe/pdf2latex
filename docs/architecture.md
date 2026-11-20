@@ -880,7 +880,8 @@ lines). Scoring (`eqbench/score.py`) compares a reading with its label as
 loose tokens: commands and characters, without braces, spaces, sizing
 commands (`\left`, `\big`, `\limits`, spacing), alignment marks (`&`,
 dropped from 2026-11-20: where a label lines up several lines is a choice
-the image does not settle) and with a few spellings of
+the image does not settle), an environment's `\begin{...}` and `\end{...}`
+one token each, and with a few spellings of
 one symbol made one (`\le`, `\leqslant` and `\leq`; `\mid` and `|`). The
 score is the token error (edit distance over the label's tokens) and the share
 read exactly. Crops are scaled for the reader as 10 point text unless an

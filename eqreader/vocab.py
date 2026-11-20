@@ -31,6 +31,26 @@ def tokenize(latex):
     return [t for t in out if t]
 
 
+def one_line(latex):
+    """A reading of one line wrapped in aligned (no \\\\ outside inner environments) without the wrapper
+    and its alignment marks: canonical labels keep aligned for two lines or more, and a wrapped line cost a
+    reading a dozen loose tokens (run3 began wrapping one-line crops, 2026-11-20)."""
+    tokens = latex.split(" ")
+    if len(tokens) < 2 or tokens[0] != "\\begin{aligned}" or tokens[-1] != "\\end{aligned}":
+        return latex
+    inner, depth = tokens[1:-1], 0
+    for t in inner:
+        depth += t.startswith("\\begin{") - t.startswith("\\end{")
+        if depth == 0 and t == "\\\\":
+            return latex
+    out, depth = [], 0
+    for t in inner:
+        depth += t.startswith("\\begin{") - t.startswith("\\end{")
+        if not (depth == 0 and t == "&"):
+            out.append(t)
+    return " ".join(out)
+
+
 def detokenize(tokens):
     """The LaTeX string of the reader's tokens (the inverse of tokenize)."""
     out, i = [], 0

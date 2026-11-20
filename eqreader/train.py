@@ -65,7 +65,7 @@ def reader(model, vocab, device, budget):
             x, sizes, _, _, keys = data.collate(batch)
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
                 ids = model.greedy(torch.as_tensor(x).to(device), sizes, data.MAX_TOKENS + 2)
-            got.update({k: vocab.decode(i) for k, i in zip(keys, ids)})
+            got.update({k: vocabs.one_line(vocab.decode(i)) for k, i in zip(keys, ids)})
         return [got[i] for i in range(len(images))]
     return read
 
