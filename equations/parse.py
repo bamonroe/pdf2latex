@@ -3,7 +3,8 @@ can be drawn by every renderer and labelled in the canonical spelling (equations
 
 It reads the amsmath that papers write: symbols by their commands (and the usual aliases, \\le, \\to),
 scripts and primes, \\frac, \\sqrt, big operators and their limits, named functions, \\left...\\right and
-\\big fences, accents, \\mathbf and its kin (and old {\\bf x}), \\text, spacing, matrices and cases. What the
+\\big fences, accents, \\mathbf and its kin (and old {\\bf x}), \\text, spacing, matrices (and arrays, as bare
+matrices), cases and plain TeX's \\over. What the
 tree cannot say (author macros, \\binom, \\underbrace, arrays, colour) raises Unsupported, and the line is
 left out rather than drawn wrong. Labels, tags and size commands are dropped."""
 import re
@@ -132,6 +133,9 @@ class Parser:
                 items.append(self.primes(items.pop() if items else None))
             elif tok == "{":
                 items.append(self.group())
+            elif tok == "\\over":                   # plain TeX's {a \over b}
+                den = self.expression(stops, closing)
+                return Frac(row(*items) if items else Row(()), den)
             elif tok in OLD_STYLES:
                 rest = self.expression(stops)
                 items.append(styled(OLD_STYLES[tok], rest) if OLD_STYLES[tok] else rest)
@@ -204,7 +208,7 @@ class Parser:
             return Accent(ACCENTS[tok], self.argument())
         if tok in STYLES:
             return styled(STYLES[tok], self.argument())
-        if tok == "\\ensuremath":
+        if tok in ("\\ensuremath", "\\mathop"):
             return self.argument()
         if tok in TEXTS:
             return text(self.raw_group())
@@ -224,7 +228,9 @@ class Parser:
         return Fenced(left, right, body, stretch=True)
 
     def environment(self, name):
-        if name not in MATRICES and name != "cases":
+        if name == "array":
+            self.raw_group()                        # the column spec
+        elif name not in MATRICES and name != "cases":
             raise Unsupported(f"environment {name}")
         rows, cells = [], []
         while True:
@@ -248,7 +254,7 @@ class Parser:
             return Fenced("{", "", Cases(tuple(rows)))
         if len({len(r) for r in rows}) != 1:
             raise Unsupported("ragged matrix")
-        return Matrix(tuple(rows), MATRICES[name])
+        return Matrix(tuple(rows), MATRICES.get(name, ""))       # an array is a bare matrix
 
 
 def fence(tok):

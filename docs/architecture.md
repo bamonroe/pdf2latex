@@ -811,14 +811,16 @@ typesetter.
   symbols by command and the usual aliases, scripts and primes, fractions,
   roots, big operators and limits, named functions, `\left`/`\right` and
   `\big` fences, accents, styles (also old `{\bf x}`), `\text`, spacing,
-  matrices and cases. Anything else (author macros, `\binom`, `\underbrace`,
-  arrays, `\mathfrak`) leaves the line out rather than drawn wrong; labels,
+  matrices (an `array` as a bare matrix), cases and plain TeX's `\over`.
+  Anything else (author macros, `\binom`, `\underbrace`, `\mathfrak`)
+  leaves the line out rather than drawn wrong; labels,
   tags and sizes are dropped. A line is kept at 3 to 200 canonical tokens,
   each canonical form once. Papers go to validation by a hash of their id
   (2%), and lines are stored in an order shuffled by a hash of the line.
   Two files (27,151 papers, 1,419,862 display lines) gave 802,579 training
   and 16,218 validation lines (`state/arxiv/equations-v1/`, with
-  `summary.json` counting why lines were left out). The canonical LaTeX of a
+  `summary.json` counting why lines were left out; it predates arrays and
+  `\over`, which come with the next extraction). The canonical LaTeX of a
   generated equation reads back to itself, which a test checks.
   Real lines often start or end with a relation and hold brackets that do
   not pair up (a long equation split over lines), so StarMath writes a lone
