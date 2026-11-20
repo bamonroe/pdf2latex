@@ -200,3 +200,16 @@ urgency = "normal"
 order = 250
 created = 2026-11-19
 tags = []
+
+[[task]]
+id = "equation-real-latex"
+title = "Train the equation reader on real equations from arXiv LaTeX"
+description = "The random grammar's equations have the right shapes but no real structure. RedPajama-Data-1T's arXiv subset (100 free JSONL shards of about 800 MB, https://data.together.xyz/redpajama-data-1T/v1.0.0/arxiv/, research use under arXiv's terms; not redistributed) keeps the papers' LaTeX with maths intact, but drops the preamble and expands only argument-free \\newcommand/\\def macros. Surveyed one shard (2026-11-19, kept in state/arxiv/rp-sample/): 13,198 papers, 512,000 display equations (39 a paper), 80% using only commands TeX and amsmath/amssymb define. Ids carry no category since 2007: look them up with the arXiv API's id_list (one request every 3 s) to weight statistics, economics and maths. Needs a LaTeX-to-equation-tree parser (multi-line environments split into lines, unknown commands dropped), then drawing with all four renderers. Fallback with preambles: arXiv's requester-pays S3 bucket (about 9 cents a GB)."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 260
+created = 2026-11-19
+tags = []
