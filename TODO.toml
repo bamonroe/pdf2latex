@@ -226,3 +226,16 @@ urgency = "normal"
 order = 270
 created = 2026-11-20
 tags = []
+
+[[task]]
+id = "equation-crop-context"
+title = "Teach the equation reader to ignore clipped neighbouring text in a crop"
+description = "Layout boxes padded for the test crops catch the bottom of the prose line above (Hastings p08-1 reads it as junk text like 'uucourou', 30-47 wrong tokens at every run3 check). Augment training crops with a strip of clipped prose above or below, unlabelled."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 280
+created = 2026-11-20
+tags = []
