@@ -102,7 +102,7 @@ class EquationReader(nn.Module):
         return [[t for t in row[1:] if t not in (PAD, EOS)] for row in rows]
 
 
-def looping(row, longest=16):
+def looping(row, longest=24):
     """Where to cut a reading caught in a loop (a pattern of p tokens repeated, ending the row, 3 times when
     p >= 4, 6 when shorter), keeping one copy of the pattern; None when it is not looping."""
     for p in range(1, longest + 1):

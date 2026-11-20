@@ -928,7 +928,7 @@ equation's image in, its canonical LaTeX out.
   sinusoidal positions (half the channels for the row, half the column, so no
   fixed image size); a 4-layer transformer decoder writes the tokens, its
   output layer tied to its token embedding. Reading is greedy, a token at a
-  time, and stops when the reading is caught in a loop (a pattern of p tokens
+  time, and stops when the reading is caught in a loop (a pattern of p ≤ 24 tokens
   ending it 3 times when p ≥ 4, 6 times when shorter), keeping one copy:
   run3's first 5,000 steps read two test crops as a pattern repeated to the
   length cap, which alone was 274 of 645 wrong tokens on two test sets.
