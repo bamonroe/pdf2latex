@@ -282,6 +282,21 @@ scripts/dev.sh run python3 scripts/equation-bench.py crops --name hastings-1970 
 scripts/dev.sh run python3 scripts/equation-bench.py detect --document 59 --name X  # draft a new set from the layout's boxes
 ```
 
+## Equation reader
+
+The equation reader (see [equation reader](docs/architecture.md#equation-reader))
+trains on the synthetic equations and is scored on them and on the test sets:
+
+```sh
+DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py train \
+    > state/logs/eqreader-run1.log 2>&1                                     # to state/models/eqreader/run1/
+DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py score
+scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py read --cpu crop.png
+```
+
+`train` resumes `last.pt` when it is there and stops at `--steps` or
+`--until TIME`; `read` takes crops cut from 300 dpi pages of 10 point text.
+
 ## Project task tracker
 
 ```sh

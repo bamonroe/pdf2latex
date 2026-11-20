@@ -1,0 +1,121 @@
+"""Training and scoring batches from the synthetic equation sets.
+
+Each equation is damaged as a scan (layoutbench.degrade.degrade_line, a profile chosen and seeded by the
+equation and the epoch), then scaled so the body text's em is EM pixels, give or take JITTER so the reader
+does not depend on knowing the size exactly, padded a little and inverted (ink is 1). Batches hold
+equations of similar size, up to a pixel budget, so little of a batch is padding."""
+import hashlib
+import io
+import itertools
+import random
+
+import numpy as np
+from PIL import Image, ImageOps
+
+from layoutbench.degrade import degrade_line
+from lineocr.data import profile
+from lineocr.shards import samples, shards
+
+ROOTS = {"pdflatex": "state/equations/v1", "hotmetal": "state/equations/hotmetal-v1",
+         "libreoffice": "state/equations/libreoffice-v1", "typewriter": "state/equations/typewriter-v1"}
+EM = 28                    # pixels to the body text's em
+JITTER = 0.2               # training scales vary by this fraction either way
+MAX_H, MAX_W = 320, 1600   # larger equations (after scaling) are left out
+MAX_TOKENS = 256
+STRIDE = 8                 # image pixels per encoder position, each way (eqreader.model)
+
+
+def seed(*parts):
+    return int.from_bytes(hashlib.sha256("/".join(map(str, parts)).encode()).digest()[:8], "little")
+
+
+def em_pixels(meta):
+    """The body text's em in pixels of the equation's image: its point size at its dpi (a typewriter's
+    size is its pitch in characters per inch, and 10 cpi is a 12 point face)."""
+    points = 120 / meta["size"] if meta["renderer"] == "typewriter" else meta["size"]
+    return points * meta["dpi"] / 72
+
+
+def prepare(img, scale, pad=2):
+    """A float32 array (height, width): img scaled by scale, framed with pad pixels of paper, ink 1."""
+    img = img.convert("L")
+    w, h = max(1, round(img.width * scale)), max(1, round(img.height * scale))
+    img = ImageOps.expand(img.resize((w, h), Image.BILINEAR), pad, fill=255)
+    return 1.0 - np.asarray(img, dtype=np.float32) / 255.0
+
+
+def fits(x, ids):
+    return x.shape[0] <= MAX_H and x.shape[1] <= MAX_W and len(ids) <= MAX_TOKENS
+
+
+def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True):
+    """(key, image array, token ids, latex) for the root's usable equations, in shard order. part=(i, n)
+    takes every nth shard from the ith; damage fixes the profile (None: chosen per equation)."""
+    for path in shards(root, split)[part[0]::part[1]]:
+        for key, png, meta in samples(path):
+            ids = vocab.encode(meta["latex"])
+            if ids is None:
+                continue
+            s = seed(root, path.stem, key, epoch)
+            rng = random.Random(s)
+            img = degrade_line(Image.open(io.BytesIO(png)).convert("L"), damage or profile(rng), s)
+            scale = EM / em_pixels(meta) * (rng.uniform(1 - JITTER, 1 + JITTER) if jitter else 1)
+            x = prepare(img, scale, rng.randint(1, 8) if jitter else 4)
+            if fits(x, ids):
+                yield f"{meta['renderer']}/{path.stem}/{key}", x, ids, meta["latex"]
+
+
+def mixed(roots, split, vocab, epoch, part):
+    """The roots' equations interleaved one from each in turn, each root endlessly (new damage per pass)."""
+    def endless(root):
+        for e in itertools.count(epoch):
+            yield from examples(root, split, vocab, e, part)
+    streams = [endless(r) for r in roots]
+    for s in itertools.cycle(streams):
+        yield next(s)
+
+
+def batches(items, budget, pool=2000, rng=None):
+    """Group items (key, image, ids, latex) into lists of similar size whose padded area is at most budget
+    pixels, from a pool of items at a time; batch order is shuffled with rng when given."""
+    buf = []
+
+    def flush():
+        buf.sort(key=lambda it: (it[1].shape[0] // 32, it[1].shape[1]))
+        out, cur, h, w = [], [], 0, 0
+        for it in buf:
+            nh, nw = max(h, it[1].shape[0]), max(w, it[1].shape[1])
+            if cur and (len(cur) + 1) * nh * nw > budget:
+                out.append(cur)
+                cur, nh, nw = [], it[1].shape[0], it[1].shape[1]
+            cur.append(it)
+            h, w = nh, nw
+        if cur:
+            out.append(cur)
+        if rng:
+            rng.shuffle(out)
+        buf.clear()
+        return out
+
+    for it in items:
+        buf.append(it)
+        if len(buf) >= pool:
+            yield from flush()
+    if buf:
+        yield from flush()
+
+
+def collate(batch):
+    """(images (n, 1, H, W) zero-padded, sizes [(h, w)], tokens (n, L) as <s> ids </s> padded, latex, keys)."""
+    from eqreader.vocab import BOS, EOS, PAD
+    h = max(it[1].shape[0] for it in batch)
+    w = max(it[1].shape[1] for it in batch)
+    h, w = -(-h // STRIDE) * STRIDE, -(-w // STRIDE) * STRIDE
+    images = np.zeros((len(batch), 1, h, w), np.float32)
+    length = max(len(it[2]) for it in batch) + 2
+    tokens = np.full((len(batch), length), PAD, np.int64)
+    for i, it in enumerate(batch):
+        images[i, 0, :it[1].shape[0], :it[1].shape[1]] = it[1]
+        tokens[i, :len(it[2]) + 2] = [BOS, *it[2], EOS]
+    sizes = [it[1].shape for it in batch]
+    return images, sizes, tokens, [it[3] for it in batch], [it[0] for it in batch]

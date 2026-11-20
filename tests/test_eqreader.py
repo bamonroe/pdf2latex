@@ -1,0 +1,55 @@
+"""The equation reader's tokens, scaling and model shapes, and the test-set score."""
+import numpy as np
+import pytest
+from PIL import Image
+
+from eqbench.score import Score, loose
+from eqreader import vocab as V
+from eqreader.data import EM, STRIDE, batches, collate, em_pixels, prepare
+
+
+def test_tokens_round_trip_and_spell_out_text():
+    latex = r"f ( x ) = 1 \quad \text { if x is odd } , \frac { a } { b }"
+    tokens = V.tokenize(latex)
+    assert "odd" not in tokens and V.SPACE in tokens and "\\frac" in tokens
+    assert V.detokenize(tokens) == latex
+
+
+def test_vocab_leaves_out_unknown_tokens():
+    vocab = V.Vocab([*V.SPECIAL, "x", "=", "1"])
+    assert vocab.decode(vocab.encode("x = 1") + [V.EOS, 3]) == "x = 1"
+    assert vocab.encode("x = 2") is None
+
+
+def test_scaling_puts_the_em_at_em_pixels():
+    assert em_pixels({"renderer": "pdflatex", "size": 10, "dpi": 288}) == 40
+    assert em_pixels({"renderer": "typewriter", "size": 10, "dpi": 72}) == 12
+    x = prepare(Image.new("L", (100, 40), 255), EM / 40, pad=2)
+    assert x.shape == (round(40 * EM / 40) + 4, round(100 * EM / 40) + 4) and x.max() == 0
+
+
+def test_batches_keep_to_the_budget_and_collate_pads_to_the_stride():
+    items = [(k, np.ones((20 + k, 50 + 10 * k), np.float32), [3] * (k + 1), "") for k in range(30)]
+    for b in batches(items, 20000):
+        images, sizes, tokens, _, _ = collate(b)
+        assert len(b) == 1 or len(b) * max(h for h, _ in sizes) * max(w for _, w in sizes) <= 20000
+        assert images.shape[2] % STRIDE == 0 and images.shape[3] % STRIDE == 0
+        assert (tokens[:, 0] == V.BOS).all()
+
+
+def test_model_reads_a_batch():
+    torch = pytest.importorskip("torch")
+    from eqreader.model import EquationReader
+    model = EquationReader(10, dim=32, enc_layers=1, dec_layers=1, heads=2, max_len=12).eval()
+    images = torch.zeros(2, 1, 32, 64)
+    logits = model(images, [(32, 64), (24, 40)], torch.ones(2, 5, dtype=torch.long))
+    assert logits.shape == (2, 5, 10)
+    assert all(len(r) <= 11 for r in model.greedy(images, [(32, 64), (24, 40)]))
+
+
+def test_loose_tokens_ignore_spelling():
+    assert loose(r"\mathrm{pr}\{X \le j\}") == loose(r"\mathrm { p r } \left\{ X \leq j \right\}")
+    s = Score()
+    s.add("a + b", "a + b")
+    s.add("a + b", "a - b")
+    assert s.summary() == {"equations": 2, "ter": round(1 / 6, 4), "exact": 0.5}

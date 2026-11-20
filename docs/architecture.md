@@ -808,7 +808,13 @@ exponents (`eqbench/crops.py`).
 
 Labels are plain amsmath LaTeX (`\mathrm{var}`, `\geq`, `\left`/`\right`
 only where the print grows a fence, `aligned` or `gathered` for several
-lines); scoring will bring both sides to the canonical spelling first.
+lines). Scoring (`eqbench/score.py`) compares a reading with its label as
+loose tokens: commands and characters, without braces, spaces, sizing
+commands (`\left`, `\big`, `\limits`, spacing) and with a few spellings of
+one symbol made one (`\le`, `\leqslant` and `\leq`; `\mid` and `|`). The
+score is the token error (edit distance over the label's tokens) and the share
+read exactly. Crops are scaled for the reader as 10 point text unless an
+entry gives its own `points`.
 
 - **hastings-1970**: Hastings (1970), Biometrika, set in hot metal: 42
   display equations (the fused layout's 43 boxes, less one that held only the
@@ -816,6 +822,40 @@ lines); scoring will bring both sides to the canonical spelling first.
   transcriptions of the crops (they agreed on all 42 up to spelling), then
   each label rendered and compared with its crop by eye. The owner does not
   hand-check labels.
+
+## Equation reader
+
+`eqreader/` is the lean equation reader of our own (`scripts/equation-reader.py`),
+trained from random initialization on the synthetic equations: a display
+equation's image in, its canonical LaTeX out.
+
+- **Model** (`eqreader/model.py`, 8.8 million parameters, 35 MB): a
+  convolutional encoder takes the whole image to one 256-wide feature per
+  8 by 8 pixels; a 4-layer transformer runs over those positions, with 2-D
+  sinusoidal positions (half the channels for the row, half the column, so no
+  fixed image size); a 4-layer transformer decoder writes the tokens, its
+  output layer tied to its token embedding. Reading is greedy, a token at a
+  time.
+- **Tokens** (`eqreader/vocab.py`): the canonical LaTeX's own tokens, except
+  that `\text` arguments are spelled a character at a time (`␣` between words),
+  so prose needs no word list. A token is kept when it is used at least 20
+  times in the training labels; a label with any other token is left out.
+- **Scale** (`eqreader/data.py`): the reader needs no dpi. Each image is
+  scaled so the body text's em is 28 pixels (its point size at its dpi; a
+  typewriter's 10 cpi counts as 12 point), varied by up to 20% either way in
+  training, then framed with a few pixels of paper. Equations over 320 by
+  1600 pixels or 256 tokens after that are left out.
+- **Training** (`eqreader/train.py`): the four synthetic roots are read in
+  turn, one equation from each, each damaged with the line recognizer's scan
+  profiles (clean, light, heavy) seeded by the equation and epoch. Batches
+  are of similar size up to 500,000 pixels; four batches make one AdamW step
+  (learning rate 5e-4, warm-up, cosine decay, label smoothing 0.1, bfloat16,
+  1 GB of GPU at most). Every 5,000 steps it reads 250 validation equations
+  per renderer and each test set, logs token error and exact reads to
+  `OUT/log.jsonl`, and keeps `best.pt` (lowest mean validation token error)
+  and `last.pt`, from which a run resumes.
+- Teacher LaTeX for real corpus crops, kept only when compiling it matches
+  the crop, is the next data source (`TODO.toml`).
 
 ## Model strategy and repeatability
 
@@ -883,7 +923,10 @@ across hardware or runtime versions without verifying it.
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
   drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,
   pen shapes, ink), and the datasets' shards.
-- `eqbench/` holds the equation test sets (`sets/`) and cuts their crops.
+- `eqbench/` holds the equation test sets (`sets/`), cuts their crops and
+  scores readings of them.
+- `eqreader/` is the lean equation reader: tokens, data loading and scaling,
+  model, training and reading the test sets.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
