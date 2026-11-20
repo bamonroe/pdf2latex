@@ -82,3 +82,13 @@ def test_a_warm_start_carries_weights_over_token_by_token(tmp_path):
     warm_start(new, V.Vocab(["<pad>", "<s>", "</s>", "b", "&", "a"]), tmp_path / "old.pt")
     assert torch.equal(new.embed.weight[5], old.embed.weight[3]) and torch.equal(new.embed.weight[3], old.embed.weight[4])
     assert torch.equal(new.place.weight, old.place.weight)
+
+
+def test_a_reading_caught_in_a_loop_is_cut_to_one_copy():
+    pytest.importorskip("torch")
+    from eqreader.model import looping
+    assert looping([1, 5, 6, 7, 8, 9]) is None
+    assert looping([1, 5] + [7] * 6) == 3
+    row = [1, 5] + [7, 8, 9, 10] * 3
+    assert row[:looping(row)] == [1, 5, 7, 8, 9, 10]
+    assert looping([1, 5, 6, 5, 6]) is None

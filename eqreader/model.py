@@ -87,11 +87,29 @@ class EquationReader(nn.Module):
         memory, pad = self.encode(images, sizes)
         seq = torch.full((images.shape[0], 1), BOS, dtype=torch.long, device=images.device)
         done = torch.zeros(images.shape[0], dtype=torch.bool, device=images.device)
+        cut = {}
         for _ in range(max_len):
             nxt = self.decode(memory, pad, seq)[:, -1].argmax(-1)
             nxt = nxt.masked_fill(done, PAD)
             seq = torch.cat([seq, nxt[:, None]], 1)
             done |= nxt == EOS
+            for i, row in enumerate(seq.tolist()):
+                if not done[i] and (n := looping(row)) is not None:
+                    cut[i], done[i] = n, True
             if done.all():
                 break
-        return [[t for t in row[1:] if t not in (PAD, EOS)] for row in seq.tolist()]
+        rows = [row[:cut[i]] if i in cut else row for i, row in enumerate(seq.tolist())]
+        return [[t for t in row[1:] if t not in (PAD, EOS)] for row in rows]
+
+
+def looping(row, longest=16):
+    """Where to cut a reading caught in a loop (a pattern of p tokens repeated, ending the row, 3 times when
+    p >= 4, 6 when shorter), keeping one copy of the pattern; None when it is not looping."""
+    for p in range(1, longest + 1):
+        times = 3 if p >= 4 else 6
+        if len(row) - 1 < p * times:
+            continue
+        tail = row[-p:]
+        if all(row[-k * p - p:len(row) - k * p] == tail for k in range(1, times)):
+            return len(row) - (times - 1) * p
+    return None

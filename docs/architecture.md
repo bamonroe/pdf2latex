@@ -928,7 +928,10 @@ equation's image in, its canonical LaTeX out.
   sinusoidal positions (half the channels for the row, half the column, so no
   fixed image size); a 4-layer transformer decoder writes the tokens, its
   output layer tied to its token embedding. Reading is greedy, a token at a
-  time.
+  time, and stops when the reading is caught in a loop (a pattern of p tokens
+  ending it 3 times when p ≥ 4, 6 times when shorter), keeping one copy:
+  run3's first 5,000 steps read two test crops as a pattern repeated to the
+  length cap, which alone was 274 of 645 wrong tokens on two test sets.
 - **Tokens** (`eqreader/vocab.py`): the canonical LaTeX's own tokens, except
   that `\text` arguments are spelled a character at a time (`␣` between words),
   so prose needs no word list. A token is kept when it is used at least 20
@@ -986,7 +989,11 @@ equation's image in, its canonical LaTeX out.
   `--init`, 521 tokens, the new ones `aligned`'s) on the `lines` mix: the
   grammar's sets, the v3 real sets and the several-line sets (`several-<renderer>-v1`:
   34,000 typed, 33,413 pdfLaTeX, 33,406 hot metal and 28,876 LibreOffice
-  displays, LibreOffice failing on 15% of them), for 100,000 steps.
+  displays, LibreOffice failing on 15% of them), for 100,000 steps. At its
+  step 5,000 the several-line crops read nearly right, and with the loop
+  guard the test sets were at their best: the 1982 set 12.2%, the
+  typewritten set 6.1%, Hastings 10.7% token error (alignment marks
+  ignored). It now and then wraps a one-line equation in `aligned`.
 
 ## Model strategy and repeatability
 
