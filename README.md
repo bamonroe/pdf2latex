@@ -271,6 +271,19 @@ for the typewriter; `century`, `bookman`, `utopia`, `modern` or `times` for
 hot metal. How equations are generated and written
 is in [synthetic equations](docs/architecture.md#synthetic-equations).
 
+Real equations come from papers' LaTeX: download RedPajama's arXiv files
+(the list is in `https://data.together.xyz/redpajama-data-1T/v1.0.0/urls.txt`;
+about 800 MB each) into `state/arxiv/rp-sample/`, pull out the display lines
+the equation tree can say, and draw them in each look:
+
+```sh
+scripts/dev.sh run python3 scripts/equations.py arxiv --out state/arxiv/equations-v1 state/arxiv/rp-sample/shard*.jsonl
+for r in pdflatex hotmetal libreoffice typewriter; do
+  scripts/dev.sh run python3 scripts/equations.py build --source state/arxiv/equations-v1 --renderer $r --count 100000 --jobs 8
+  scripts/dev.sh run python3 scripts/equations.py build --source state/arxiv/equations-v1 --renderer $r --split val --count 2000
+done                                            # to state/equations/arxiv-<renderer>-v1/
+```
+
 ## Equation test set
 
 The equation reader's test set is display equations from scanned old papers,

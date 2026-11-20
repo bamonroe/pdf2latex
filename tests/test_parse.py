@@ -1,0 +1,47 @@
+"""Reading people's LaTeX into equation trees, and real display lines out of papers."""
+import pytest
+
+from equations.arxiv import displays, lines, read
+from equations.generate import equation
+from equations.latex import latex
+from equations.parse import Unsupported, parse
+from equations.starmath import write
+from equations.tree import Sym
+
+
+def test_canonical_latex_reads_back_to_itself():
+    for s in range(300):
+        canon = latex(equation(s))
+        assert latex(parse(canon)) == canon
+
+
+@pytest.mark.parametrize("written, canon", [
+    (r"\mathrm{pr}\{X(t+1) = j | X(t) = i\} = p_{ij}.", r"\mathrm { p r } \{ X ( t + 1 ) = j | X ( t ) = i \} = p _ { i j } ."),
+    (r"\hat\theta=\arg\max_\theta \sum_{i=1}^n\log f(x_i)", r"\hat { \theta } = \arg \max _ { \theta } \sum _ { i = 1 } ^ { n } \log f ( x _ { i } )"),
+    (r"{\bf x}' \Sigma^{-1} {\bf x}", r"\mathbf { x } ' \Sigma ^ { - 1 } \mathbf { x }"),
+    (r"f(x)=\begin{cases}1 & x>0\\ 0&\text{otherwise}\end{cases}",
+     r"f ( x ) = \begin{cases} 1 & x > 0 \\ 0 & \text { otherwise } \end{cases}"),
+    (r"\left(\frac ab\right)^2 \le \sqrt[3]{x} \label{eq:1}", r"\left ( \frac { a } { b } \right ) ^ { 2 } \leq \sqrt [ 3 ] { x }"),
+    (r"x^\prime \neq \bigl( y \bigr)", r"x ' \ne ( y )"),
+])
+def test_people_s_latex_reads_to_the_canonical_spelling(written, canon):
+    assert latex(parse(written)) == canon
+
+
+@pytest.mark.parametrize("written", [r"\E[X]", r"\binom{n}{k}", r"x_1_2", r"\mathbb{xy}", r"\text{if $x$}", r"{x"])
+def test_what_the_tree_cannot_say_is_left_out(written):
+    with pytest.raises(Unsupported):
+        parse(written)
+
+
+def test_displays_split_into_lines_without_alignment():
+    text = r"see \begin{align} a &= b \\ &\leq c + d \label{x} \end{align} and \[ y = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix} \]"
+    found = [line for body in displays(text) for line in lines(body)]
+    assert [read(line)[0] for line in found] == [
+        "a = b", r"\leq c + d", r"y = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}"]
+
+
+def test_starmath_gives_lone_brackets_and_relations_what_they_need():
+    assert write(parse(r"= ( a")) == r"{} = \( a"
+    assert write(parse(r"a \leq")) == "a <= {}"
+    assert write(Sym("=")) == "{} ="

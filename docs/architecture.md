@@ -797,6 +797,36 @@ typesetter.
   as for the line data. A pdfLaTeX shard takes about 33 seconds in one
   process and about 9 MB; a LibreOffice shard about 2 minutes; a typewriter
   shard about 20 seconds.
+- **Real equations** (`equations/parse.py`, `equations/arxiv.py`): the
+  grammar's equations have the right shapes but no real structure (symbols
+  picked at random), so real display lines from papers' LaTeX are drawn too.
+  The source is RedPajama-Data-1T's arXiv subset (100 free JSONL files of
+  about 800 MB, `https://data.together.xyz/redpajama-data-1T/v1.0.0/`,
+  used under arXiv's terms for research and not redistributed): each paper's
+  LaTeX body after its first section, comments gone, argument-free
+  `\newcommand`/`\def` macros expanded and the preamble dropped. Displays
+  (equation, align, gather, multline, eqnarray, `\[...\]`, `$$...$$`) are
+  split into lines at top-level `\\` (aligned, split and gathered too) with
+  the `&` marks dropped. The parser reads each line into an equation tree:
+  symbols by command and the usual aliases, scripts and primes, fractions,
+  roots, big operators and limits, named functions, `\left`/`\right` and
+  `\big` fences, accents, styles (also old `{\bf x}`), `\text`, spacing,
+  matrices and cases. Anything else (author macros, `\binom`, `\underbrace`,
+  arrays, `\mathfrak`) leaves the line out rather than drawn wrong; labels,
+  tags and sizes are dropped. A line is kept at 3 to 200 canonical tokens,
+  each canonical form once. Papers go to validation by a hash of their id
+  (2%), and lines are stored in an order shuffled by a hash of the line.
+  Two files (27,151 papers, 1,419,862 display lines) gave 802,579 training
+  and 16,218 validation lines (`state/arxiv/equations-v1/`, with
+  `summary.json` counting why lines were left out). The canonical LaTeX of a
+  generated equation reads back to itself, which a test checks.
+  Real lines often start or end with a relation and hold brackets that do
+  not pair up (a long equation split over lines), so StarMath writes a lone
+  bracket escaped (`\(`, `\lline`) and gives a relation with nothing on one
+  side an empty group (`{} =`); LibreOffice still fails on about 6% of them,
+  which the build leaves out. `build --source` draws them in any look into
+  `state/equations/arxiv-<renderer>-v1/`; renderer k of the four draws from
+  line k × lines / 4 on, so each draws different lines.
 
 ## Equation test set
 

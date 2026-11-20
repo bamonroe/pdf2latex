@@ -3,6 +3,8 @@ equations look. The spelling here does not matter to the reader, which always le
 to draw the right equation. Symbols StarMath has no name for are written as the Unicode character itself,
 which LibreOffice draws from its fonts. Names were checked against LibreOffice 25.2 (an unknown name draws
 an inverted question mark, which the renderer rejects)."""
+from functools import lru_cache
+
 from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Matrix, Root, Row, Scripts, Space,
                             Style, Sym, Text)
 
@@ -48,8 +50,21 @@ def greek(c, italic):
     return "%" + ("i" if italic else "") + name
 
 
+LONE = {"(": "\\(", ")": "\\)", "[": "\\[", "]": "\\]", "{": "\\lbrace", "}": "\\rbrace", "|": "\\lline",
+        "‖": "\\ldline", "⟨": "\\langle", "⟩": "\\rangle"}     # a bracket on its own (StarMath pairs plain ones)
+AFTER_NOTHING = set("(,;:[{|")                  # a relation after these (or first) needs an empty left side
+
+
+@lru_cache(maxsize=1)
+def relations():
+    from equations import pools
+    return {c for c, _ in pools.RELATIONS} | set(pools.rare_relations()) | set("<>=")
+
+
 def symbol(node):
     c = node.char
+    if c in LONE:
+        return LONE[c]
     if c.isascii() and c.isalnum():
         return f"nitalic {c}" if node.upright and c.isalpha() else c
     g = greek(c, italic=not node.upright)
@@ -121,13 +136,19 @@ def text(words):
 
 def row(items):
     """Items side by side; a run of digits and points is one number (spaces between them would show)."""
-    out = []
+    out, rel, prev = [], relations(), None
     for item in items:
+        if isinstance(item, Sym) and item.char in rel and (prev is None or (isinstance(prev, Sym) and (
+                prev.char in rel or prev.char in AFTER_NOTHING))):
+            out.append((False, "{}"))
+        prev = item
         digit = isinstance(item, Sym) and (item.char.isdigit() or item.char == ".")
         if digit and out and out[-1][0]:
             out[-1] = (True, out[-1][1] + item.char)
         else:
-            out.append((digit, write(item)))
+            out.append((digit, symbol(item) if isinstance(item, Sym) else write(item)))
+    if isinstance(prev, Sym) and prev.char in rel:
+        out.append((False, "{}"))                # a relation ending the line (it carries on below)
     return " ".join(text for _, text in out)
 
 
@@ -135,7 +156,7 @@ def write(node):
     """The StarMath source of a node."""
     kind = type(node)
     if kind is Sym:
-        return symbol(node)
+        return ("{} " if node.char in relations() else "") + symbol(node)     # a relation alone
     if kind is Row:
         return row(node.items)
     if kind is Scripts:

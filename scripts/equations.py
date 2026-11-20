@@ -7,13 +7,18 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
   sample [--count N] [--seed S] [--renderer R] [--style NAME] [--out DIR]
                     print N equations from seed S on (their LaTeX, and for LibreOffice their StarMath), and
                     draw them to DIR/<seed>.png
-  build [--split train|val] [--count N] [--renderer R] [--jobs N] [--out ROOT]
+  build [--split train|val] [--count N] [--renderer R] [--jobs N] [--out ROOT] [--source DIR]
                     write the split's first N equations as 1,000-equation tars under ROOT/<split>/,
-                    keeping shards already built; one JSON summary line per shard
+                    keeping shards already built; one JSON summary line per shard. With --source, the
+                    equations are DIR's real ones (from arxiv) instead of the grammar's
+  arxiv --out DIR SHARD...
+                    pull the display lines the equation tree can say out of RedPajama arXiv shards (JSONL)
+                    into DIR/train.jsonl and DIR/val.jsonl, with DIR/summary.json
 
 R is pdflatex (default), hotmetal, libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
 pdflatex, state/equations/libreoffice-v1 for libreoffice and
-state/equations/typewriter-v1 for typewriter and state/equations/hotmetal-v1 for hotmetal.
+state/equations/typewriter-v1 for typewriter and state/equations/hotmetal-v1 for hotmetal; with --source,
+state/equations/arxiv-R-v1.
 """
 import argparse
 import sys
@@ -58,12 +63,21 @@ def main(argv):
     b.add_argument("--renderer", choices=sorted(build.RENDERERS), default="pdflatex")
     b.add_argument("--jobs", type=int, default=8)
     b.add_argument("--out")
+    b.add_argument("--source")
+    a = sub.add_parser("arxiv")
+    a.add_argument("--out", default="state/arxiv/equations-v1")
+    a.add_argument("shards", nargs="+")
     args = p.parse_args(argv)
     if args.command == "sample":
         sample(args.count, args.seed, args.renderer, args.style, args.out)
+    elif args.command == "arxiv":
+        from equations import arxiv
+        summary = arxiv.collect(args.shards, args.out, say=lambda m: print(m, flush=True))
+        print({k: v for k, v in summary.items() if k != "left_out"})
     else:
-        out = args.out or ROOTS[args.renderer]
-        failed = [x for x in build.build(out, args.split, args.count, args.renderer, args.jobs) if x["error"]]
+        out = args.out or (f"state/equations/arxiv-{args.renderer}-v1" if args.source else ROOTS[args.renderer])
+        failed = [x for x in build.build(out, args.split, args.count, args.renderer, args.jobs,
+                                         source=args.source) if x["error"]]
         return 1 if failed else 0
 
 

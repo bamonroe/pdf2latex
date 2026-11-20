@@ -3,7 +3,11 @@
 a split holds equations k * SHARD .. (k + 1) * SHARD - 1; an equation's seed is its split's and renderer's
 offsets plus its number, so a shard is the same whenever it is built and renderers draw different equations. Each batch of BATCH equations is drawn in one look (font, point size,
 resolution) chosen from the batch's own seed. Existing shards are kept, so a build resumes. Equations come
-clean: damage is applied at load time, as for the line data."""
+clean: damage is applied at load time, as for the line data.
+
+With a source (a directory of real equations from equations/arxiv.py, <split>.jsonl), equation n of a split
+is line (k * lines / 4 + n) of the source's split instead, k the renderer's place in RENDERERS, so each
+renderer draws a different quarter of the lines while there are enough; its key is the line number."""
 import json
 import random
 import shutil
@@ -17,6 +21,7 @@ from pathlib import Path
 from equations import hotmetal, office, render, starmath, typewriter
 from equations.generate import equation
 from equations.latex import latex
+from equations.parse import parse
 
 SHARD = 1000
 BATCH = 50
@@ -49,22 +54,46 @@ def add(tar, name, data):
     tar.addfile(info, BytesIO(data))
 
 
-def write_batch(tar, split, renderer, batch, stats):
+_LINES = {}
+
+
+def real_lines(source, split):
+    """The real equations of a source's split (loaded once a process)."""
+    key = (str(source), split)
+    if key not in _LINES:
+        with open(Path(source) / f"{split}.jsonl") as f:
+            _LINES[key] = [json.loads(line) for line in f]
+    return _LINES[key]
+
+
+def equations(split, renderer, numbers, source=None):
+    """[(key, tree, extra metadata)] for a split's equations by number: the grammar's, or a source's lines."""
+    if source is None:
+        return [(s, equation(s), {}) for s in (seed(split, renderer, n) for n in numbers)]
+    lines = real_lines(source, split)
+    start = list(RENDERERS).index(renderer) * len(lines) // len(RENDERERS)
+    out = []
+    for n in numbers:
+        i = (start + n) % len(lines)
+        out.append((i, parse(lines[i]["source"]), {"paper": lines[i]["paper"]}))
+    return out
+
+
+def write_batch(tar, split, renderer, batch, stats, source=None):
     style, size, dpi = look(split, batch, renderer)
     _, _, spell, draw, _ = RENDERERS[renderer]
-    seeds = [seed(split, renderer, batch * BATCH + i) for i in range(BATCH)]
-    trees = [equation(s) for s in seeds]
+    keys, trees, extras = zip(*equations(split, renderer, range(batch * BATCH, (batch + 1) * BATCH), source))
     sources = [spell(t) for t in trees]
-    for s, tree, source, img in zip(seeds, trees, sources, draw(sources, style, size, dpi)):
+    for s, tree, extra, source_text, img in zip(keys, trees, extras, sources, draw(sources, style, size, dpi)):
         if img is None:
             stats["failed"] += 1
             continue
         png = BytesIO()
         img.save(png, "PNG", optimize=True)
         meta = {"latex": latex(tree), "seed": s, "renderer": renderer, "style": style, "size": size, "dpi": dpi,
-                "width": img.width, "height": img.height}
-        if isinstance(source, str) and source != meta["latex"]:
-            meta["source"] = source
+                "width": img.width, "height": img.height, **extra}
+        if isinstance(source_text, str) and source_text != meta["latex"]:
+            meta["source"] = source_text
         add(tar, f"{s}.png", png.getvalue())
         add(tar, f"{s}.json", json.dumps(meta, ensure_ascii=False).encode())
         stats["written"] += 1
@@ -72,7 +101,7 @@ def write_batch(tar, split, renderer, batch, stats):
 
 def build_shard(task):
     """Write one shard's tar; returns its summary. Never raises."""
-    out, split, renderer, shard = task
+    out, split, renderer, shard, source = task
     target = Path(out) / split / f"{shard}.tar"
     start, stats, error = time.monotonic(), {"written": 0, "failed": 0}, None
     tmp = Path(tempfile.mkdtemp(prefix="eqshard-"))
@@ -80,7 +109,7 @@ def build_shard(task):
         with tarfile.open(tmp / "part.tar", "w") as tar:
             first = shard * SHARD // BATCH
             for batch in range(first, first + SHARD // BATCH):
-                write_batch(tar, split, renderer, batch, stats)
+                write_batch(tar, split, renderer, batch, stats, source)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(tmp / "part.tar", target)
     except Exception as e:
@@ -91,12 +120,13 @@ def build_shard(task):
             "seconds": round(time.monotonic() - start, 1)}
 
 
-def build(out, split, count, renderer="pdflatex", jobs=8, progress=print):
-    """Build the split's first count equations (rounded up to whole shards), skipping shards already built."""
+def build(out, split, count, renderer="pdflatex", jobs=8, progress=print, source=None):
+    """Build the split's first count equations (rounded up to whole shards), skipping shards already built;
+    from the grammar, or from a directory of real equations."""
     shards = [k for k in range(-(-count // SHARD)) if not (Path(out) / split / f"{k}.tar").exists()]
     summaries = []
     with ProcessPoolExecutor(jobs) as pool:
-        for summary in pool.map(build_shard, [(out, split, renderer, k) for k in shards]):
+        for summary in pool.map(build_shard, [(out, split, renderer, k, source) for k in shards]):
             progress(json.dumps(summary))
             summaries.append(summary)
     return summaries
