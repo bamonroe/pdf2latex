@@ -7,7 +7,7 @@ usage: DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equat
                     carried over token by token), or resume OUT/last.pt; stops at N steps or TIME
                     (ISO 8601 with its UTC offset); --mix grammar, real or lines (data.MIXES)
   score [--model FILE] [--count N] [--cpu]
-                    token error and exact reads on each renderer's validation equations (grammar's and real)
+                    token error and exact reads on the validation equations of each set the model trained on
                     and each test set
   read [--model FILE] [--cpu] IMAGE...
                     the LaTeX of equation images cut from 300 dpi pages of 10 point text
@@ -68,7 +68,8 @@ def main(argv):
         return
     model, vocab, device, ckpt = load(a.model, a.cpu)
     if a.command == "score":
-        val = trainer.sample({**trainer.data.ROOTS, **trainer.data.REAL}, vocab, a.count)
+        mix = trainer.data.MIXES[ckpt["config"].get("mix", "real")]          # the sets the model trained on
+        val = trainer.sample({name: root for name, (root, _) in mix.items()}, vocab, a.count)
         tests = {q.stem: trainer.bench.arrays(*trainer.bench.crops(q)) for q in trainer.SETS}
         scores, sets = trainer.evaluate(model, vocab, val, tests, device, ckpt["config"]["budget"])
         print(json.dumps({"step": ckpt["state"]["step"], "val": scores, "sets": sets}, indent=1))
