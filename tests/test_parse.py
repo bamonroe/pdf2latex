@@ -1,12 +1,12 @@
 """Reading people's LaTeX into equation trees, and real display lines out of papers."""
 import pytest
 
-from equations.arxiv import displays, lines, read
+from equations.arxiv import candidates, displays, lines, read
 from equations.generate import equation
 from equations.latex import latex
 from equations.parse import Unsupported, parse
 from equations.starmath import write
-from equations.tree import Sym
+from equations.tree import Lines, Sym
 
 
 def test_canonical_latex_reads_back_to_itself():
@@ -40,9 +40,23 @@ def test_what_the_tree_cannot_say_is_left_out(written):
 
 def test_displays_split_into_lines_without_alignment():
     text = r"see \begin{align} a &= b \\ &\leq c + d \label{x} \end{align} and \[ y = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix} \]"
-    found = [line for body in displays(text) for line in lines(body)]
+    found = [line for _, body in displays(text) for line in lines(body)]
     assert [read(line)[0] for line in found] == [
         "a = b", r"\leq c + d", r"y = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}"]
+
+
+def test_a_display_of_several_lines_is_also_kept_whole():
+    text = r"\begin{eqnarray} x & = & a \\[2pt] & & + b_1 \nonumber \end{eqnarray} \[ \begin{aligned} c &= d \end{aligned} \]"
+    found = [read(line)[0] for env, body in displays(text) for line in candidates(env, body)]
+    assert found == ["x = a", "+ b _ { 1 }", r"\begin{aligned} x & = a \\ & + b _ { 1 } \end{aligned}", "c = d"]
+
+
+def test_several_lines_round_trip_through_every_writer():
+    tree = parse(r"\begin{aligned} 0 &= X'(t) \\ &\quad - u(v) & o_5 &= b \end{aligned}")
+    assert isinstance(tree, Lines) and [len(r) for r in tree.rows] == [2, 4]
+    assert latex(parse(latex(tree))) == latex(tree)
+    assert write(tree).startswith("matrix{alignr {0} # alignl {{} = ")
+    assert write(parse(r"\begin{gathered} a = b \\ c \end{gathered}")).startswith("stack{")
 
 
 def test_starmath_gives_lone_brackets_and_relations_what_they_need():

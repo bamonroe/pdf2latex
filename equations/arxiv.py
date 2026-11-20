@@ -2,9 +2,11 @@
 LaTeX body in "text", the arXiv id in "meta"), as display lines the equation tree can say.
 
 A display is an equation, align, gather, multline, eqnarray or displaymath environment (starred or not),
-\\[...\\] or $$...$$. Several lines (\\\\ at the top level, also inside aligned, split and gathered) are split
-into separate lines and the alignment marks (&) dropped, since the reader reads a line at a time. Each line
-is kept when equations/parse.py reads it and its canonical LaTeX is MIN_TOKENS to MAX_TOKENS tokens."""
+\\[...\\] or $$...$$. A display of several lines (\\\\ at the top level, also inside aligned, split and
+gathered) is kept whole, as one aligned environment (eqnarray's three columns made two), when it has at most
+MAX_LINES lines, and each of its lines is kept too, alignment marks (&) dropped, since a page's displays are
+cut both ways. A line or display is kept when equations/parse.py reads it and its canonical LaTeX is
+MIN_TOKENS to MAX_TOKENS tokens."""
 import hashlib
 import json
 import re
@@ -19,17 +21,44 @@ DISPLAY = re.compile(r"\\begin\{(" + ENVIRONMENTS + r")(\*?)\}(?:\{\d+\})?(.*?)\
 INNER = re.compile(r"\\(begin|end)\{(aligned|split|gathered|alignedat)\}(\{\d+\})?")
 COMMENT = re.compile(r"(?<!\\)%.*")
 MIN_TOKENS, MAX_TOKENS = 3, 200
+MAX_LINES = 4
 
 
 def displays(text):
-    """The bodies of a paper's display maths."""
+    """(environment name, or "" for \\[ and $$; body) of a paper's display maths."""
     for m in DISPLAY.finditer(text):
-        yield m.group(3) if m.group(3) is not None else (m.group(4) if m.group(4) is not None else m.group(5))
+        if m.group(3) is not None:
+            yield m.group(1), m.group(3)
+        else:
+            yield "", m.group(4) if m.group(4) is not None else m.group(5)
 
 
 def lines(body):
     """A display's lines: split at top-level \\\\ (not inside braces or a matrix), alignment marks dropped."""
-    body = INNER.sub(" ", COMMENT.sub("", body))
+    return [" ".join(cells) for cells in rows(body)]
+
+
+def rows(body, env=""):
+    """A display's lines as lists of cells: split at top-level \\\\ and & (not inside braces or a matrix);
+    eqnarray's right two cells are joined, its columns being left side, relation, right side."""
+    out = []
+    for line in split_lines(body):
+        cells = [c.strip() for c in line.split("\x00")]
+        if env == "eqnarray" and len(cells) > 2:
+            cells = [cells[0], " ".join(cells[1:])]
+        if any(cells):
+            out.append(cells)
+    return out
+
+
+def whole(cells_by_row):
+    """The LaTeX of a display's lines as one aligned environment."""
+    return "\\begin{aligned} " + " \\\\ ".join(" & ".join(r) for r in cells_by_row) + " \\end{aligned}"
+
+
+def split_lines(body):
+    """A display's lines, split at top-level \\\\, with each top-level & made a NUL."""
+    body = INNER.sub(" ", COMMENT.sub("", body).replace("\x00", " "))
     out, cur, depth, env, i = [], [], 0, 0, 0
     while i < len(body):
         if body.startswith("\\begin{", i):
@@ -50,10 +79,10 @@ def lines(body):
             i += 2
             continue
         depth += {"{": 1, "}": -1}.get(c, 0)
-        cur.append(" " if c == "&" and depth == 0 and env == 0 else c)
+        cur.append("\x00" if c == "&" and depth == 0 and env == 0 else c)
         i += 1
     out.append("".join(cur))
-    return [line.strip() for line in out if line.strip()]
+    return [line for line in out if line.replace("\x00", "").strip()]
 
 
 def read(line):
@@ -68,6 +97,15 @@ def read(line):
         return None, str(e).split(" ")[0] + (" " + str(e).split(" ")[1] if str(e).startswith("command") else "")
     except (ValueError, KeyError, IndexError, RecursionError) as e:
         return None, type(e).__name__
+
+
+def candidates(env, body):
+    """What to read from a display: each line, and the whole display when it has 2 to MAX_LINES lines."""
+    cells = rows(body, env)
+    out = [" ".join(c for c in r if c) for r in cells]
+    if 2 <= len(cells) <= MAX_LINES:
+        out.append(whole(cells))
+    return out
 
 
 def split(paper_id, val_share=0.02):
@@ -86,8 +124,8 @@ def extract(path, out, reasons=None):
             doc = json.loads(raw)
             paper = doc.get("meta", {}).get("arxiv_id", "")
             papers += 1
-            for body in displays(doc["text"]):
-                for line in lines(body):
+            for env, body in displays(doc["text"]):
+                for line in candidates(env, body):
                     total += 1
                     canon, why = read(line)
                     if canon is None:

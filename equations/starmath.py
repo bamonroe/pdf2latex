@@ -5,7 +5,7 @@ which LibreOffice draws from its fonts. Names were checked against LibreOffice 2
 an inverted question mark, which the renderer rejects)."""
 from functools import lru_cache
 
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Matrix, Root, Row, Scripts, Space,
+from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space,
                             Style, Sym, Text)
 
 GREEK = ("alpha beta gamma delta varepsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho varsigma "
@@ -131,6 +131,17 @@ def table(rows, align=""):
     return "matrix{" + " ## ".join(" # ".join(align + group(cell) for cell in cells) for cells in rows) + "}"
 
 
+def lines(rows):
+    """A display's lines as a matrix whose columns go right-aligned, left-aligned... (Math has no alignment
+    points), the rows padded to one width; a display without alignment points is a centred stack."""
+    if all(len(cells) == 1 for cells in rows):
+        return "stack{" + " # ".join(group(cells[0]) for cells in rows) + "}"
+    width = max(map(len, rows))
+    cells = [list(r) + [Row(())] * (width - len(r)) for r in rows]
+    return "matrix{" + " ## ".join(" # ".join(("alignl " if j % 2 else "alignr ") + group(c)
+                                              for j, c in enumerate(r)) for r in cells) + "}"
+
+
 def text(words):
     return '"' + words.replace('"', "'") + '"'
 
@@ -185,4 +196,6 @@ def write(node):
         return f"left {FENCES[node.fence][0]} {inner} right {FENCES[node.fence][1]}" if node.fence else inner
     if kind is Cases:
         return table(node.rows, "alignl ")
+    if kind is Lines:
+        return lines(node.rows)
     raise TypeError(f"not an equation node: {node!r}")

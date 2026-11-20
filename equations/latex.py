@@ -1,8 +1,8 @@
 """An equation tree as canonical LaTeX tokens: one spelling for each construct, so the reader learns a single
 answer per equation. Scripts are always braced and written subscript first (a prime goes before both),
-fractions are \\frac, symbols are the amsmath/amssymb commands of typeset.mathcommands, and the tokens are
+fractions are \\frac, several lines are one aligned environment, symbols are the amsmath/amssymb commands of typeset.mathcommands, and the tokens are
 joined by single spaces. A \\text argument is one token (its words keep their spaces)."""
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Matrix, Root, Row, Scripts, Space,
+from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space,
                             Style, Sym, Text)
 from typeset.mathcommands import command
 
@@ -146,6 +146,8 @@ def tokens(node):
         return table(MATRICES[node.fence], node.rows)
     if kind is Cases:
         return table("cases", [(v, c) for v, c in node.rows])
+    if kind is Lines:
+        return table("aligned", node.rows)
     raise TypeError(f"not an equation node: {node!r}")
 
 

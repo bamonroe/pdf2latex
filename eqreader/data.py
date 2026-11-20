@@ -19,12 +19,14 @@ from lineocr.shards import samples, shards
 ROOTS = {"pdflatex": "state/equations/v1", "hotmetal": "state/equations/hotmetal-v1",
          "libreoffice": "state/equations/libreoffice-v1", "typewriter": "state/equations/typewriter-v2"}
 REAL = {f"arxiv-{r}": f"state/equations/arxiv-{r}-v3" for r in ROOTS}     # from equations-v2, 250,000 each
+LINES = {f"arxiv-{r}": f"state/equations/arxiv-{r}-v4" for r in ROOTS}    # from equations-v3: several lines too
 # training mixes: {name: (root, weight)}; equations are read from each root in turn, weight times per round
 MIXES = {"grammar": {name: (root, 1) for name, root in ROOTS.items()},
-         "real": {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in REAL.items()}}}
+         "real": {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in REAL.items()}},
+         "lines": {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in LINES.items()}}}
 EM = 28                    # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
-MAX_H, MAX_W = 320, 1600   # larger equations (after scaling) are left out
+MAX_H, MAX_W = 480, 1600   # larger equations (after scaling) are left out (480: four lines)
 MAX_TOKENS = 256
 OLD_CASES = "\\{ \\begin{cases}"      # sets built before 2026-11-20 drew cases with a second brace
 STRIDE = 8                 # image pixels per encoder position, each way (eqreader.model)
@@ -37,6 +39,8 @@ def seed(*parts):
 def bare_array(latex):
     """Whether a label has a bare matrix outside \\left...\\right: the arxiv-*-v3 sets drew real arrays that
     lay out lines as matrices, which taught the reader to read any several-line crop as one (2026-11-20)."""
+    if "\\begin{aligned}" in latex:
+        return False                                # several lines, labelled as such (sets from v4 on)
     tokens = latex.split(" ")
     if "& &" in latex or "& \\\\" in latex or "\\\\ &" in latex or "& \\end{" in latex:
         return True                                 # empty cells: a table used to lay out lines

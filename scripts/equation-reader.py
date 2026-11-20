@@ -3,8 +3,9 @@
 
 usage: DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py COMMAND ...
   train [--out DIR] [--steps N] [--until TIME] [--workers N] [--gpu-mib MIB] [--budget PIXELS] ...
-                    train from random initialization, or resume OUT/last.pt; stops at N steps or TIME
-                    (ISO 8601 with its UTC offset)
+                    train from random initialization (or --init FILE, another run's checkpoint, its weights
+                    carried over token by token), or resume OUT/last.pt; stops at N steps or TIME
+                    (ISO 8601 with its UTC offset); --mix grammar, real or lines (data.MIXES)
   score [--model FILE] [--count N] [--cpu]
                     token error and exact reads on each renderer's validation equations (grammar's and real)
                     and each test set

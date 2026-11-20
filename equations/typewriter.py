@@ -8,7 +8,8 @@ from equations import hand, pools
 from equations.ink import Box, hbox, put, render as ink_render, space, strokes
 from equations.latex import latex
 from equations.machine import Typist, script_letter
-from equations.tree import Accent, BigOp, Cases, Fenced, Frac, Func, Matrix, Root, Row, Scripts, Space, Style, Sym, Text
+from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space,
+                            Style, Sym, Text)
 
 FONTS = {                                   # typewriter faces
     "courier": "Nimbus Mono PS",            # IBM Courier, the most common
@@ -200,11 +201,13 @@ def styled(t, n):
         setattr(t, attr, getattr(t, attr) - 1)
 
 
-def grid(t, rows, centred):
-    """Rows of cells in aligned columns, whole lines apart, centred on the maths axis."""
+def grid(t, rows, align="centre"):
+    """Rows of cells in columns, whole lines apart, centred on the maths axis. align: "centre" or "left" for
+    every column, or "pairs" for a display's lines (right, left, right... with the pairs touching, so a
+    line's left side and its "= b" meet at the relation, as a typist lines them up)."""
     rows = [[lay(t, c) for c in r] for r in rows]
     widths = [t.cells(max(r[j].w for r in rows if j < len(r))) for j in range(max(map(len, rows)))]
-    gap = t.pitch * t.rng.choice((2, 3))
+    gap = t.pitch * t.rng.choice((2, 3) if align != "pairs" else (4, 6))
     rises, rise = [], 0
     for k, r in enumerate(rows):
         if k:
@@ -216,9 +219,18 @@ def grid(t, rows, centred):
     for r, rise in zip(rows, rises):
         x = 0
         for j, b in enumerate(r):
-            put(out, b, x + (t.cells((widths[j] - b.w) / 2 - t.pitch / 2) if centred else 0), rise + lift)
-            x += widths[j] + gap
+            put(out, b, x + indent(t, widths[j] - b.w, align, j), rise + lift)
+            x += widths[j] + (0 if align == "pairs" and j % 2 == 0 else gap)
     return out
+
+
+def indent(t, room, align, column):
+    """How far into its column a cell starts, room being the column's width less the cell's."""
+    if align == "centre":
+        return t.cells(room / 2 - t.pitch / 2)
+    if align == "pairs" and column % 2 == 0:
+        return int(room / t.pitch + 1e-6) * t.pitch          # whole cells: the typist spaces over
+    return 0
 
 
 def tall_fences(t, body, left, right):
@@ -227,11 +239,16 @@ def tall_fences(t, body, left, right):
 
 def matrix(t, n):
     fences = {"(": ("(", ")"), "[": ("[", "]"), "|": ("|", "|")}.get(n.fence, ("", ""))
-    return tall_fences(t, grid(t, n.rows, True), *fences)
+    return tall_fences(t, grid(t, n.rows), *fences)
 
 
 def cases(t, n):
-    return grid(t, n.rows, False)               # the generator fences cases with a brace
+    return grid(t, n.rows, "left")              # the generator fences cases with a brace
+
+
+def lines(t, n):
+    """A display's lines: centred when none has an alignment point, else lined up at them."""
+    return grid(t, n.rows, "centre" if all(len(r) == 1 for r in n.rows) else "pairs")
 
 
 LAYOUTS = {
@@ -249,6 +266,7 @@ LAYOUTS = {
     Space: lambda t, n: space(t.pitch * (t.rng.choice((0, 1)) if n.width == "thin" else CELLS[n.width])),
     Matrix: matrix,
     Cases: cases,
+    Lines: lines,
 }
 
 

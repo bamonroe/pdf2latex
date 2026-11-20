@@ -1,6 +1,7 @@
 """Scoring an equation reader on a test set. The test sets' labels are written as a person writes LaTeX, not
 in the reader's canonical spelling, so both are compared as loose tokens: commands and characters, with
-braces, spaces and sizing commands left out and a few spellings of one symbol made one. The score is the
+braces, spaces, sizing commands and alignment marks (&: where a label lines up several lines is a choice
+the image does not settle) left out and a few spellings of one symbol made one. The score is the
 token edit distance over the label's length, and the share of equations read exactly (as loose tokens)."""
 import re
 
@@ -9,7 +10,7 @@ from lineocr.metrics import distance
 TOKEN = re.compile(r"\\[a-zA-Z]+|\\.|[^\s{}]")
 DROPPED = {"\\left", "\\right", "\\big", "\\Big", "\\bigg", "\\Bigg", "\\bigl", "\\bigr", "\\Bigl", "\\Bigr",
            "\\displaystyle", "\\textstyle", "\\limits", "\\nolimits", "\\,", "\\;", "\\:", "\\!", "\\ ",
-           "\\quad", "\\qquad"}
+           "\\quad", "\\qquad", "&"}
 SAME = {"\\le": "\\leq", "\\ge": "\\geq", "\\leqslant": "\\leq", "\\geqslant": "\\geq", "\\ne": "\\neq",
         "\\to": "\\rightarrow", "\\mid": "|", "\\vert": "|", "\\lbrace": "\\{", "\\rbrace": "\\}",
         "\\dots": "\\ldots", "\\dotsc": "\\ldots", "\\lvert": "|", "\\rvert": "|", "\\operatorname": "\\mathrm"}

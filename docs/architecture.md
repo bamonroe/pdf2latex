@@ -718,7 +718,17 @@ typesetter.
   joined by binary operators, each term a few factors (variables with
   indices and powers, a leading number, fences, function calls, fractions,
   sums, products and integrals, roots); now and then a chain of relations, a
-  condition after a quad (`i = 1, …, n`), cases or a matrix. Nesting is at
+  condition after a quad (`i = 1, …, n`), cases, a matrix, or a display of
+  two to four lines (one in 13 equations is drawn so, about 3% kept under the
+  length cap): a derivation whose lines start "=" under the first line's
+  relation, a long right side carried on after a quad, a system of
+  equations, or centred lines. Several lines are one tree node, `Lines`
+  (rows of cells, aligned right, left, right... like amsmath's `aligned`),
+  written as one `aligned` environment in LaTeX, a matrix of `alignr`/`alignl`
+  cells (or a `stack` when no line has an alignment point) in StarMath, and
+  typed by the typist spacing over to line the cells up (added 2026-11-20:
+  the test papers' several-line displays, never seen in training, came out
+  as runs of `\quad`). Nesting is at
   most three deep. Sums and integrals bind their index or variable, which
   their bodies then use. Letters, relations and operators are weighted
   towards statistics and applied maths; 2% of relations come from the whole
@@ -817,7 +827,10 @@ typesetter.
   `\newcommand`/`\def` macros expanded and the preamble dropped. Displays
   (equation, align, gather, multline, eqnarray, `\[...\]`, `$$...$$`) are
   split into lines at top-level `\\` (aligned, split and gathered too) with
-  the `&` marks dropped. The parser reads each line into an equation tree:
+  the `&` marks dropped, and a display of two to four lines is also kept
+  whole, as one `aligned` environment (eqnarray's three columns made two),
+  since a page's displays are cut both ways (from `state/arxiv/equations-v3`
+  on). The parser reads each line into an equation tree:
   symbols by command and the usual aliases, scripts and primes, fractions,
   roots, big operators and limits, named functions, `\left`/`\right` and
   `\big` fences, accents, styles (also old `{\bf x}`), `\text`, spacing,
@@ -861,7 +874,9 @@ Labels are plain amsmath LaTeX (`\mathrm{var}`, `\geq`, `\left`/`\right`
 only where the print grows a fence, `aligned` or `gathered` for several
 lines). Scoring (`eqbench/score.py`) compares a reading with its label as
 loose tokens: commands and characters, without braces, spaces, sizing
-commands (`\left`, `\big`, `\limits`, spacing) and with a few spellings of
+commands (`\left`, `\big`, `\limits`, spacing), alignment marks (`&`,
+dropped from 2026-11-20: where a label lines up several lines is a choice
+the image does not settle) and with a few spellings of
 one symbol made one (`\le`, `\leqslant` and `\leq`; `\mid` and `|`). The
 score is the token error (edit distance over the label's tokens) and the share
 read exactly. Crops are scaled for the reader as 10 point text unless an

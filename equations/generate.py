@@ -1,15 +1,15 @@
 """Random display equations, as trees, from a small weighted grammar of the shapes papers use: a left side,
 a relation and a right side built from terms, fractions, sums and integrals, functions, fences and scripts;
-now and then a chain of relations, a condition after a quad, cases or a matrix. Depth bounds the nesting.
+now and then a chain of relations, a condition after a quad, cases, a matrix or several lines. Depth bounds the nesting.
 Each equation is drawn from its own seeded random generator, so an id always gives the same equation."""
 import random
 
 from equations import pools
 from equations.latex import tokens
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Matrix, Root, Row, Scripts, Space,
+from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space,
                             Style, Sym, Text, row)
 
-MAX_TOKENS = 160          # longer ones are drawn again: a display line, not a page
+MAX_TOKENS = 160          # longer ones are drawn again: a display, not a page
 MIN_TOKENS = 3
 DEPTH = 3
 
@@ -222,8 +222,24 @@ def matrix(d):
     return row(left, Sym("="), Matrix(cells, d.pick((("(", 3), ("[", 2), ("|", 1), ("", 1)))))
 
 
+def lines(d, depth):
+    """A display of two to four lines: a derivation (each line "= ..." under the first's relation), a long
+    right side carried on ("+ ..." after a quad), a system of equations, or centred lines."""
+    kind = d.pick((("derivation", 4), ("carried", 2), ("system", 3), ("centred", 1)))
+    n = d.count(2, 3) if kind != "system" else d.count(2, 4)
+    if kind in ("system", "centred"):
+        rows = [(term(d, depth - 1), row(relation(d), expression(d, depth - 1))) for _ in range(n)]
+        return Lines(tuple((row(*r),) if kind == "centred" else r for r in rows))
+    rel = relation(d)
+    rows = [(term(d, depth - 1), row(rel, expression(d, depth - 1)))]
+    for _ in range(n - 1):
+        more = row(Space("quad"), Sym(d.pick(pools.BINOPS)), expression(d, depth - 2))
+        rows.append((Row(()), row(Sym("="), expression(d, depth - 2)) if kind == "derivation" else more))
+    return Lines(tuple(rows))
+
+
 SHAPES = [("relation", 55), ("chain", 10), ("condition", 12), ("cases", 6), ("matrix", 6), ("expression", 6),
-          ("function", 5)]
+          ("function", 5), ("lines", 8)]
 
 
 def equation_tree(d, depth=DEPTH):
@@ -232,6 +248,8 @@ def equation_tree(d, depth=DEPTH):
         return cases(d, depth)
     if shape == "matrix":
         return matrix(d)
+    if shape == "lines":
+        return lines(d, depth)
     if shape == "expression":
         return expression(d, depth)
     lhs = call(d, 1) if shape == "function" else term(d, max(1, depth - 2))

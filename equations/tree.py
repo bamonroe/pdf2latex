@@ -89,6 +89,13 @@ class Cases:
     rows: tuple               # tuple of (value, condition) pairs
 
 
+@dataclass(frozen=True)
+class Lines:
+    rows: tuple               # a display's lines, each a tuple of cells: an aligned display's columns go
+                              # right-aligned, left-aligned, right, left... (amsmath's aligned), so "a" and
+                              # "= b" line up at the relation; a line of one cell has no alignment point
+
+
 def row(*items):
     """A Row of the given nodes, flattening nested Rows and dropping Nones."""
     out = []

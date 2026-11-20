@@ -12,7 +12,7 @@ import re
 from dataclasses import replace
 from functools import lru_cache
 
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Matrix, Root, Row, Scripts, Space, Style,
+from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space, Style,
                             Sym, Text, row)
 from typeset.mathcommands import SPECIAL, VARIANTS, command, symbols
 
@@ -237,7 +237,9 @@ class Parser:
             if not self.fences:                     # outside fences an array lays out lines, not a matrix
                 raise Unsupported("environment array outside fences")
             self.raw_group()                        # the column spec
-        elif name not in MATRICES and name != "cases":
+        elif name == "alignedat":
+            self.raw_group()                        # the number of column pairs
+        elif name not in MATRICES and name != "cases" and name not in LINES:
             raise Unsupported(f"environment {name}")
         rows, cells = [], []
         while True:
@@ -255,6 +257,8 @@ class Parser:
         rows = [r for r in rows if any(c != Row(()) for c in r)]
         if not rows:
             raise Unsupported("empty table")
+        if name in LINES:
+            return Lines(tuple(rows))
         if name == "cases":
             if any(len(r) != 2 for r in rows):
                 raise Unsupported("cases rows need a value and a condition")
@@ -262,6 +266,9 @@ class Parser:
         if len({len(r) for r in rows}) != 1:
             raise Unsupported("ragged matrix")
         return Matrix(tuple(rows), MATRICES.get(name, ""))       # an array is a bare matrix
+
+
+LINES = {"aligned", "alignedat", "split", "gathered"}
 
 
 def fence(tok):

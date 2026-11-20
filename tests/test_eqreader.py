@@ -70,3 +70,15 @@ def test_bare_arrays_are_left_out_but_fenced_matrices_kept():
     assert bare_array(r"\begin{matrix} a & = & b \\ & = & c \end{matrix}")
     assert not bare_array(r"A = \left ( \begin{matrix} 1 & 0 \\ 0 & 1 \end{matrix} \right )")
     assert not bare_array(r"A = \begin{pmatrix} 1 \end{pmatrix}")
+
+
+def test_a_warm_start_carries_weights_over_token_by_token(tmp_path):
+    torch = pytest.importorskip("torch")
+    from eqreader.model import EquationReader
+    from eqreader.train import warm_start
+    old = EquationReader(5, dim=32, enc_layers=1, dec_layers=1, heads=2)
+    torch.save({"model": old.state_dict(), "tokens": ["<pad>", "<s>", "</s>", "a", "b"]}, tmp_path / "old.pt")
+    new = EquationReader(6, dim=32, enc_layers=1, dec_layers=1, heads=2)
+    warm_start(new, V.Vocab(["<pad>", "<s>", "</s>", "b", "&", "a"]), tmp_path / "old.pt")
+    assert torch.equal(new.embed.weight[5], old.embed.weight[3]) and torch.equal(new.embed.weight[3], old.embed.weight[4])
+    assert torch.equal(new.place.weight, old.place.weight)
