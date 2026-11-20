@@ -9,6 +9,7 @@ With a source (a directory of real equations from equations/arxiv.py, <split>.js
 is line (k * lines / 4 + n) of the source's split instead, k the renderer's place in RENDERERS, so each
 renderer draws a different quarter of the lines while there are enough; its key is the line number."""
 import json
+from array import array
 import random
 import shutil
 import tarfile
@@ -57,12 +58,32 @@ def add(tar, name, data):
 _LINES = {}
 
 
+class Lines:
+    """A source split's lines read on demand: only each line's byte offset is held (8 bytes a line), since
+    every build process holding 1.8 million parsed lines ran the machine out of memory."""
+
+    def __init__(self, path):
+        self.path, offsets, pos = path, [], 0
+        with open(path, "rb") as f:
+            for line in f:
+                offsets.append(pos)
+                pos += len(line)
+        self.offsets = array("q", offsets)
+
+    def __len__(self):
+        return len(self.offsets)
+
+    def __getitem__(self, i):
+        with open(self.path, "rb") as f:
+            f.seek(self.offsets[i])
+            return json.loads(f.readline())
+
+
 def real_lines(source, split):
-    """The real equations of a source's split (loaded once a process)."""
+    """The real equations of a source's split (indexed once a process)."""
     key = (str(source), split)
     if key not in _LINES:
-        with open(Path(source) / f"{split}.jsonl") as f:
-            _LINES[key] = [json.loads(line) for line in f]
+        _LINES[key] = Lines(Path(source) / f"{split}.jsonl")
     return _LINES[key]
 
 
@@ -75,7 +96,8 @@ def equations(split, renderer, numbers, source=None):
     out = []
     for n in numbers:
         i = (start + n) % len(lines)
-        out.append((i, parse(lines[i]["source"]), {"paper": lines[i]["paper"]}))
+        line = lines[i]
+        out.append((i, parse(line["source"]), {"paper": line["paper"]}))
     return out
 
 

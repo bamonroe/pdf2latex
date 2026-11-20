@@ -837,7 +837,10 @@ typesetter.
   bracket escaped (`\(`, `\lline`) and gives a relation with nothing on one
   side an empty group (`{} =`); LibreOffice still fails on about 6% of them,
   which the build leaves out. `build --source` draws them in any look into
-  `state/equations/arxiv-<renderer>-v1/`; renderer k of the four draws from
+  `state/equations/arxiv-<renderer>-v1/`; each build process indexes the
+  source's lines by byte offset and reads only those it draws (holding all
+  1.8 million parsed lines in each of eight processes ran the machine out of
+  memory on 2026-11-20); renderer k of the four draws from
   line k × lines / 4 on, so each draws different lines. Built 2026-11-19/20
   at 200,000 training and 2,000 validation lines a renderer (the whole of
   each renderer's quarter): pdfLaTeX and hot metal drew 98.9% (the rest fail
