@@ -979,7 +979,14 @@ equation's image in, its canonical LaTeX out.
   its step-30,000 checkpoint (the discarded one is kept as
   `step35000-matrices.pt`). Its next 5,000 steps on the filtered v3 sets gave its best
   test scores yet: Hastings 13.6%, the typewritten set 19.2% (20 of 38
-  exact), the 1982 set 28.1% token error.
+  exact), the 1982 set 28.1% token error. By step 55,000 the test sets
+  swung from check to check (the 1982 set 28–54%): its several-line crops,
+  never seen in training, came out as runs of `\quad`. run2 stopped there
+  (2026-11-20 08:45) and run3 started from its best weights (step 45,000,
+  `--init`, 521 tokens, the new ones `aligned`'s) on the `lines` mix: the
+  grammar's sets, the v3 real sets and the several-line sets (`several-<renderer>-v1`:
+  34,000 typed, 33,413 pdfLaTeX, 33,406 hot metal and 28,876 LibreOffice
+  displays, LibreOffice failing on 15% of them), for 100,000 steps.
 
 ## Model strategy and repeatability
 
