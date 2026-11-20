@@ -879,6 +879,15 @@ entry gives its own `points`.
   beside the crops and compared by eye, 2026-11-20. Typed `<`, `>` round a
   tuple are `\langle`, `\rangle`, and the typed ≥ (> struck over _) is
   `\geq`.
+- **cox-roberson-smith-1982**: Cox, Roberson & Smith (1982), "Theory and
+  Behavior of Single Object Auctions", phototypeset with upright (roman)
+  maths letters and underlined lower bounds (`\underline{v}`) (corpus
+  document 138): 52 display equations. The fused layout found every display;
+  one box merging (3.16) and (3.17) was dropped and the box under it, which
+  clipped the bracket above, redrawn. Labels by two independent
+  transcriptions (48 of 53 agreed; the rest settled by looking, 2026-11-20)
+  then rendered beside the crops and compared by eye. Misprints are kept and
+  noted (an unbalanced bracket, j for i three times, 1 for i once).
 
 ## Equation reader
 
