@@ -826,7 +826,10 @@ typesetter.
   side an empty group (`{} =`); LibreOffice still fails on about 6% of them,
   which the build leaves out. `build --source` draws them in any look into
   `state/equations/arxiv-<renderer>-v1/`; renderer k of the four draws from
-  line k × lines / 4 on, so each draws different lines.
+  line k × lines / 4 on, so each draws different lines. Built 2026-11-19 at
+  100,000 training and 2,000 validation lines a renderer: pdfLaTeX and hot
+  metal drew 98.9% (the rest fail to compile), the typewriter all of them,
+  LibreOffice 92.4%.
 
 ## Equation test set
 
