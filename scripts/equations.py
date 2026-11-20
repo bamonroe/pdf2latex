@@ -13,7 +13,8 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
                     equations are DIR's real ones (from arxiv) instead of the grammar's
   arxiv --out DIR SHARD...
                     pull the display lines the equation tree can say out of RedPajama arXiv shards (JSONL)
-                    into DIR/train.jsonl and DIR/val.jsonl, with DIR/summary.json
+                    into DIR/train.jsonl and DIR/val.jsonl, with DIR/summary.json, and the whole several-line
+                    displays into DIR/several/ (a source of their own)
 
 R is pdflatex (default), hotmetal, libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
 pdflatex, state/equations/libreoffice-v1 for libreoffice and

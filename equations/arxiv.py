@@ -163,6 +163,20 @@ def collect(paths, out, say=print):
             for r in items:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         stats[split] = len(items)
-    summary = {**stats, "left_out": dict(reasons.most_common(60))}
+    summary = {**stats, **several(out), "left_out": dict(reasons.most_common(60))}
     (out / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False))
     return summary
+
+
+def several(out):
+    """Copy the whole several-line displays of <out>/{train,val}.jsonl to <out>/several/, a source of their
+    own, so a set can draw more of them than their share of all lines; returns their counts."""
+    from pathlib import Path
+    out, counts = Path(out), {}
+    (out / "several").mkdir(exist_ok=True)
+    for split in ("train", "val"):
+        with open(out / f"{split}.jsonl") as f, open(out / "several" / f"{split}.jsonl", "w") as g:
+            kept = [line for line in f if line.startswith('{"source": "\\\\begin{aligned}')]
+            g.writelines(kept)
+        counts[f"several_{split}"] = len(kept)
+    return counts

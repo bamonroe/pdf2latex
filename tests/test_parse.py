@@ -1,4 +1,6 @@
 """Reading people's LaTeX into equation trees, and real display lines out of papers."""
+import json
+
 import pytest
 
 from equations.arxiv import candidates, displays, lines, read
@@ -63,3 +65,12 @@ def test_starmath_gives_lone_brackets_and_relations_what_they_need():
     assert write(parse(r"= ( a")) == r"{} = \( a"
     assert write(parse(r"a \leq")) == "a <= {}"
     assert write(Sym("=")) == "{} ="
+
+
+def test_several_line_displays_get_a_source_of_their_own(tmp_path):
+    from equations.arxiv import several
+    rows = [{"source": r"\begin{aligned} a & = b \\ & = c \end{aligned}", "latex": "x"}, {"source": "a = b", "latex": "y"}]
+    for split in ("train", "val"):
+        (tmp_path / f"{split}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert several(tmp_path) == {"several_train": 1, "several_val": 1}
+    assert json.loads((tmp_path / "several" / "train.jsonl").read_text())["latex"] == "x"

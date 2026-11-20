@@ -19,11 +19,12 @@ from lineocr.shards import samples, shards
 ROOTS = {"pdflatex": "state/equations/v1", "hotmetal": "state/equations/hotmetal-v1",
          "libreoffice": "state/equations/libreoffice-v1", "typewriter": "state/equations/typewriter-v2"}
 REAL = {f"arxiv-{r}": f"state/equations/arxiv-{r}-v3" for r in ROOTS}     # from equations-v2, 250,000 each
-LINES = {f"arxiv-{r}": f"state/equations/arxiv-{r}-v4" for r in ROOTS}    # from equations-v3: several lines too
+SEVERAL = {f"several-{r}": f"state/equations/several-{r}-v1" for r in ROOTS}  # equations-v3's several-line displays
 # training mixes: {name: (root, weight)}; equations are read from each root in turn, weight times per round
 MIXES = {"grammar": {name: (root, 1) for name, root in ROOTS.items()},
          "real": {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in REAL.items()}},
-         "lines": {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in LINES.items()}}}
+         "lines": {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in REAL.items()},
+                   **{name: (root, 1) for name, root in SEVERAL.items()}}}
 EM = 28                    # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 480, 1600   # larger equations (after scaling) are left out (480: four lines)

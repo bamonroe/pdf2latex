@@ -285,6 +285,14 @@ for r in pdflatex hotmetal libreoffice typewriter; do
 done                                            # to state/equations/arxiv-<renderer>-v1/
 ```
 
+`arxiv` also copies the whole several-line displays to `OUT/several/`, a source of their own, so they can be
+drawn more often than their share of all lines (`state/build-several-v1.sh` style, for each renderer):
+
+```sh
+scripts/dev.sh run python3 scripts/equations.py build --source state/arxiv/equations-v3/several --renderer typewriter \
+    --count 34000 --jobs 6 --out state/equations/several-typewriter-v1
+```
+
 ## Equation test set
 
 The equation reader's test set is display equations from scanned old papers,
@@ -311,8 +319,7 @@ scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py rea
 `train` resumes `last.pt` when it is there and stops at `--steps` or
 `--until TIME`; `--mix real` (the default) trains on the grammar's and the real
 equations, `--mix grammar` on the grammar's only (a resumed run keeps its own);
-`--mix lines` on the grammar's and the real equations with whole several-line displays
-(`arxiv-<renderer>-v4`); `--init FILE` starts a new run from another run's checkpoint
+`--mix lines` on those and on whole several-line displays (`several-<renderer>-v1`); `--init FILE` starts a new run from another run's checkpoint
 (its weights carried over token by token, new tokens learned from scratch);
 `--budget` (pixels) and `--token-budget` (padded tokens) size its batches; `read` takes crops cut from 300 dpi pages of 10 point text.
 

@@ -830,7 +830,11 @@ typesetter.
   the `&` marks dropped, and a display of two to four lines is also kept
   whole, as one `aligned` environment (eqnarray's three columns made two),
   since a page's displays are cut both ways (from `state/arxiv/equations-v3`
-  on). The parser reads each line into an equation tree:
+  on: four files, 1,976,703 training lines, of which 139,532 whole displays;
+  these are also copied to `equations-v3/several/` and drawn a quarter a
+  renderer, 34,000 each, as `state/equations/several-<renderer>-v1`, so the
+  `lines` mix can show them more often than their 7% share). The parser
+  reads each line into an equation tree:
   symbols by command and the usual aliases, scripts and primes, fractions,
   roots, big operators and limits, named functions, `\left`/`\right` and
   `\big` fences, accents, styles (also old `{\bf x}`), `\text`, spacing,
