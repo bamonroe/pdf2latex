@@ -52,7 +52,8 @@ def one_line(latex):
 
 
 def detokenize(tokens):
-    """The LaTeX string of the reader's tokens (the inverse of tokenize)."""
+    """The LaTeX string of the reader's tokens (the inverse of tokenize). A SPACE outside \\text (a reading
+    spelling words in \\mathrm) becomes a tie, a space in maths, rather than a character TeX cannot set."""
     out, i = [], 0
     while i < len(tokens):
         out.append(tokens[i])
@@ -63,7 +64,7 @@ def detokenize(tokens):
                 chars.append(tokens[i])
                 i += 1
             out.append("".join(chars).replace(SPACE, " "))
-    return " ".join(t for t in out if t)
+    return " ".join("~" if t == SPACE else t for t in out if t)
 
 
 class Vocab:

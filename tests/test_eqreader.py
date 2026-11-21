@@ -125,3 +125,9 @@ def test_a_training_crop_is_framed_like_a_test_crop():
     assert scan.scanned(eq, 7, [line], EM).tobytes() == scan.scanned(eq, 7, [line], EM).tobytes()
     grey = [scan.texture(eq, random.Random(i)) for i in range(20)]
     assert any(min(g.getdata()) > 0 or max(g.getdata()) < 255 for g in grey)   # grey paper or ink
+
+
+def test_a_space_outside_text_is_read_as_a_tie():
+    from eqreader import vocab as V
+    tokens = ["\\mathrm", "{", "p", "a", "y", V.SPACE, "i", "f", "}"]
+    assert V.detokenize(tokens) == "\\mathrm { p a y ~ i f }"
