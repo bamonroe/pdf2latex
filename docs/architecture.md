@@ -1010,6 +1010,14 @@ equation's image in, its canonical LaTeX out.
   (a long display's carried-on lines) start with the `\quad` that indented
   them, which a crop cannot show. Spacing at a label's ends is now trimmed
   when loading (`data.trim`) and when extracting, and run3 resumed with it.
+  A reading that wraps one line in `aligned` is unwrapped before scoring
+  (`vocab.one_line`). At step 55,000 the test sets had stalled (the 1982
+  set 10.7%, the typewritten set 7.4%, Hastings 11.8%) while validation still
+  improved: the gap was in the crops, not the training. run3 resumed there
+  with the scan framing (`eqreader/scan.py`, above): at step 60,000 the sets
+  were at 5.9%, 4.3% and 3.0%, at step 65,000 4.5%, 7.1% and 2.0% (Hastings
+  read 26% of its equations exactly at step 55,000, 52–55% after), at 34–41
+  equations a second for the extra image work.
 
 ## Model strategy and repeatability
 
