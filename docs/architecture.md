@@ -1017,7 +1017,11 @@ equation's image in, its canonical LaTeX out.
   with the scan framing (`eqreader/scan.py`, above): at step 60,000 the sets
   were at 5.9%, 4.3% and 3.0%, at step 65,000 4.5%, 7.1% and 2.0% (Hastings
   read 26% of its equations exactly at step 55,000, 52–55% after), at 34–41
-  equations a second for the extra image work.
+  equations a second for the extra image work (27–32 while another model
+  shared the GPU). run3 finished at step 100,000 (2026-11-21 03:19) with
+  the test sets steady since step 60,000: the 1982 set 5.0%, the typewritten
+  set 4.0%, Hastings 2.4% token error (42%, 66% and 52% read exactly), its
+  own validation 4.1%; `best.pt` is step 95,000 (validation 4.0%).
 
 ## Model strategy and repeatability
 
