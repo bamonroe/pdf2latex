@@ -78,3 +78,20 @@ def test_a_block_goes_with_the_region_that_holds_it():
     regions = [(0, 0, 100, 50), (0, 60, 100, 120)]
     assert region_of((10, 70, 90, 110), regions) == 1
     assert region_of((200, 200, 300, 300), regions) is None
+
+
+def test_a_region_drawn_twice_is_kept_once():
+    from typeset.formulas import EMPTY, distinct
+    regions = [(0, 0, 100, 50), (2, 0, 100, 51), (0, 60, 100, 120), (0, 60, 50, 120)]
+    assert distinct(regions) == [(0, 0, 100, 50), EMPTY, (0, 60, 100, 120), (0, 60, 50, 120)]
+
+
+def test_a_paragraphs_lines_inside_a_region_go_with_the_region():
+    from typeset.formulas import lines_in
+    from typeset.source import Block, Line
+    prose, maths = Line((0, 0, 100, 10), []), Line((20, 30, 80, 45), [])
+    rest, held = lines_in(Block((0, 0, 100, 45), [prose, maths]), [(10, 25, 90, 50)])
+    assert rest.lines == [prose] and rest.box == (0, 0, 100, 10)
+    assert held[0].lines == [maths]
+    alone, none = lines_in(Block((0, 0, 100, 10), [prose]), [(10, 25, 90, 50)])
+    assert alone.lines == [prose] and none == {}

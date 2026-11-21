@@ -646,7 +646,14 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   readings for their thinner font, leaving pieces that lack fraction bars
   and overbars); a reading whose ink overlaps the original's less than 0.85
   is only flagged to review (`build.REVIEW`, the bench rows'
-  `equations_review`).
+  `equations_review`; every set reading is in `equations_readings`).
+  Two boxes sharing 80% of their union are one region drawn twice and kept
+  once (`formulas.distinct`, so both are not left unread), and a text
+  block's lines inside a region go with the region (`formulas.lines_in`:
+  the text layer sometimes runs a display into the paragraph above, which
+  set its words a second time under the reading). Both were found on the
+  review desk, 2026-11-21: on the 40 pages, 152 of 160 formulas are now set
+  as read LaTeX and maths_ink is 0.900 (from 0.860).
 - **Scores** (`typeset/compare.py`): both pages are rendered at 100 dpi.
   - **ink** is the harmonic mean of the share of our ink within 2 pixels of
     the original's, and the reverse.

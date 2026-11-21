@@ -239,3 +239,16 @@ urgency = "normal"
 order = 290
 created = 2026-11-21
 tags = []
+
+[[task]]
+id = "typeset-tall-line-boxes"
+title = "Place prose lines right when the text layer gives them tall boxes"
+description = "Word PDFs with Cambria Math give lines boxes ~38pt tall (document 986 page 39), so a fitted paragraph line lands low and overlaps the display below it; place by the words' baselines, not the box."
+status = "active"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "bug"
+urgency = "normal"
+order = 300
+created = 2026-11-21
+tags = []

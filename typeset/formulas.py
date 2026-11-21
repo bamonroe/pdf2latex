@@ -11,11 +11,14 @@ import statistics
 from dataclasses import dataclass
 
 from typeset import fonts
+from typeset.source import Block
 from typeset.paragraphs import SCRIPT, Run, placements, segments, style_of, word_baseline, word_size
 
 MATHS_SHARE = 0.5      # share of a block's letters in maths fonts that makes it a formula
 BIG = 1.8             # a word this many times taller than its size is a display-size operator
 INSIDE = 0.5           # share of a block's area inside a formula region that makes it one
+SAME = 0.8             # share of two regions' union they overlap by when they are one region drawn twice
+EMPTY = (0.0, 0.0, 0.0, 0.0)   # what distinct leaves in place of a region drawn twice
 
 
 @dataclass
@@ -50,6 +53,42 @@ def region_of(box, regions):
     shares = [inside(box, [r]) for r in regions]
     best = max(range(len(regions)), key=shares.__getitem__, default=None)
     return best if best is not None and shares[best] >= INSIDE else None
+
+
+def union(boxes):
+    """The box holding all of boxes."""
+    xs0, ys0, xs1, ys1 = zip(*boxes)
+    return min(xs0), min(ys0), max(xs1), max(ys1)
+
+
+def same(a, b):
+    """Whether two boxes are one region drawn twice: their overlap is SAME of their union."""
+    w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return False
+    both = w * h
+    return both / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - both) >= SAME
+
+
+def distinct(regions):
+    """The regions with any the layout detector drew twice kept once: a box the same as an earlier one becomes
+    EMPTY, keeping every index (readings and review items are keyed by them). Both copies would otherwise
+    overlap, go unread (typeset.readings.alone) and leave their pieces under a neighbouring display."""
+    out = []
+    for r in regions:
+        out.append(EMPTY if any(same(r, q) for q in out if q != EMPTY) else tuple(r))
+    return out
+
+
+def lines_in(block, regions):
+    """(the block without its lines inside a region, or None; {region index: a block of those lines}): the
+    text layer sometimes runs a display into the paragraph above it, whose words would be set twice."""
+    keep, held = [], {}
+    for line in block.lines:
+        k = region_of(line.box, regions)
+        (keep if k is None else held.setdefault(k, [])).append(line)
+    rest = Block(union([l.box for l in keep]), keep) if keep and held else (block if keep else None)
+    return rest, {k: Block(union([l.box for l in ls]), ls) for k, ls in held.items()}
 
 
 def is_formula(block, regions):

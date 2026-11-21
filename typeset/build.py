@@ -31,7 +31,8 @@ def points_boxes(page, formulas):
 
 def split(page, formulas=()):
     """(paragraphs, loose formula pieces, {region index: its pieces}) for a page; formulas are display-formula
-    boxes in 0-1000 units. A block of mostly maths fonts outside every region gives loose pieces."""
+    boxes in 0-1000 units. A block of mostly maths fonts outside every region gives loose pieces; a text block's
+    lines inside a region go with the region (formula_blocks.lines_in)."""
     regions = points_boxes(page, formulas)
     paras, loose, groups = [], [], {}
     for b in page.blocks:
@@ -39,7 +40,10 @@ def split(page, formulas=()):
             k = formula_blocks.region_of(b.box, regions)
             (loose if k is None else groups.setdefault(k, [])).extend(formula_blocks.pieces(b))
         else:
-            paras += paragraphs.paragraphs(b)
+            rest, held = formula_blocks.lines_in(b, regions)
+            for k, part in held.items():
+                groups.setdefault(k, []).extend(formula_blocks.pieces(part))
+            paras += paragraphs.paragraphs(rest) if rest else []
     return paras, loose, groups
 
 
@@ -146,6 +150,7 @@ def typeset_page(pdf, page, out_dir, formulas=(), read=None):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pg = source.read(pdf, page)
+    formulas = formula_blocks.distinct(formulas)
     ps, loose, groups = split(pg, formulas)
     shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read) if read and groups \
         else ({}, {}, {})
