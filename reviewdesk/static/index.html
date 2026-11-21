@@ -1,0 +1,291 @@
+<!doctype html>
+<!-- The review desk's page: one item of a review set at a time, judged with a key or a tap and saved at
+     once (reviewdesk/src/main.rs serves it; docs/architecture.md#review-desk). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review desk</title>
+<style>
+  :root { --bg: #f4f2ee; --card: #fff; --ink: #222; --dim: #777; --line: #ddd; --accent: #2f6fb3;
+          --right: #2e8b57; --wrong: #c0392b; --other: #b9770e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1b1d; --card: #26262a; --ink: #e8e8e8; --dim: #999; --line: #3a3a3f; --accent: #6aa5e8; }
+    .figure img { background: #fff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: .75rem; align-items: center; flex-wrap: wrap;
+           padding: .5rem 1rem; background: var(--card); border-bottom: 1px solid var(--line); }
+  header select, header label { font-size: .95rem; }
+  #progress { flex: 1; min-width: 8rem; height: .5rem; background: var(--line); border-radius: .25rem; overflow: hidden; }
+  #progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #count, #status { color: var(--dim); font-size: .9rem; white-space: nowrap; }
+  #status.bad { color: var(--wrong); font-weight: 600; }
+  main { max-width: 70rem; margin: 1rem auto; padding: 0 1rem 6rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: 1rem 1.25rem; }
+  .top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--dim); font-size: .9rem; }
+  h2 { margin: .25rem 0 .75rem; font-size: 1.1rem; }
+  .figure { margin: 0 0 1rem; }
+  .figure figcaption { color: var(--dim); font-size: .85rem; margin-bottom: .25rem; }
+  .figure img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: .25rem; }
+  .text label { display: flex; justify-content: space-between; color: var(--dim); font-size: .85rem; }
+  .text textarea { width: 100%; font: 14px/1.45 ui-monospace, monospace; padding: .5rem; color: var(--ink);
+                   background: var(--bg); border: 1px solid var(--line); border-radius: .25rem; resize: vertical; }
+  .text textarea.changed { border-color: var(--other); }
+  .text pre { white-space: pre-wrap; word-break: break-word; font: 14px/1.45 ui-monospace, monospace; margin: 0;
+              padding: .5rem; background: var(--bg); border-radius: .25rem; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+           border-radius: .4rem; padding: .5rem .9rem; }
+  button kbd { color: var(--dim); font-size: .8em; margin-right: .35rem; }
+  .choice { min-width: 7rem; font-weight: 600; }
+  .choice.on { color: #fff; border-color: transparent; }
+  .choice.on.c0 { background: var(--right); } .choice.on.c1 { background: var(--wrong); }
+  .choice.on.c2, .choice.on.cx { background: var(--other); }
+  .tag { padding: .3rem .7rem; font-size: .9rem; }
+  .tag.on { background: var(--accent); color: #fff; border-color: transparent; }
+  #note { width: 100%; font: inherit; padding: .5rem; border: 1px solid var(--line); border-radius: .25rem;
+          background: var(--bg); color: var(--ink); }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: .5rem; justify-content: center;
+        padding: .6rem; background: var(--card); border-top: 1px solid var(--line); }
+  nav button { min-width: 8rem; }
+  .help { color: var(--dim); font-size: .85rem; margin-top: 1rem; }
+  .empty { text-align: center; color: var(--dim); padding: 3rem 0; }
+  a.reset { color: var(--accent); cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Review desk</strong>
+  <select id="sets" aria-label="Review set"></select>
+  <label><input type="checkbox" id="unjudged"> skip judged</label>
+  <div id="progress"><div></div></div>
+  <span id="count"></span>
+  <span id="status"></span>
+</header>
+<main id="main"><p class="empty">Loading…</p></main>
+<nav>
+  <button id="prev"><kbd>←</kbd>Previous</button>
+  <button id="next">Next<kbd style="margin:0 0 0 .35rem">→</kbd></button>
+</nav>
+<script>
+"use strict";
+const TAG_KEYS = "asdfghjklzxcvbnm";
+const state = { name: null, set: null, notes: {}, at: 0, pending: new Map(), timer: null };
+const $ = (sel) => document.querySelector(sel);
+
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node[k] = v;
+  }
+  for (const kid of kids) if (kid != null) node.append(kid);
+  return node;
+}
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify(body) };
+  const res = await fetch(path, opts);
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.status === 204 ? null : res.json();
+}
+
+function status(text, bad = false) {
+  const s = $("#status");
+  s.textContent = text;
+  s.classList.toggle("bad", bad);
+}
+
+// Notes ------------------------------------------------------------------------------------------------
+
+function noteOf(id) {
+  return state.notes[id] || { verdict: "", tags: [], note: "", corrections: {} };
+}
+
+function judged(id) {
+  const n = state.notes[id];
+  return !!(n && (n.verdict || n.note || (n.tags && n.tags.length)));
+}
+
+function change(id, edit, soon = false) {
+  const n = structuredClone(noteOf(id));
+  edit(n);
+  n.at = new Date().toISOString();
+  const empty = !n.verdict && !n.note && !n.tags.length && !Object.keys(n.corrections).length;
+  if (empty) delete state.notes[id]; else state.notes[id] = n;
+  state.pending.set(id, empty ? null : n);
+  clearTimeout(state.timer);
+  state.timer = setTimeout(flush, soon ? 0 : 700);
+  status("saving…");
+  progress();
+}
+
+async function flush() {
+  const name = state.name;
+  for (const [id, note] of [...state.pending]) {
+    try {
+      await api(`/api/sets/${name}/notes`, { id, note });
+      if (state.pending.get(id) === note) state.pending.delete(id);
+    } catch (err) {
+      status(`not saved (${err.message}); retrying`, true);
+      state.timer = setTimeout(flush, 3000);
+      return;
+    }
+  }
+  status("saved");
+}
+
+window.addEventListener("beforeunload", (e) => { if (state.pending.size) { flush(); e.preventDefault(); } });
+
+// Drawing -------------------------------------------------------------------------------------------
+
+function progress() {
+  const items = state.set ? state.set.items : [];
+  const done = items.filter((i) => judged(i.id)).length;
+  $("#progress div").style.width = items.length ? `${100 * done / items.length}%` : "0";
+  $("#count").textContent = items.length ? `${state.at + 1} of ${items.length} · ${done} judged` : "";
+  const option = $("#sets").selectedOptions[0];
+  if (state.set && option) option.textContent = `${state.set.title} (${done}/${items.length})`;
+}
+
+function figure(img) {
+  const src = `/files/${state.name}/${encodeURIComponent(img.src)}`;
+  return el("figure", { class: "figure" }, el("figcaption", { textContent: img.caption }),
+            el("img", { src, alt: img.caption, loading: "eager" }));
+}
+
+function text(item, t, k) {
+  if (!t.editable) return el("div", { class: "text" }, el("label", { textContent: t.label }), el("pre", { textContent: t.text }));
+  const area = el("textarea", { rows: Math.min(8, 1 + Math.ceil(t.text.length / 90)), spellcheck: false });
+  area.value = noteOf(item.id).corrections[k] ?? t.text;
+  const mark = () => area.classList.toggle("changed", area.value !== t.text);
+  const reset = el("a", { class: "reset", textContent: "undo my edit",
+                          onclick: () => { area.value = t.text; mark(); save(); } });
+  const save = () => change(item.id, (n) => {
+    if (area.value === t.text) delete n.corrections[k]; else n.corrections[k] = area.value;
+  });
+  area.addEventListener("input", () => { mark(); save(); });
+  mark();
+  return el("div", { class: "text" }, el("label", {}, `${t.label} (edit to correct it)`, reset), area);
+}
+
+function choices(item) {
+  const n = noteOf(item.id);
+  return el("div", { class: "row" }, ...state.set.choices.map((c, i) =>
+    el("button", { class: `choice c${i < 3 ? i : "x"}${n.verdict === c ? " on" : ""}`, onclick: () => verdict(i) },
+       el("kbd", { textContent: i + 1 }), c)));
+}
+
+function tags(item) {
+  const n = noteOf(item.id);
+  return el("div", { class: "row" }, ...state.set.tags.map((t, i) =>
+    el("button", { class: `tag${n.tags.includes(t) ? " on" : ""}`, onclick: () => tag(i) },
+       el("kbd", { textContent: TAG_KEYS[i] || "" }), t)));
+}
+
+function draw() {
+  const main = $("#main");
+  const item = state.set && state.set.items[state.at];
+  if (!item) { main.replaceChildren(el("p", { class: "empty", textContent: "Nothing to review here." })); return; }
+  const note = el("textarea", { id: "note", rows: 2, placeholder: "A note, if the tags don't say it (n to type here)" });
+  note.value = noteOf(item.id).note || "";
+  note.addEventListener("input", () => change(item.id, (n) => { n.note = note.value; }));
+  main.replaceChildren(el("div", { class: "card" },
+    el("div", { class: "top" }, el("span", { textContent: `#${item.id} · ${item.heading}` }), el("span", { textContent: item.info })),
+    el("h2", { textContent: state.set.question }),
+    ...item.images.map(figure),
+    ...item.texts.map((t, k) => text(item, t, k)),
+    choices(item), tags(item), note,
+    el("p", { class: "help", textContent:
+      `Keys: 1–${state.set.choices.length} verdict (the first moves on), ${TAG_KEYS[0]}–${TAG_KEYS[state.set.tags.length - 1]} tags, ` +
+      "n note, e edit the LaTeX, Esc leave a box, ← → or [ ] move, u next unjudged." })));
+  location.hash = `${state.name}/${item.id}`;
+  progress();
+  window.scrollTo(0, 0);
+}
+
+// Actions -------------------------------------------------------------------------------------------
+
+function current() { return state.set.items[state.at]; }
+
+function verdict(i) {
+  const c = state.set.choices[i];
+  const id = current().id;
+  change(id, (n) => { n.verdict = n.verdict === c ? "" : c; }, true);
+  if (i === 0 && noteOf(id).verdict === c) setTimeout(() => move(1), 150); else draw();
+}
+
+function tag(i) {
+  const t = state.set.tags[i];
+  change(current().id, (n) => { n.tags = n.tags.includes(t) ? n.tags.filter((x) => x !== t) : [...n.tags, t]; }, true);
+  draw();
+}
+
+function move(step) {
+  const items = state.set.items;
+  let at = state.at + step;
+  while ($("#unjudged").checked && at >= 0 && at < items.length && judged(items[at].id)) at += step;
+  if (at >= 0 && at < items.length) { state.at = at; draw(); }
+  else status(step > 0 ? "that was the last" : "that was the first");
+}
+
+function nextUnjudged() {
+  const items = state.set.items;
+  for (let k = 1; k <= items.length; k++) {
+    const at = (state.at + k) % items.length;
+    if (!judged(items[at].id)) { state.at = at; draw(); return; }
+  }
+  status("all judged");
+}
+
+document.addEventListener("keydown", (e) => {
+  const typing = ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName);
+  if (e.key === "Escape") { document.activeElement.blur(); return; }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || !state.set) return;
+  const k = e.key;
+  if (/^[1-9]$/.test(k) && +k <= state.set.choices.length) verdict(+k - 1);
+  else if (k === "ArrowRight" || k === "]") move(1);
+  else if (k === "ArrowLeft" || k === "[") move(-1);
+  else if (k === "u") nextUnjudged();
+  else if (k === "n") { e.preventDefault(); $("#note").focus(); }
+  else if (k === "e") { const a = $(".text textarea"); if (a) { e.preventDefault(); a.focus(); } }
+  else if (TAG_KEYS.indexOf(k) >= 0 && TAG_KEYS.indexOf(k) < state.set.tags.length) tag(TAG_KEYS.indexOf(k));
+  else return;
+  e.preventDefault();
+});
+
+// Loading -------------------------------------------------------------------------------------------
+
+async function openSet(name, id) {
+  await flush();
+  state.name = name;
+  [state.set, state.notes] = await Promise.all([api(`/api/sets/${name}`), api(`/api/sets/${name}/notes`)]);
+  const byId = state.set.items.findIndex((i) => i.id === id);
+  const first = state.set.items.findIndex((i) => !judged(i.id));
+  state.at = byId >= 0 ? byId : Math.max(0, first);
+  $("#sets").value = name;
+  status("");
+  draw();
+}
+
+async function start() {
+  const list = await api("/api/sets");
+  const select = $("#sets");
+  select.replaceChildren(...list.map((s) =>
+    el("option", { value: s.name, textContent: `${s.title} (${s.judged}/${s.items})` })));
+  select.addEventListener("change", () => openSet(select.value));
+  if (!list.length) { $("#main").replaceChildren(el("p", { class: "empty", textContent: "No review sets yet." })); return; }
+  const [name, id] = decodeURIComponent(location.hash.slice(1)).split("/");
+  await openSet(list.some((s) => s.name === name) ? name : list[list.length - 1].name, id);
+}
+
+$("#prev").addEventListener("click", () => move(-1));
+$("#next").addEventListener("click", () => move(1));
+start().catch((err) => status(`could not load: ${err.message}`, true));
+</script>
+</body>
+</html>

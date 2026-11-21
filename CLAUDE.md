@@ -63,6 +63,8 @@ pdfLaTeX in TeX and hot-metal looks, headless LibreOffice Math or a simulated ty
 from its random grammar or from real display lines it pulls out of arXiv papers' LaTeX (RedPajama's free copy);
 `scripts/equation-bench.py` cuts the crops of its test sets of scanned old papers (`eqbench/sets/`), and
 `scripts/equation-reader.py` trains and scores the lean equation reader on them (in `/opt/doclayout-yolo`'s Python).
+`scripts/review.py` makes review sets for the owner's review desk (`reviewdesk/`, a Rust server at
+http://review.bam) and reads back the notes they leave; ask for judgements there, not with images on disk.
 See `README.md` for usage.
 
 ## External tools & build pipelines — see `docs/tools.md`

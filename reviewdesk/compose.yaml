@@ -1,0 +1,18 @@
+# The review desk, on the host's loopback for Caddy (review.bam -> 127.0.0.1:8575). Run from the repo:
+#   docker compose -f reviewdesk/compose.yaml up -d --build
+services:
+  reviewdesk:
+    build: .
+    image: pdf2latex-reviewdesk:local
+    container_name: pdf2latex-reviewdesk
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    network_mode: host          # the host has no Docker address pools left; listen on loopback only
+    environment:
+      REVIEW_ADDR: 127.0.0.1:8575
+    volumes:
+      - ../state/review:/sets
+      - ./static:/static:ro

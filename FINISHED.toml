@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "review-desk"
+title = "A review desk web page for the owner's judgements of model output"
+description = "Rust server and one-page front end at review.bam; scripts/review.py makes sets (first: equation readings) and reads the notes."
+status = "finished"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+created = 2026-11-21
+completed = 2026-11-21
+tags = []
+
+[[task]]
 id = "equation-reader-model"
 title = "Train the equation reader and plug it into the typesetter"
 description = "Encoder-decoder on the synthetic sets plus teacher LaTeX for corpus formula crops kept only when compiling it matches the crop. Within the 1 GB GPU budget. Replace placed formula pieces in typeset/ with its LaTeX when its rendering matches the original; else keep the pieces."

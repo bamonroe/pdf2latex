@@ -78,7 +78,7 @@ def region_ink(pdf, page, ours, formulas):
 
 
 def choose(pdf, page, pg, paras, loose, groups, formulas, read):
-    """({region index: reading} to set as displays, {their ink boxes}, {regions, read, ink}): every region's
+    """({region index: reading} to set as displays, {their ink boxes}, {regions, read, ink, readings, review}): every region's
     reading where the region stands alone (readings.alone) and the reading is balanced and compiles. The
     maths being right matters more than its ink matching the original's (our maths font is not the
     paper's), so ink only flags readings to review ({index: overlap}); the placed pieces are kept only for
@@ -97,6 +97,7 @@ def choose(pdf, page, pg, paras, loose, groups, formulas, read):
         else:
             ink = {}
     return shown, places, {"regions": len(groups), "read": len(shown), "ink": ink,
+                           "readings": shown,
                            "review": {k: shown[k] for k in shown if ink.get(k, 1) < REVIEW}}
 
 
@@ -141,7 +142,7 @@ def missing(log):
 def typeset_page(pdf, page, out_dir, formulas=(), read=None):
     """Typeset one page into out_dir (page-NNN.tex and .pdf); returns (pdf path or None, fits, log, equations).
     formulas are the page's display-formula boxes (0-1000 units), when the layout detector found them; read
-    (typeset.readings.reader) reads them as LaTeX, and equations counts {regions, read, ink, review} (build.choose)."""
+    (typeset.readings.reader) reads them as LaTeX, and equations counts {regions, read, ink, readings, review} (build.choose)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pg = source.read(pdf, page)

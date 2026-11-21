@@ -226,3 +226,16 @@ urgency = "normal"
 order = 280
 created = 2026-11-21
 tags = []
+
+[[task]]
+id = "equation-review-notes"
+title = "Fold the owner's review-desk notes on equation readings into training"
+description = "Read state/review/eq-40 notes (scripts/review.py notes eq-40); corrected LaTeX becomes test or training labels, tags pick the next targeted synthetic data (long displays, words in equations, bold Greek so far)."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 290
+created = 2026-11-21
+tags = []

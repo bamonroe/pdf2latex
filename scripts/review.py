@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Make review sets for the owner's review desk (reviewdesk/, http://review.bam) and read their notes.
+
+usage: scripts/dev.sh run python3 scripts/review.py COMMAND ...
+  equations SAMPLE_DIR [--name NAME] [--all]
+                    a set of the equation reader's readings on a typeset sample (scripts/typeset.py sample
+                    --equations --out SAMPLE_DIR): each formula as the paper has it and as we set it, with the
+                    LaTeX to correct; the flagged readings, or with --all every one (flagged first)
+  list              the sets and how many items of each are judged
+  notes NAME        what the owner said on a set: verdict and tag counts, then each judged item
+
+Sets live in state/review/NAME/; the desk writes the owner's notes to state/review/NAME/notes.json.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from reviews import sets  # noqa: E402
+
+
+def listing():
+    """One line per set: name, judged of total, title."""
+    for path in sorted(sets.SETS.glob("*/items.json")):
+        body = json.loads(path.read_text())
+        name = path.parent.name
+        print(f"{name}: {len(sets.notes(name))} of {len(body['items'])} judged - {body['title']}")
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = p.add_subparsers(dest="command", required=True)
+    e = sub.add_parser("equations")
+    e.add_argument("sample_dir")
+    e.add_argument("--name")
+    e.add_argument("--all", action="store_true")
+    sub.add_parser("list")
+    n = sub.add_parser("notes")
+    n.add_argument("name")
+    args = p.parse_args(argv)
+    if args.command == "equations":
+        from reviews import equations
+        name = args.name or Path(args.sample_dir).name + ("-all" if args.all else "")
+        print(equations.build(name, args.sample_dir, args.all))
+    elif args.command == "list":
+        listing()
+    else:
+        print("\n".join(sets.summary(args.name)))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

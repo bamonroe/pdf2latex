@@ -1050,6 +1050,28 @@ equation's image in, its canonical LaTeX out.
   set 4.0%, Hastings 2.4% token error (42%, 66% and 52% read exactly), its
   own validation 4.1%; `best.pt` is step 95,000 (validation 4.0%).
 
+## Review desk
+
+The owner's judgements are training signal, so they get a tool of their own rather than sheets of
+images on disk. `reviews/` writes a **review set** to `state/review/NAME/`: `items.json` (a question,
+the verdict choices, quick tags, and items that each show images and texts, a text being editable when
+the owner may correct it) and the images. `reviewdesk/` serves the sets: a small Rust (axum) server,
+since this project's web servers are Rust (CLAUDE.md), and one page, `reviewdesk/static/index.html`,
+holding its HTML, CSS and JavaScript. The page shows one item at a time and is driven from the keyboard
+(digits for verdicts, letters for tags, arrows to move). It posts each change as `{id, note}`, and the
+server rewrites `notes.json` whole through a temporary file. The sets and the page are bind-mounted, so
+new sets and page changes need no rebuild.
+
+The server runs as the `pdf2latex-reviewdesk` container, on the host network (the host's Docker address
+pools are used up), listening on loopback 127.0.0.1:8575. Caddy's `review.bam` block proxies to it, and
+it is reachable only on the tailnet, like the other `.bam` sites.
+
+The first set, `reviews/equations.py`, shows each display formula of a typeset sample as the paper has
+it and as our page sets the reader's LaTeX (200 dpi crops), with the LaTeX to correct. Flagged readings
+come first, lowest ink overlap first. The typesetter records every set reading
+(`equations_readings`) for `--all`. `scripts/review.py notes` summarises what the owner said, and a
+corrected LaTeX is an exact label for the reader's training or test data.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
@@ -1120,6 +1142,8 @@ across hardware or runtime versions without verifying it.
   scores readings of them.
 - `eqreader/` is the lean equation reader: tokens, data loading and scaling,
   framing training crops as scanned ones, model, training and reading the test sets.
+- `reviews/` writes review sets for the review desk and reads the owner's notes on them;
+  `reviewdesk/` is the desk itself (Rust server, one-page front end, container).
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,

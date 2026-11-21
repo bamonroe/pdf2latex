@@ -332,6 +332,25 @@ equations, `--mix grammar` on the grammar's only (a resumed run keeps its own);
 (its weights carried over token by token, new tokens learned from scratch);
 `--budget` (pixels) and `--token-budget` (padded tokens) size its batches; `read` takes crops cut from 300 dpi pages of 10 point text.
 
+## Review desk
+
+The review desk (see [review desk](docs/architecture.md#review-desk)) is a web page,
+<http://review.bam> on the tailnet, for judging model output one item after
+another: a verdict key (1 right, 2 wrong, 3 unsure), tag keys for what is wrong,
+a note, and the LaTeX to correct in place. Every change is saved at once. Run it,
+make a set from a typeset sample, and read the notes:
+
+```sh
+docker compose -f reviewdesk/compose.yaml up -d --build      # the server, on 127.0.0.1:8575
+scripts/dev.sh run python3 scripts/review.py equations testing/typeset/eq-40   # set eq-40: flagged readings
+scripts/dev.sh run python3 scripts/review.py equations testing/typeset/eq-40 --all   # every reading
+scripts/dev.sh run python3 scripts/review.py list
+scripts/dev.sh run python3 scripts/review.py notes eq-40
+```
+
+Caddy (`/etc/caddy/Caddyfile`) proxies `review.bam` to the server, and the
+tailnet's DNS (`/services/headscale/headscale_data/extra-records.json`) names it.
+
 ## Project task tracker
 
 ```sh
