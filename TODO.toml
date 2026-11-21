@@ -213,16 +213,3 @@ urgency = "normal"
 order = 260
 created = 2026-11-20
 tags = []
-
-[[task]]
-id = "equation-several-lines"
-title = "Read several-line displays as one aligned equation"
-description = "Lines tree node drawn in all four looks, whole displays from arXiv (several-<renderer>-v1 sets), run3 warm-started from run2 on the lines mix. Done when run3's test scores on the multi-line crops are checked."
-status = "in-progress"
-level = "task"
-parent = "read-equations"
-category = "feature"
-urgency = "normal"
-order = 270
-created = 2026-11-20
-tags = []

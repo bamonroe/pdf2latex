@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-several-lines"
+title = "Read several-line displays as one aligned equation"
+description = "Lines tree node drawn in all four looks, whole displays from arXiv (several-<renderer>-v1 sets), run3 warm-started from run2 on the lines mix. Done when run3's test scores on the multi-line crops are checked."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "feature"
+created = 2026-11-20
+completed = 2026-11-21
+tags = []
+
+[[task]]
 id = "equation-crop-context"
 title = "Teach the equation reader to ignore clipped neighbouring text in a crop"
 description = "Layout boxes padded for the test crops catch the bottom of the prose line above (Hastings p08-1 reads it as junk text like 'uucourou', 30-47 wrong tokens at every run3 check). Augment training crops with a strip of clipped prose above or below, unlabelled."
