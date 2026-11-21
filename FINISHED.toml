@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-reader-model"
+title = "Train the equation reader and plug it into the typesetter"
+description = "Encoder-decoder on the synthetic sets plus teacher LaTeX for corpus formula crops kept only when compiling it matches the crop. Within the 1 GB GPU budget. Replace placed formula pieces in typeset/ with its LaTeX when its rendering matches the original; else keep the pieces."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "feature"
+created = 2026-11-19
+completed = 2026-11-21
+tags = []
+
+[[task]]
 id = "equation-several-lines"
 title = "Read several-line displays as one aligned equation"
 description = "Lines tree node drawn in all four looks, whole displays from arXiv (several-<renderer>-v1 sets), run3 warm-started from run2 on the lines mix. Done when run3's test scores on the multi-line crops are checked."

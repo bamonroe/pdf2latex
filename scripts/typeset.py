@@ -3,12 +3,16 @@
 (see docs/architecture.md#typesetting).
 
 usage: scripts/dev.sh run python3 scripts/typeset.py COMMAND ...
-  page PDF PAGES [--out DIR]
+  page PDF PAGES [--out DIR] [--equations [MODEL]]
                     typeset pages (1-based, comma-separated) to DIR/page-NNN.tex and .pdf, and score each
                     against the original (ink overlap, words read back); DIR/overlay-NNN.png shows both
-  sample [--pages N] [--seed S] [--jobs N] [--out DIR] [--maths K]
+  sample [--pages N] [--seed S] [--jobs N] [--out DIR] [--maths K] [--equations [MODEL]]
                     typeset N random born-digital corpus pages, one per document, and summarize the scores;
                     with --maths, only pages with at least K display formulas, also scored inside them
+
+--equations reads each display formula (DocLayout-YOLO's boxes, from the corpus database) with the equation
+reader (MODEL, default state/models/eqreader/run3/best.pt) and sets the reading where its ink matches the
+original better than the placed pieces.
 
 DIR defaults to testing/typeset. Needs the corpus database for sample.
 """
@@ -19,7 +23,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus import db  # noqa: E402
-from typeset import bench, build, compare  # noqa: E402
+from typeset import bench, build, compare, readings  # noqa: E402
+
+
+def page_formulas(pdf):
+    """{page: display-formula boxes} for a corpus PDF, from the corpus database (by its path)."""
+    con = db.connect()
+    rel = str(Path(pdf).resolve().relative_to(db.ROOT))
+    row = con.execute("SELECT document_id FROM files WHERE path = ?", (rel,)).fetchone()
+    return bench.formulas(con, row[0]) if row else {}
 
 
 def main(argv):
@@ -29,24 +41,29 @@ def main(argv):
     a.add_argument("pdf")
     a.add_argument("pages")
     a.add_argument("--out", default="testing/typeset")
+    a.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
     s = sub.add_parser("sample")
     s.add_argument("--pages", type=int, default=40)
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--jobs", type=int, default=8)
     s.add_argument("--out", default="testing/typeset/sample")
     s.add_argument("--maths", type=int, default=0, help="only pages with at least this many display formulas")
+    s.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
     args = p.parse_args(argv)
     if args.command == "page":
+        boxes = page_formulas(args.pdf) if args.equations else {}
+        read = readings.reader(args.equations) if args.equations else None
         for page in (int(x) for x in args.pages.split(",")):
-            made, fits, log = build.typeset_page(args.pdf, page, args.out)
+            made, fits, log, equations = build.typeset_page(args.pdf, page, args.out, boxes.get(page, []), read)
             if not made:
                 print(f"page {page}: did not compile:", *[l for l in log.splitlines() if l.startswith("!")][:3])
                 continue
-            scores = compare.compare(args.pdf, page, made)
+            scores = compare.compare(args.pdf, page, made, boxes.get(page, []))
             compare.overlay(args.pdf, page, made, Path(args.out) / f"overlay-{page:03d}.png")
-            print(f"page {page}: {made}", json.dumps(scores))
+            print(f"page {page}: {made}", json.dumps({**scores, **equations}))
     else:
-        rows = bench.bench(db.connect(), args.out, args.pages, args.seed, args.jobs, say=lambda m: None, maths=args.maths)
+        rows = bench.bench(db.connect(), args.out, args.pages, args.seed, args.jobs, say=lambda m: None,
+                           maths=args.maths, model=args.equations)
         print(bench.summary(rows))
 
 

@@ -176,19 +176,6 @@ created = 2026-11-19
 tags = []
 
 [[task]]
-id = "equation-reader-model"
-title = "Train the equation reader and plug it into the typesetter"
-description = "Encoder-decoder on the synthetic sets plus teacher LaTeX for corpus formula crops kept only when compiling it matches the crop. Within the 1 GB GPU budget. Replace placed formula pieces in typeset/ with its LaTeX when its rendering matches the original; else keep the pieces."
-status = "active"
-level = "task"
-parent = "read-equations"
-category = "feature"
-urgency = "normal"
-order = 240
-created = 2026-11-19
-tags = []
-
-[[task]]
 id = "equation-test-set-more"
 title = "Add more scanned old papers to the equation test set"
 description = "Hastings 1970 (hot metal) is the only set. Add typewritten papers and reports, Word/WordPerfect-era scans and other journals' hot-metal maths, built as Hastings was: detect, two independent transcriptions, render-and-compare by eye (the owner does not hand-check). Fix layout misses by hand (Hastings p11 split one display into two boxes)."
@@ -212,4 +199,30 @@ category = "feature"
 urgency = "normal"
 order = 260
 created = 2026-11-20
+tags = []
+
+[[task]]
+id = "equation-display-match"
+title = "Set read formulas in a maths font matching the original's"
+description = "Readings are set in TeX's Computer Modern maths, thinner and wider than the Times-like maths of most corpus pages, so they score 0.8-0.97 ink against the placed pieces' 0.95-0.99 and 29 of 133 compiled readings are refused (typeset.build.MATCH 0.85). Pick the maths font by the page's text family (newtxmath for Times, etc.), then recheck sample --maths 3 --equations."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 270
+created = 2026-11-21
+tags = []
+
+[[task]]
+id = "equation-reader-teacher"
+title = "Train the equation reader on corpus formula crops labelled by a teacher"
+description = "Carried over from equation-reader-model: teacher LaTeX for corpus display-formula crops, kept only when compiling it matches the crop (typeset.build.region_ink-style ink check), as more real training data in the corpus's own looks."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 280
+created = 2026-11-21
 tags = []

@@ -215,6 +215,7 @@ fitted to its place, and score them against the original:
 scripts/dev.sh run python3 scripts/typeset.py page paper.pdf 6,8 --out testing/typeset
 scripts/dev.sh run python3 scripts/typeset.py sample --pages 40   # random corpus pages, summarized
 scripts/dev.sh run python3 scripts/typeset.py sample --maths 3    # pages with 3+ display formulas
+scripts/dev.sh run python3 scripts/typeset.py sample --maths 3 --equations   # formulas read as LaTeX
 ```
 
 `page` writes `page-NNN.tex` and `page-NNN.pdf` for each page (1-based) into
@@ -224,6 +225,13 @@ scripts/dev.sh run python3 scripts/typeset.py sample --maths 3    # pages with 3
 document (`--seed`, `--jobs`), into `testing/typeset/sample` and summarizes
 them; it needs the corpus database. `--maths K` takes only pages with at least
 K display formulas, which are also scored on their own (`maths_ink`).
+
+`--equations [MODEL]` (either command) reads each display formula with the
+equation reader (default `state/models/eqreader/run3/best.pt`, run on the CPU
+in `/opt/doclayout-yolo`'s Python) and sets its LaTeX in place of the placed
+pieces where the result's ink matches the original's; `sample` reports how
+many formulas were read and how many were set as read. `page` takes the
+formula boxes from the corpus database, so its PDF must be a corpus file.
 
 Maths characters are written as amsmath/amssymb commands from
 `typeset/maths_commands.tsv`. To regenerate that table from unicode-math's,

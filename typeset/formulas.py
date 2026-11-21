@@ -45,6 +45,13 @@ def inside(box, regions):
     return best
 
 
+def region_of(box, regions):
+    """The index of the region holding at least INSIDE of box's area (the most of it), or None."""
+    shares = [inside(box, [r]) for r in regions]
+    best = max(range(len(regions)), key=shares.__getitem__, default=None)
+    return best if best is not None and shares[best] >= INSIDE else None
+
+
 def is_formula(block, regions):
     return inside(block.box, regions) >= INSIDE or maths_share(block) >= MATHS_SHARE
 

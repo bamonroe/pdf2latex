@@ -631,6 +631,18 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   if it is a script). That keeps limits under operators and stacked scripts
   where they were. Italic Greek uses Unicode's maths-italic letters, since
   italic text fonts have no Greek.
+- **Read formulas** (`typeset/readings.py`, `--equations`, from
+  2026-11-21): each display-formula region is cut from the page at 300 dpi
+  and read by the equation reader (run3) at its pieces' median size. A
+  reading is set as a display, scaled to the width of the region's ink
+  (0.6–1.6 times, since the original's maths font and spacing are not ours)
+  and centred on it. A region is read only if no other region covers more
+  than 30% of it (the detector sometimes boxes two displays and one of them
+  again), and a reading is kept only if its braces, `\left`/`\right` and
+  environments close, it compiles (found by halving when the page does
+  not), and its ink inside the region overlaps the original's at least 0.85
+  or more than the pieces' does (`build.choose`: the page is compiled with
+  all pieces and with all readings, three compiles a page).
 - **Scores** (`typeset/compare.py`): both pages are rendered at 100 dpi.
   - **ink** is the harmonic mean of the share of our ink within 2 pixels of
     the original's, and the reverse.
@@ -671,6 +683,15 @@ The whole pages score ink 0.879. With maths as native commands rather
 than Unicode, formula ink is 0.899 (worst tenth 0.749), and every page
 compiles.
 
+With the formulas read by the equation reader (2026-11-21, same 40 pages,
+`--equations`): 133 of 153 formulas read and compiled, 104 set as read
+LaTeX, formula ink 0.929 (worst tenth 0.785) against 0.899 (0.749) without,
+whole-page ink 0.880 both ways, words 0.973 against 0.978 (a read
+formula's text comes back in TeX's maths fonts). The placed pieces still
+score 0.95–0.99 on most formulas, being the original's own glyphs where they
+were, but lack fraction bars and are not LaTeX; readings score 0.8–0.97,
+lighter than the original in TeX's thinner maths font.
+
 Ink is the weaker score, for three reasons:
 - **Line breaks:** reflowed paragraphs break lines in other places than
   the original, so the right words sit a word along.
@@ -683,7 +704,8 @@ Ink is the weaker score, for three reasons:
 - rules and vector drawings, including fraction bars, which the placed
   formulas lack
 - figures as image crops
-- display equations as LaTeX from the teacher
+- display equations' LaTeX for scanned pages (born-digital pages read them:
+  see read formulas above)
 - scanned pages, through the line finder and recognizer, which needs it to
   report bold and italic
 - a reflowing output mode, with sections and paragraphs in reading order,

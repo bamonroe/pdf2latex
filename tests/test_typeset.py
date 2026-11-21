@@ -56,7 +56,25 @@ def test_a_page_typesets_and_reads_back(tmp_path):
 \begin{document}\section*{A heading}Some \textbf{bold} words and a paragraph long enough to wrap across a
 line or two, so that the typesetter has to fit it back into its box on the page.\end{document}""")
     subprocess.run(["lualatex", "-interaction=nonstopmode", "in.tex"], cwd=tmp_path, capture_output=True, timeout=300)
-    made, fits, log = build.typeset_page(tmp_path / "in.pdf", 1, tmp_path / "out")
+    made, fits, log, _ = build.typeset_page(tmp_path / "in.pdf", 1, tmp_path / "out")
     assert made and all(f["lines"] == f["target"] for f in fits)
     text = subprocess.run(["pdftotext", str(made), "-"], capture_output=True, text=True).stdout
     assert "A heading" in text and "bold" in text and r"\textbf{bold}" in made.with_suffix(".tex").read_text()
+
+
+def test_a_reading_is_set_only_when_it_closes():
+    from typeset import readings
+    assert readings.balanced(r"\frac { a } { b } = \left ( x \right )")
+    assert readings.balanced(r"\begin{aligned} a & = b \\ & = c \end{aligned}")
+    assert not readings.balanced(r"\frac { a } { b")
+    assert not readings.balanced(r"\left ( x")
+    assert not readings.balanced(r"\begin{aligned} a \end{cases}")
+    put = readings.display("x = 1", (100, 200, 300, 240), 10, 792)
+    assert put.startswith(r"\put(200.00,") and r"$\displaystyle x = 1$" in put
+
+
+def test_a_block_goes_with_the_region_that_holds_it():
+    from typeset.formulas import region_of
+    regions = [(0, 0, 100, 50), (0, 60, 100, 120)]
+    assert region_of((10, 70, 90, 110), regions) == 1
+    assert region_of((200, 200, 300, 300), regions) is None

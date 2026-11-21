@@ -11,6 +11,9 @@ usage: DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equat
                     and each test set
   read [--model FILE] [--cpu] IMAGE...
                     the LaTeX of equation images cut from 300 dpi pages of 10 point text
+  read [--model FILE] [--cpu] --manifest FILE
+                    the same for a JSON-lines list of {"image": PATH, "points": SIZE} (each image's body text
+                    size), printed as JSON lines {"image", "latex"} (the typesetter's call, typeset/readings.py)
 
 OUT defaults to state/models/eqreader/run1. --mix is grammar (the random grammar's equations only) or real
 (those and the real arXiv equations, the real twice as often); a resumed run keeps its own.
@@ -60,7 +63,8 @@ def main(argv):
     r = sub.add_parser("read")
     r.add_argument("--model", default=OUT + "/best.pt")
     r.add_argument("--cpu", action="store_true")
-    r.add_argument("images", nargs="+")
+    r.add_argument("--manifest", help="JSON lines of {image, points}")
+    r.add_argument("images", nargs="*")
     a = p.parse_args(argv)
     if a.command == "train":
         cfg = {k: getattr(a, k) for k in trainer.DEFAULTS}
@@ -77,9 +81,11 @@ def main(argv):
         from PIL import Image
         from eqreader.bench import POINTS
         from eqreader.data import EM, prepare
-        images = [prepare(Image.open(f), EM / (POINTS * 300 / 72), 4) for f in a.images]
-        for f, latex in zip(a.images, trainer.reader(model, vocab, device, ckpt["config"]["budget"])(images)):
-            print(f"{f}\t{latex}")
+        todo = [json.loads(line) for line in open(a.manifest) if line.strip()] if a.manifest else \
+            [{"image": f, "points": POINTS} for f in a.images]
+        images = [prepare(Image.open(t["image"]), EM / (t["points"] * 300 / 72), 4) for t in todo]
+        for t, latex in zip(todo, trainer.reader(model, vocab, device, ckpt["config"]["budget"])(images)):
+            print(json.dumps({"image": t["image"], "latex": latex}) if a.manifest else f"{t['image']}\t{latex}")
 
 
 if __name__ == "__main__":

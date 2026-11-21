@@ -8,7 +8,7 @@ from pathlib import Path
 
 from corpus.db import ROOT
 from linedata.build import documents
-from typeset import build, compare
+from typeset import build, compare, readings
 
 
 FORMULAS = """SELECT r.page, r.x0, r.y0, r.x1, r.y1 FROM regions r JOIN runs u ON u.id = r.run_id
@@ -42,11 +42,13 @@ def sample(con, n, seed=0, maths=0):
 
 
 def one(task):
-    doc, pdf, page, maths, out = task
+    doc, pdf, page, maths, out, model = task
     t = time.time()
     row = {"document": doc, "page": page}
     try:
-        made, fits, log = build.typeset_page(pdf, page, Path(out) / str(doc), maths)
+        read = readings.reader(model) if model else None
+        made, fits, log, equations = build.typeset_page(pdf, page, Path(out) / str(doc), maths, read)
+        row.update({f"equations_{k}": v for k, v in equations.items()})
         row["missing"] = "".join(build.missing(log))
         row["compiled"] = made is not None
         done = [f for f in fits if f["lines"] is not None]
@@ -64,12 +66,14 @@ def one(task):
     return row
 
 
-def bench(con, out, n=40, seed=0, jobs=8, say=print, maths=0):
+def bench(con, out, n=40, seed=0, jobs=8, say=print, maths=0, model=None):
+    """Typeset a sample (sample) in jobs processes into out, scoring each page; model is the equation
+    reader's checkpoint, to read the display formulas (None: placed pieces only)."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     with Pool(jobs) as pool, open(out / "results.jsonl", "w") as f:
-        for row in pool.imap_unordered(one, [(*t, str(out)) for t in sample(con, n, seed, maths)]):
+        for row in pool.imap_unordered(one, [(*t, str(out), model) for t in sample(con, n, seed, maths)]):
             f.write(json.dumps(row) + "\n")
             rows.append(row)
             say(json.dumps({k: v for k, v in row.items() if k != "trace"}))
@@ -86,6 +90,9 @@ def summary(rows):
             out.append(f"{k:9s} median {v[len(v) // 2]:.3f}  p10 {v[len(v) // 10]:.3f}  p90 {v[9 * len(v) // 10]:.3f}")
     counts = {k: sum(r.get(k, 0) for r in ok) for k in ("paragraphs", "squeezed", "stretched", "shrunk", "short", "overflow")}
     out.append("paragraphs " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    if any("equations_regions" in r for r in ok):
+        eq = {k: sum(r.get(f"equations_{k}", 0) for r in ok) for k in ("regions", "read", "kept")}
+        out.append(f"display formulas {eq['regions']}, read and compiled {eq['read']}, set as read {eq['kept']}")
     gone = sorted(set("".join(r.get("missing", "") for r in ok)))
     out.append(f"characters no font could draw: {len(gone)} ({''.join(gone)[:80]})")
     return "\n".join(out)

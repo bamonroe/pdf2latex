@@ -14,6 +14,7 @@ import unicodedata
 from typeset import fonts, mathcommands
 
 FIT_TRIES = 60
+SCALE = (0.6, 1.6)          # how far a read display may be scaled to the original's width (\eqdisplay)
 STEP, SQUEEZE = 10, 150      # letter width steps and limit either way, in thousandths
 SPECIAL = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$", "&": r"\&", "#": r"\#", "%": r"\%",
            "_": r"\_", "^": r"\^{}", "~": r"\textasciitilde{}"}
@@ -26,7 +27,7 @@ PREAMBLE = r"""\RequirePackage{fix-cm}
 \input glyphtounicode
 \pdfgentounicode=1
 \usepackage{fontspec}
-\usepackage{xcolor}
+\usepackage{xcolor,graphicx}
 \usepackage{eso-pic}
 \directlua{luaotfload.add_fallback("fallback", {"Latin Modern Math:mode=node;"})}
 \setmainfont{Nimbus Roman}[RawFeature={fallback=fallback}]
@@ -36,6 +37,10 @@ PREAMBLE = r"""\RequirePackage{fix-cm}
 \setlength\parskip{0pt}
 \tolerance=3000 \hbadness=10000 \hfuzz=0.5pt
 \newsavebox\fitbox
+\newsavebox\eqbox
+\newcommand\eqdisplay[2]{%% width (bp) of the original's ink, display: scaled to it, centred on the point
+  \sbox\eqbox{#2}%%
+  \makebox(0,0){\scalebox{\fpeval{max(%(least)s, min(%(most)s, #1 / (\wd\eqbox * 72 / 72.27)))}}{\usebox\eqbox}}}
 \newdimen\fitsize
 \newcount\fittries
 \newcount\fitextend
@@ -151,12 +156,15 @@ def place(piece, page_height):
             rf"\fontsize{{{piece.size:.2f}bp}}{{{piece.size:.2f}bp}}\selectfont {run(piece.run)}}}}}")
 
 
-def document(page, paras, pieces=()):
-    """LaTeX for one page: its paragraphs (in reading order) and its formulas' pieces."""
+def document(page, paras, pieces=(), displays=()):
+    r"""LaTeX for one page: its paragraphs (in reading order), its formulas' pieces and displays (each a
+    finished \put, typeset.readings.display)."""
     used = sorted({p.family for p in [*paras, *pieces]} - {"times"})
     families = "\n".join(rf"\newfontfamily{family_command(k)}{{{fonts.FAMILIES[k][1]}}}[RawFeature={{fallback=fallback}}]"
                          for k in used)
-    body = "\n".join([put(i, p, page.height) for i, p in enumerate(paras)] + [place(q, page.height) for q in pieces])
+    body = "\n".join([put(i, p, page.height) for i, p in enumerate(paras)] + [place(q, page.height) for q in pieces]
+                     + list(displays))
     return (PREAMBLE % {"w": page.width, "h": page.height, "families": families, "tries": FIT_TRIES,
-                          "step": STEP, "narrowest": 1000 - SQUEEZE, "widest": 1000 + SQUEEZE}
+                          "step": STEP, "narrowest": 1000 - SQUEEZE, "widest": 1000 + SQUEEZE,
+                          "least": SCALE[0], "most": SCALE[1]}
             + "\\AddToShipoutPictureFG*{\\setlength\\unitlength{1bp}%\n" + body + "}\n\\null\n\\end{document}\n")
