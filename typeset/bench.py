@@ -91,8 +91,9 @@ def summary(rows):
     counts = {k: sum(r.get(k, 0) for r in ok) for k in ("paragraphs", "squeezed", "stretched", "shrunk", "short", "overflow")}
     out.append("paragraphs " + ", ".join(f"{k} {v}" for k, v in counts.items()))
     if any("equations_regions" in r for r in ok):
-        eq = {k: sum(r.get(f"equations_{k}", 0) for r in ok) for k in ("regions", "read", "kept")}
-        out.append(f"display formulas {eq['regions']}, read and compiled {eq['read']}, set as read {eq['kept']}")
+        eq = {k: sum(r.get(f"equations_{k}", 0) for r in ok) for k in ("regions", "read")}
+        flagged = sum(len(r.get("equations_review", {})) for r in ok)
+        out.append(f"display formulas {eq['regions']}, set as read LaTeX {eq['read']}, flagged to review {flagged}")
     gone = sorted(set("".join(r.get("missing", "") for r in ok)))
     out.append(f"characters no font could draw: {len(gone)} ({''.join(gone)[:80]})")
     return "\n".join(out)

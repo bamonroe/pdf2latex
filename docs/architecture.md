@@ -638,11 +638,15 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   (0.6–1.6 times, since the original's maths font and spacing are not ours)
   and centred on it. A region is read only if no other region covers more
   than 30% of it (the detector sometimes boxes two displays and one of them
-  again), and a reading is kept only if its braces, `\left`/`\right` and
-  environments close, it compiles (found by halving when the page does
-  not), and its ink inside the region overlaps the original's at least 0.85
-  or more than the pieces' does (`build.choose`: the page is compiled with
-  all pieces and with all readings, three compiles a page).
+  again). A reading is set whenever its braces, `\left`/`\right` and
+  environments close and it compiles (found by halving when the page does
+  not); the placed pieces are only for regions with no usable reading.
+  Decided 2026-11-21: the maths being right matters far more than the ink
+  matching, so ink does not choose (an ink test had refused correct
+  readings for their thinner font, leaving pieces that lack fraction bars
+  and overbars); a reading whose ink overlaps the original's less than 0.85
+  is only flagged to review (`build.REVIEW`, the bench rows'
+  `equations_review`).
 - **Scores** (`typeset/compare.py`): both pages are rendered at 100 dpi.
   - **ink** is the harmonic mean of the share of our ink within 2 pixels of
     the original's, and the reverse.
@@ -684,8 +688,9 @@ than Unicode, formula ink is 0.899 (worst tenth 0.749), and every page
 compiles.
 
 With the formulas read by the equation reader (2026-11-21, same 40 pages,
-`--equations`): 133 of 153 formulas read and compiled, 104 set as read
-LaTeX, formula ink 0.929 (worst tenth 0.785) against 0.899 (0.749) without,
+`--equations`): 133 of 153 formulas set as read LaTeX, 39 of them flagged to
+review (formula ink 0.860; while ink still chose, 104 were set and formula
+ink was 0.929, worst tenth 0.785, against 0.899 and 0.749 without),
 whole-page ink 0.880 both ways, words 0.973 against 0.978 (a read
 formula's text comes back in TeX's maths fonts). The placed pieces still
 score 0.95–0.99 on most formulas, being the original's own glyphs where they

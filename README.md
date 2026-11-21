@@ -229,8 +229,9 @@ K display formulas, which are also scored on their own (`maths_ink`).
 `--equations [MODEL]` (either command) reads each display formula with the
 equation reader (default `state/models/eqreader/run3/best.pt`, run on the CPU
 in `/opt/doclayout-yolo`'s Python) and sets its LaTeX in place of the placed
-pieces where the result's ink matches the original's; `sample` reports how
-many formulas were read and how many were set as read. `page` takes the
+pieces whenever it compiles; `sample` reports how many formulas were set as
+read LaTeX and how many are flagged to review (their ink matches the
+original's poorly; listed in `results.jsonl` as `equations_review`). `page` takes the
 formula boxes from the corpus database, so its PDF must be a corpus file.
 
 Maths characters are written as amsmath/amssymb commands from

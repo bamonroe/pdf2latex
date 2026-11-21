@@ -1,8 +1,8 @@
 """Typeset pages: write the LaTeX, compile it with LuaLaTeX, and read back how far each paragraph shrank.
 
-Given the equation reader, each display-formula region's reading is set in place of its pieces where its
-ink overlaps the original's more (typeset.readings): the page is compiled with every pieces and with every
-reading that compiles, both are drawn, and each region keeps the better.
+Given the equation reader, each display-formula region's reading is set in place of its placed pieces
+whenever it compiles (typeset.readings); readings whose ink overlaps the original's little are flagged to
+review, not dropped.
 
 LuaLaTeX's font cache goes under state/cache/texmf-var, so a fresh container does not rebuild its font
 index (a minute) on every run.
@@ -20,7 +20,7 @@ from typeset import compare, latex, paragraphs, readings, source
 
 CACHE = ROOT / "state" / "cache" / "texmf-var"
 FIT = re.compile(r"FIT (\d+) (\d+) (\d+) (\d+) (\d+) ([\d.]+)pt")
-MATCH = 0.85             # a reading's ink overlap with the original's that keeps it, even below its pieces'
+REVIEW = 0.85            # a reading whose ink overlaps the original's less than this is flagged to review
 
 
 def points_boxes(page, formulas):
@@ -78,25 +78,26 @@ def region_ink(pdf, page, ours, formulas):
 
 
 def choose(pdf, page, pg, paras, loose, groups, formulas, read):
-    """({region index: reading} to set as displays, {their ink boxes}, {regions, read, kept}): each region's
-    reading, where the region stands alone (readings.alone), the reading is balanced and compiles, and its
-    ink overlaps the original's at least MATCH, or more than its pieces' do."""
+    """({region index: reading} to set as displays, {their ink boxes}, {regions, read, ink}): every region's
+    reading where the region stands alone (readings.alone) and the reading is balanced and compiles. The
+    maths being right matters more than its ink matching the original's (our maths font is not the
+    paper's), so ink only flags readings to review ({index: overlap}); the placed pieces are kept only for
+    a region with no usable reading."""
     keys = [k for k in readings.alone(formulas) if k in groups]
     cut = readings.crops(pdf, page, [formulas[k] for k in keys])
     got = read([(img, readings.points(groups[k])) for k, (img, _) in zip(keys, cut)])
     places = dict(zip(keys, points_boxes(pg, [ink for _, ink in cut])))
     tried = {k: r for k, r in zip(keys, got) if r and readings.balanced(r)}
-    counts = {"regions": len(groups), "read": 0, "kept": 0}
     with tempfile.TemporaryDirectory(prefix="choose-") as tmp:
-        tried = compilable(tried, lambda shown: page_tex(pg, paras, loose, groups, shown, places), tmp)
-        a, b = Path(tmp) / "pieces.pdf", Path(tmp) / "read.pdf"
-        if not tried or not compiles(page_tex(pg, paras, loose, groups, {}, places), a):
-            return {}, places, counts
-        compiles(page_tex(pg, paras, loose, groups, tried, places), b)
-        before, after = region_ink(pdf, page, a, formulas), region_ink(pdf, page, b, formulas)
-    kept = {k: r for k, r in tried.items() if after[k] >= MATCH or after[k] > before[k]}
-    return kept, places, {**counts, "read": len(tried), "kept": len(kept),
-                          "ink": {k: [round(before[k], 3), round(after[k], 3)] for k in tried}}
+        shown = compilable(tried, lambda shown: page_tex(pg, paras, loose, groups, shown, places), tmp)
+        made = Path(tmp) / "read.pdf"
+        if shown and compiles(page_tex(pg, paras, loose, groups, shown, places), made):
+            after = region_ink(pdf, page, made, formulas)
+            ink = {k: round(after[k], 3) for k in shown}
+        else:
+            ink = {}
+    return shown, places, {"regions": len(groups), "read": len(shown), "ink": ink,
+                           "review": {k: shown[k] for k in shown if ink.get(k, 1) < REVIEW}}
 
 
 def compile_tex(tex, out):
@@ -140,7 +141,7 @@ def missing(log):
 def typeset_page(pdf, page, out_dir, formulas=(), read=None):
     """Typeset one page into out_dir (page-NNN.tex and .pdf); returns (pdf path or None, fits, log, equations).
     formulas are the page's display-formula boxes (0-1000 units), when the layout detector found them; read
-    (typeset.readings.reader) reads them as LaTeX, and equations counts {regions, read, kept}."""
+    (typeset.readings.reader) reads them as LaTeX, and equations counts {regions, read, ink, review} (build.choose)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pg = source.read(pdf, page)
