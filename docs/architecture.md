@@ -922,6 +922,10 @@ The length limits rose with them: the loader keeps crops up to 960 pixels high (
 over). On a first 48 validation papers: 537 displays, 533 boxes labelled, 23 cutting a display; 1.3% of
 labels are over the old 256 tokens, the longest about 400.
 
+`pages-v1` (2026-11-21, `state/build-pages-v1.sh`): 60,583 training crops from 7,248 of shard0's papers
+and 2,248 validation crops from 240 of shard3's, about 80 seconds a chunk; 4% of boxes cut a display and
+under 1% hold none.
+
 ## Equation test set
 
 The equation reader is judged on scanned old papers, never on rendered
