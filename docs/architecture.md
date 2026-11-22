@@ -897,6 +897,31 @@ typesetter.
   each renderer's quarter): pdfLaTeX and hot metal drew 98.9% (the rest fail
   to compile), the typewriter all of them, LibreOffice 92.4%.
 
+### Detector-cut crops
+
+Decided 2026-11-21, at the owner's suggestion: the reader should train on crops cut the way it will meet
+them, by the layout detector, rather than on tight renders framed by guesswork (eqreader/scan.py's fake
+neighbours and margins, a four-line cap). So `equations/pages.py` sets a RedPajama paper's headings, prose
+(inline maths kept where the tree can say it) and whole displays (`equations/papers.py`, any number of
+lines) as pages in our own template, varying the maths font, size, columns, margins and line spacing; the
+paper's own preamble is not used, since arXiv papers rarely compile without their private packages.
+
+Each document is compiled twice from one source, identical but for colour: in black for the detector and
+the crops, and with display k's maths in the exact colour (k, 0, 200), drawn without antialiasing, which
+gives each display's ink box on its page. DocLayout-YOLO boxes the black pages (150 dpi, as the corpus),
+and each `isolate_formula` box is cut at 300 dpi with eqbench.crops' padding, exactly as the typesetter
+cuts a real page's (`equations/detected.py`). A box's label is every display whose ink lies inside the
+cut (97%), in reading order, several joined as one aligned environment; a box cutting through a display
+(3% to 97% inside) or holding none is left out and counted. `equations/pageset.py` runs this a chunk of
+48 papers at a time: the papers set in parallel, their pages boxed by one detector process, the crops
+written as one tar (`renderer: "page"`). The loader gives page crops the print's texture only
+(`eqreader.data.textured`), their margins and neighbours being real.
+
+The length limits rose with them: the loader keeps crops up to 960 pixels high (about eight lines) and
+600 tokens, and the model reads up to 640 (`max_len`; a warm start carries the old run's positions
+over). On a first 48 validation papers: 537 displays, 533 boxes labelled, 23 cutting a display; 1.3% of
+labels are over the old 256 tokens, the longest about 400.
+
 ## Equation test set
 
 The equation reader is judged on scanned old papers, never on rendered
@@ -1144,7 +1169,8 @@ across hardware or runtime versions without verifying it.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
   drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,
-  pen shapes, ink), and the datasets' shards.
+  pen shapes, ink), and the datasets' shards; and detector-cut crops: papers as pages (`papers`, `pages`),
+  boxes matched to displays (`detected`) and their build (`pageset`).
 - `eqbench/` holds the equation test sets (`sets/`), cuts their crops and
   scores readings of them.
 - `eqreader/` is the lean equation reader: tokens, data loading and scaling,

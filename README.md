@@ -302,6 +302,18 @@ scripts/dev.sh run python3 scripts/equations.py build --source state/arxiv/equat
     --count 34000 --jobs 6 --out state/equations/several-typewriter-v1
 ```
 
+Detector-cut crops (see [detector-cut crops](docs/architecture.md#detector-cut-crops)) set papers as whole
+pages, box their equations with the layout detector and label each box with the true LaTeX of the displays
+inside it. They need the GPU for the detector; check a sample on the review desk before training on them:
+
+```sh
+DEV_GPU=1 scripts/dev.sh run python3 scripts/equations.py pages --shard state/arxiv/rp-sample/shard0.jsonl \
+    --count 60000 > state/logs/pages-v1-train.log 2>&1                  # to state/equations/pages-v1/train/
+DEV_GPU=1 scripts/dev.sh run python3 scripts/equations.py pages --shard state/arxiv/rp-sample/shard3.jsonl \
+    --split val --count 2000
+scripts/dev.sh run python3 scripts/review.py pages state/equations/pages-v1 --count 60
+```
+
 ## Equation test set
 
 The equation reader's test set is display equations from scanned old papers,

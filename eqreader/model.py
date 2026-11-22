@@ -31,7 +31,7 @@ def positions(h, w, dim, device):
 
 
 class EquationReader(nn.Module):
-    def __init__(self, classes, dim=256, enc_layers=4, dec_layers=4, heads=8, max_len=320):
+    def __init__(self, classes, dim=256, enc_layers=4, dec_layers=4, heads=8, max_len=640):
         super().__init__()
         self.config = {"classes": classes, "dim": dim, "enc_layers": enc_layers, "dec_layers": dec_layers,
                        "heads": heads, "max_len": max_len}

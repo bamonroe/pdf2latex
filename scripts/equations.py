@@ -15,6 +15,12 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
                     pull the display lines the equation tree can say out of RedPajama arXiv shards (JSONL)
                     into DIR/train.jsonl and DIR/val.jsonl, with DIR/summary.json, and the whole several-line
                     displays into DIR/several/ (a source of their own)
+  pages --shard SHARD [--split train|val] [--count N] [--jobs N] [--device cuda|cpu] [--out ROOT]
+                    set SHARD's papers (RedPajama arXiv JSONL) as whole pages in our own template, box their
+                    equations with the layout detector (DocLayout-YOLO), and write each box's 300 dpi crop,
+                    labelled with the true LaTeX of the displays inside it, as tars under ROOT/<split>/ until
+                    N crops are written (resuming after the chunks already there); ROOT defaults to
+                    state/equations/pages-v1. Run with DEV_GPU=1 for --device cuda (the default)
 
 R is pdflatex (default), hotmetal, libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
 pdflatex, state/equations/libreoffice-v1 for libreoffice and
@@ -22,6 +28,7 @@ state/equations/typewriter-v2 for typewriter and state/equations/hotmetal-v1 for
 state/equations/arxiv-R-v1.
 """
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -68,9 +75,21 @@ def main(argv):
     a = sub.add_parser("arxiv")
     a.add_argument("--out", default="state/arxiv/equations-v1")
     a.add_argument("shards", nargs="+")
+    g = sub.add_parser("pages")
+    g.add_argument("--shard", required=True)
+    g.add_argument("--split", choices=("train", "val"), default="train")
+    g.add_argument("--count", type=int, default=50_000)
+    g.add_argument("--jobs", type=int, default=6)
+    g.add_argument("--device", default="cuda")
+    g.add_argument("--out", default="state/equations/pages-v1")
     args = p.parse_args(argv)
     if args.command == "sample":
         sample(args.count, args.seed, args.renderer, args.style, args.out)
+    elif args.command == "pages":
+        from equations import pageset
+        totals = pageset.build(args.shard, args.out, args.split, args.count, args.jobs, args.device,
+                               say=lambda m: print(m, flush=True))
+        print(json.dumps(totals))
     elif args.command == "arxiv":
         from equations import arxiv
         summary = arxiv.collect(args.shards, args.out, say=lambda m: print(m, flush=True))

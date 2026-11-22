@@ -252,3 +252,16 @@ urgency = "normal"
 order = 300
 created = 2026-11-21
 tags = []
+
+[[task]]
+id = "equation-detector-crops"
+title = "Train the equation reader on detector-cut crops of papers set as pages"
+description = "equations/pages.py, detected.py, pageset.py: arXiv papers set as pages, DocLayout-YOLO boxes their equations, each box labelled with the displays inside it. Build pages-v1, have the owner check a sample on the review desk, then warm-start a run from run3."
+status = "in-progress"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 310
+created = 2026-11-21
+tags = []

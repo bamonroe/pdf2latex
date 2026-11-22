@@ -32,8 +32,9 @@ MIXES = {"grammar": {name: (root, 1) for name, root in ROOTS.items()},
                    **{name: (root, 1) for name, root in SEVERAL.items()}}}
 EM = 28                    # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
-MAX_H, MAX_W = 480, 1600   # larger equations (after scaling) are left out (480: four lines)
-MAX_TOKENS = 256
+MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,
+                           # four, until detector-cut page crops brought longer displays, 2026-11-21)
+MAX_TOKENS = 600           # was 256; the longest page crops run to about 400 tokens
 OLD_CASES = "\\{ \\begin{cases}"      # sets built before 2026-11-20 drew cases with a second brace
 STRIDE = 8                 # image pixels per encoder position, each way (eqreader.model)
 
@@ -102,6 +103,14 @@ def framed(img, scale, s, recent):
     return 1.0 - np.asarray(out, dtype=np.float32) / 255.0
 
 
+def textured(img, scale, s):
+    """A training array of a crop cut from a whole page (equations/detected.py): img scaled by scale with the
+    print's texture only (eqreader.scan.texture), ink 1."""
+    img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.BILINEAR)
+    out = scan.texture(img, random.Random(s))
+    return 1.0 - np.asarray(out, dtype=np.float32) / 255.0
+
+
 def fits(x, ids):
     return x.shape[0] <= MAX_H and x.shape[1] <= MAX_W and len(ids) <= MAX_TOKENS
 
@@ -120,7 +129,10 @@ def examples(root, split, vocab, epoch=0, part=(0, 1), damage=None, jitter=True)
             rng = random.Random(s)
             img = degrade_line(Image.open(io.BytesIO(png)).convert("L"), damage or profile(rng), s)
             scale = EM / em_pixels(meta) * (rng.uniform(1 - JITTER, 1 + JITTER) if jitter else 1)
-            x = framed(img, scale, s, recent) if jitter else prepare(img, scale, 4)
+            if meta["renderer"] == "page":      # cut from a whole page: its margins and neighbours are real
+                x = textured(img, scale, s) if jitter else prepare(img, scale, 0)
+            else:
+                x = framed(img, scale, s, recent) if jitter else prepare(img, scale, 4)
             if fits(x, ids):
                 yield f"{meta['renderer']}/{path.stem}/{key}", x, ids, latex
 

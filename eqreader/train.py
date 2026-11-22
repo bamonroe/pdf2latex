@@ -112,7 +112,7 @@ def setup(out, roots, cfg):
 def warm_start(model, vocab, path):
     """Start from another run's weights (our own reader, not a pretrained model): every weight is copied,
     and the token embedding (tied to the output layer) row by row for the tokens both vocabularies have;
-    new tokens keep their fresh rows."""
+    new tokens keep their fresh rows, as do positions past the old run's longest."""
     ckpt = torch.load(path, map_location="cpu", weights_only=False)
     old = {t: i for i, t in enumerate(ckpt["tokens"])}
     state = model.state_dict()
@@ -121,6 +121,9 @@ def warm_start(model, vocab, path):
             for i, t in enumerate(vocab.tokens):
                 if t in old:
                     state[name][i] = weight[old[t]]
+        elif name == "place.weight":        # positions: the old run's first ones, any further ones fresh
+            n = min(len(weight), len(state[name]))
+            state[name][:n] = weight[:n]
         else:
             state[name] = weight
     model.load_state_dict(state)
