@@ -256,7 +256,7 @@ tags = []
 [[task]]
 id = "equation-detector-crops"
 title = "Train the equation reader on detector-cut crops of papers set as pages"
-description = "equations/pages.py, detected.py, pageset.py: arXiv papers set as pages, DocLayout-YOLO boxes their equations, each box labelled with the displays inside it. Build pages-v1, have the owner check a sample on the review desk, then warm-start a run from run3."
+description = "equations/pages.py, detected.py, pageset.py: arXiv papers set as pages, DocLayout-YOLO boxes their equations, each box labelled with the displays inside it. pages-v1 built (60,583 train, 2,248 val); the owner checked 60 crops on the review desk, all right. run4 (2026-11-22, warm-started from run3, --mix pages, lr 5e-4) stopped at step 50k: page crops reached 5.6% TER / 68% exact, but the scans stayed behind run3 (1982 8.5% vs 5.0%, 1958 5.3% vs 4.0%). Next, if the owner agrees: restart from run3 with lr about 1.25e-4, short warm-up, 50k steps."
 status = "in-progress"
 level = "task"
 parent = "read-equations"
