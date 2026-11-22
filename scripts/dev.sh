@@ -38,6 +38,17 @@ if [[ "${DEV_GPU:-0}" == 1 ]]; then
     fi
 fi
 if [[ -t 0 && -t 1 ]]; then
-    args+=(-it)
+    exec "$engine" "${args[@]}" -it "$image" "$@"
 fi
-exec "$engine" "${args[@]}" "$image" "$@"
+# Not on a terminal: stopping this script must stop the container too. Killing the client alone leaves
+# the container running (2026-11-21: a timed-out build kept writing beside its restart).
+name="pdf2latex-dev-$$-$RANDOM"
+trap '"$engine" stop --time 5 "$name" >/dev/null 2>&1' TERM INT HUP
+"$engine" "${args[@]}" --name "$name" "$image" "$@" &
+child=$!
+wait "$child"
+status=$?
+if kill -0 "$child" 2>/dev/null; then      # wait was cut short by a signal: let the stop finish
+    wait "$child"
+fi
+exit "$status"
