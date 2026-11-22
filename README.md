@@ -340,7 +340,7 @@ scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py rea
 `train` resumes `last.pt` when it is there and stops at `--steps` or
 `--until TIME`; `--mix real` (the default) trains on the grammar's and the real
 equations, `--mix grammar` on the grammar's only (a resumed run keeps its own);
-`--mix lines` on those and on whole several-line displays (`several-<renderer>-v1`); `--init FILE` starts a new run from another run's checkpoint
+`--mix lines` on those and on whole several-line displays (`several-<renderer>-v1`); `--mix pages` on those and, for a third of its crops, the detector-cut page crops (`pages-v1`); `--init FILE` starts a new run from another run's checkpoint
 (its weights carried over token by token, new tokens learned from scratch);
 `--budget` (pixels) and `--token-budget` (padded tokens) size its batches; `read` takes crops cut from 300 dpi pages of 10 point text.
 
