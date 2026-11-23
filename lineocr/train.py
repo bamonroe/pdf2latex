@@ -19,7 +19,7 @@ from torch.utils.data import DataLoader, IterableDataset, get_worker_info
 
 from lineocr import charset as charsets
 from lineocr import data
-from lineocr.metrics import Rates
+from common.metrics import Rates
 from lineocr.model import LineOCR
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # batch widths vary; less waste

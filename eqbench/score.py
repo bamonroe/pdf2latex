@@ -5,7 +5,7 @@ the image does not settle) left out and a few spellings of one symbol made one. 
 token edit distance over the label's length, and the share of equations read exactly (as loose tokens)."""
 import re
 
-from lineocr.metrics import distance
+from common.metrics import distance
 
 TOKEN = re.compile(r"\\(?:begin|end)\{[a-zA-Z*]+\}|\\[a-zA-Z]+|\\.|[^\s{}]")      # an environment is one token
 DROPPED = {"\\left", "\\right", "\\big", "\\Big", "\\bigg", "\\Bigg", "\\bigl", "\\bigr", "\\Bigl", "\\Bigr",

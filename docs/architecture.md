@@ -1209,6 +1209,8 @@ across hardware or runtime versions without verifying it.
   `scripts/dev.sh` bind-mounts the link's target at `/workspace/state`. Superseded sets and runs are archived, same layout, in
   `/storage/pdf2latex-archive/` (on the hard drives): `equations/arxiv-*-v1`, `arxiv-typewriter-v2`,
   `typewriter-v1` and `models/eqreader/run1`, `run2`, `run4`, `run3-init.pt` (moved 2026-11-22).
+- `common/` holds what every package shares: reading the datasets' tar shards (`shards`) and edit
+  distance and error rates (`metrics`).
 - `scratch/` (not in Git) is throwaway output: the default `--out` of `scripts/equations.py sample` and
   `scripts/typeset.py`, and one-off checks. Nothing in it is load-bearing.
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,

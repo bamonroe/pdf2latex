@@ -14,7 +14,7 @@ from PIL import Image
 
 from layoutbench.degrade import degrade_line
 from lineocr.charset import normalize, plain
-from lineocr.shards import samples, shards
+from common.shards import samples, shards
 
 HEIGHT = 40
 MAX_WIDTH = 2000           # wider lines (after scaling) are left out

@@ -19,7 +19,7 @@ from PIL import Image, ImageOps
 from eqreader import scan
 from layoutbench.degrade import degrade_line
 from lineocr.data import profile
-from lineocr.shards import samples, shards
+from common.shards import samples, shards
 
 ROOTS = {"pdflatex": "state/equations/v1", "hotmetal": "state/equations/hotmetal-v1",
          "libreoffice": "state/equations/libreoffice-v1", "typewriter": "state/equations/typewriter-v2"}

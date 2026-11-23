@@ -1,7 +1,7 @@
 """Build a set of detector-cut equation crops (equations/detected.py) from RedPajama's arXiv papers: papers are
 set as pages a chunk at a time in parallel (equations/pages.py), the chunk's pages are boxed by one
 DocLayout-YOLO process, and each labelled box's crop goes into the chunk's tar, <out>/<split>/<chunk>.tar,
-in the layout the reader's loader reads (lineocr.shards). Work files are removed as each chunk is written.
+in the layout the reader's loader reads (common.shards). Work files are removed as each chunk is written.
 """
 import hashlib
 import json
@@ -14,7 +14,7 @@ from pathlib import Path
 from equations import arxiv, detected, pages, papers
 from equations.build import add
 from layoutbench.tools.doclayout import detect_many
-from lineocr.shards import samples, shards
+from common.shards import samples, shards
 
 CHUNK = 48          # papers a chunk (one tar)
 

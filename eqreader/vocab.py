@@ -6,7 +6,7 @@ import json
 from collections import Counter
 from multiprocessing import Pool
 
-from lineocr.shards import samples, shards
+from common.shards import samples, shards
 
 SPECIAL = ("<pad>", "<s>", "</s>")
 PAD, BOS, EOS = 0, 1, 2

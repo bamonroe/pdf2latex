@@ -11,7 +11,7 @@ import random
 
 from PIL import Image, ImageFilter
 
-from lineocr.shards import samples, shards
+from common.shards import samples, shards
 
 PROSE_ROOT = "state/lines/v1"   # born-digital text lines at 300 dpi (scripts/line-data.py)
 PROSE_EM = 300 * 10 / 72        # their em in pixels, taken as 10 point text

@@ -9,7 +9,7 @@ import unicodedata
 from collections import Counter
 from multiprocessing import Pool
 
-from lineocr.shards import samples, shards
+from common.shards import samples, shards
 
 MIN_COUNT = 50
 BLANK = 0

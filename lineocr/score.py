@@ -15,9 +15,9 @@ from PIL import Image
 
 from lineocr import charset as charsets
 from lineocr import data
-from lineocr.metrics import Rates
+from common.metrics import Rates
 from lineocr.model import LineOCR
-from lineocr.shards import samples, shards
+from common.shards import samples, shards
 from layoutbench.degrade import degrade_line
 
 

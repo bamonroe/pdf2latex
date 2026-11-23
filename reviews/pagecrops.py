@@ -6,7 +6,7 @@ import random
 from PIL import Image
 
 from equations.render import render
-from lineocr.shards import samples, shards
+from common.shards import samples, shards
 from reviews import sets
 
 QUESTION = "Is the label exactly the maths in the crop: every equation in it, nothing more?"

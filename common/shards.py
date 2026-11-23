@@ -1,4 +1,4 @@
-"""Reading the line dataset's tars (state/lines/<version>/<split>/<document>.tar, WebDataset layout)."""
+"""Reading the datasets' tars (<root>/<split>/<name>.tar, WebDataset layout): lines, equations and page crops."""
 import json
 import tarfile
 from pathlib import Path

@@ -19,7 +19,7 @@ from torch.utils.data import DataLoader, IterableDataset, get_worker_info
 from eqreader import bench, data, vocab as vocabs
 from eqreader.model import EquationReader
 from eqreader.vocab import PAD
-from lineocr.metrics import distance
+from common.metrics import distance
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 DEFAULTS = {"budget": 500000, "accumulate": 4, "lr": 5e-4, "warmup": 2000, "steps": 150000, "eval_every": 5000,

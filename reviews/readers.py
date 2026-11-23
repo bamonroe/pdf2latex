@@ -8,7 +8,7 @@ from pathlib import Path
 from eqbench.crops import load
 from eqbench.score import loose
 from equations.render import render
-from lineocr.metrics import distance
+from common.metrics import distance
 from reviews import sets
 
 QUESTION = "Which models read the crop exactly? (correct the true LaTeX if it is wrong)"

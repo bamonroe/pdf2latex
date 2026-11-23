@@ -7,7 +7,8 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from lineocr import charset, data, metrics, shards
+from common import metrics, shards
+from lineocr import charset, data
 
 
 def test_labels_are_normalized_but_keep_what_looks_different():
