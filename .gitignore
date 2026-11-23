@@ -3,6 +3,6 @@ __pycache__/
 /data/
 
 /testing/
-/state/
+/state
 /reviewdesk/target/
 /reviewdesk/.cargo/

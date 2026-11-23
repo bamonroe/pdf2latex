@@ -27,6 +27,10 @@ if [[ "${engine##*/}" == podman ]]; then
     args+=(--userns=keep-id)
 fi
 args+=(--user "$(id -u):$(id -g)")
+if [[ -L "$root/state" ]]; then
+    # state/ may live on another disk (a symlink); mount its target where the repo expects it.
+    args+=(--mount "type=bind,source=$(readlink -f "$root/state"),target=/workspace/state")
+fi
 if [[ -d "$root/data" ]]; then
     args+=(--mount "type=bind,source=$root/data,target=/workspace/data,readonly")
 fi
