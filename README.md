@@ -167,7 +167,7 @@ scripts/dev.sh run python3 scripts/line-data.py build --jobs 20 2> state/logs/li
 scripts/dev.sh run python3 scripts/line-data.py summary   # lines kept and dropped, by split and reason
 ```
 
-It writes `state/lines/v1/` (about 10 GB; since 2026-11-23 archived, see [the layout](docs/architecture.md)), one tar per document, and skips
+It writes `state/lines/v1/` (about 10 GB; deleted 2026-11-23 to save space, so run this again before training), one tar per document, and skips
 documents already built, so it can be interrupted and rerun. `--limit N`
 builds at most N documents, `--documents 12,40` only those, and `--out DIR`
 writes elsewhere. To rebuild a document, delete its tar. What is kept, flagged
