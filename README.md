@@ -312,6 +312,7 @@ DEV_GPU=1 scripts/dev.sh run python3 scripts/equations.py pages --shard state/ar
 DEV_GPU=1 scripts/dev.sh run python3 scripts/equations.py pages --shard state/arxiv/rp-sample/shard3.jsonl \
     --split val --count 2000
 scripts/dev.sh run python3 scripts/review.py pages state/equations/pages-v1 --count 60
+scripts/dev.sh run python3 scripts/equations.py pages-long      # its crops of 2+ lines, to pages-long-v1
 ```
 
 ## Equation test set
@@ -340,7 +341,7 @@ scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py rea
 `train` resumes `last.pt` when it is there and stops at `--steps` or
 `--until TIME`; `--mix real` (the default) trains on the grammar's and the real
 equations, `--mix grammar` on the grammar's only (a resumed run keeps its own);
-`--mix lines` on those and on whole several-line displays (`several-<renderer>-v1`); `--mix pages` on those and, for a third of its crops, the detector-cut page crops (`pages-v1`); `--init FILE` starts a new run from another run's checkpoint
+`--mix lines` on those and on whole several-line displays (`several-<renderer>-v1`); `--mix pages` on those and, for a third of its crops, the detector-cut page crops (`pages-v1`); `--mix long` on those and, weighted up, their crops of two lines or more (`pages-long-v1`); `--init FILE` starts a new run from another run's checkpoint
 (its weights carried over token by token, new tokens learned from scratch);
 `--budget` (pixels) and `--token-budget` (padded tokens) size its batches; `read` takes crops cut from 300 dpi pages of 10 point text.
 

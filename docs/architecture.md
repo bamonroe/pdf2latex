@@ -926,6 +926,15 @@ labels are over the old 256 tokens, the longest about 400.
 and 2,248 validation crops from 240 of shard3's, about 80 seconds a chunk; 4% of boxes cut a display and
 under 1% hold none.
 
+Long equations are few: 81% of the validation crops are one line, 11% two, 8% three or more. Scored by
+line count on those 2,248 crops (2026-11-22), run3 left lines out of 40 of the 171 crops of three lines
+or more (TER 12.8% at three lines, 23.3% at five or more); run5 at about 25k steps, warm-started on
+`--mix pages` at lr 1.25e-4, left out 16 (4.8%, 8.1%), and about level on one-line crops. The scanned
+test sets have only 25 equations of two lines or more, too few to show it. So `pages-long-v1`
+(`scripts/equations.py pages-long`: 12,067 training and 428 validation crops of two lines or more,
+copied from `pages-v1`) and `--mix long`, which adds them at weight 4, raise the long crops' share of
+training from about 6% to about 20%.
+
 ## Equation test set
 
 The equation reader is judged on scanned old papers, never on rendered

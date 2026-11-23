@@ -40,3 +40,18 @@ def test_displays_boxed_together_are_one_aligned_label():
     assert detected.joined(["a = b"]) == "a = b"
     two = detected.joined(["a = b", "\\begin{aligned} c & = d \\\\ e & = f \\end{aligned}"])
     assert two == "\\begin{aligned} a = b \\\\ c & = d \\\\ e & = f \\end{aligned}"
+
+
+def test_only_crops_of_several_lines_are_copied_to_the_long_set(tmp_path):
+    import io, json, tarfile
+    from equations import pageset
+    from equations.build import add
+    (tmp_path / "src" / "train").mkdir(parents=True)
+    (tmp_path / "src" / "val").mkdir()
+    with tarfile.open(tmp_path / "src" / "train" / "0.tar", "w") as tar:
+        for key, latex in (("a", "x = y"), ("b", "\\begin{aligned} x \\\\ y \\end{aligned}")):
+            add(tar, f"{key}.png", b"png")
+            add(tar, f"{key}.json", json.dumps({"latex": latex}).encode())
+    assert pageset.longer(tmp_path / "src", tmp_path / "out") == {"train": 1}
+    with tarfile.open(tmp_path / "out" / "train" / "0.tar") as tar:
+        assert tar.getnames() == ["b.png", "b.json"]

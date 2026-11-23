@@ -32,6 +32,8 @@ MIXES = {"grammar": {name: (root, 1) for name, root in ROOTS.items()},
                    **{name: (root, 1) for name, root in SEVERAL.items()}}}
 PAGES = {"pages": "state/equations/pages-v1"}   # detector-cut crops of papers set as pages (equations/detected.py)
 MIXES["pages"] = {**MIXES["lines"], **{name: (root, 8) for name, root in PAGES.items()}}   # a third page crops
+LONG = {"pages-long": "state/equations/pages-long-v1"}   # pages-v1's crops of two lines or more (pageset.longer)
+MIXES["long"] = {**MIXES["pages"], **{name: (root, 4) for name, root in LONG.items()}}  # a seventh more of them
 EM = 28                    # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,

@@ -14,6 +14,7 @@ from pathlib import Path
 from equations import arxiv, detected, pages, papers
 from equations.build import add
 from layoutbench.tools.doclayout import detect_many
+from lineocr.shards import samples, shards
 
 CHUNK = 48          # papers a chunk (one tar)
 
@@ -97,3 +98,25 @@ def build(shard, out, split, count, jobs=6, device="cuda", skip=0, say=print):
             totals.update(chunk(batch, root, n, pool, device))
             say(json.dumps({"chunk": n, **totals}))
     return dict(totals)
+
+
+def lines(latex):
+    """How many lines a label has: its top-level row breaks plus one."""
+    return latex.count("\\\\") + 1
+
+
+def longer(src, out, least=2):
+    """Copy a page set's crops whose label has at least least lines to out, tar for tar, so a training mix can
+    weight the long equations up; returns {split: crops copied}."""
+    copied = Counter()
+    for split in ("train", "val"):
+        (Path(out) / split).mkdir(parents=True, exist_ok=True)
+        for path in shards(src, split):
+            with tarfile.open(Path(out) / split / path.name, "w") as tar:
+                for key, png, meta in samples(path):
+                    if png is None or lines(meta["latex"]) < least:
+                        continue
+                    add(tar, f"{key}.png", png)
+                    add(tar, f"{key}.json", json.dumps(meta, ensure_ascii=False).encode())
+                    copied[split] += 1
+    return dict(copied)

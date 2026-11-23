@@ -21,6 +21,9 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
                     labelled with the true LaTeX of the displays inside it, as tars under ROOT/<split>/ until
                     N crops are written (resuming after the chunks already there); ROOT defaults to
                     state/equations/pages-v1. Run with DEV_GPU=1 for --device cuda (the default)
+  pages-long [--source ROOT] [--out ROOT] [--least N]
+                    copy a page set's crops whose label has N lines or more (default 2) to their own set,
+                    state/equations/pages-long-v1 by default, so the long mix can weight them up
 
 R is pdflatex (default), hotmetal, libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
 pdflatex, state/equations/libreoffice-v1 for libreoffice and
@@ -82,6 +85,10 @@ def main(argv):
     g.add_argument("--jobs", type=int, default=6)
     g.add_argument("--device", default="cuda")
     g.add_argument("--out", default="state/equations/pages-v1")
+    lg = sub.add_parser("pages-long")
+    lg.add_argument("--source", default="state/equations/pages-v1")
+    lg.add_argument("--out", default="state/equations/pages-long-v1")
+    lg.add_argument("--least", type=int, default=2)
     args = p.parse_args(argv)
     if args.command == "sample":
         sample(args.count, args.seed, args.renderer, args.style, args.out)
@@ -90,6 +97,9 @@ def main(argv):
         totals = pageset.build(args.shard, args.out, args.split, args.count, args.jobs, args.device,
                                say=lambda m: print(m, flush=True))
         print(json.dumps(totals))
+    elif args.command == "pages-long":
+        from equations import pageset
+        print(json.dumps(pageset.longer(args.source, args.out, args.least)))
     elif args.command == "arxiv":
         from equations import arxiv
         summary = arxiv.collect(args.shards, args.out, say=lambda m: print(m, flush=True))
