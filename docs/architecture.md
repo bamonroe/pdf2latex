@@ -1206,11 +1206,11 @@ across hardware or runtime versions without verifying it.
 - `state/` (not in Git) holds the corpus database, the line data and trained
   models (`state/models/`). Since 2026-11-23 it is a symlink to the NVMe btrfs subvolume
   `/mnt/nvme/@pdf2latex-state` (not snapshotted by btrbk; the SATA disk was 87% full), and
-  `scripts/dev.sh` bind-mounts the link's target at `/workspace/state`. Superseded sets and runs are archived, same layout, in
-  `/storage/pdf2latex-archive/` (on the hard drives): `equations/arxiv-*-v1`, `arxiv-typewriter-v2`,
-  `typewriter-v1` and `models/eqreader/run1`, `run2`, `run4`, `run3-init.pt` (moved 2026-11-22). On 2026-11-23 `arxiv/equations-v1`, `models/eqreader/run5`, the corpus database's two
-  pre-layout backups, the old `testing/` benchmark outputs and the line data `state/lines/v1` were deleted,
-  not kept: rebuild the line data with `scripts/line-data.py` before retraining or benchmarking the line reader.
+  `scripts/dev.sh` bind-mounts the link's target at `/workspace/state`. Superseded sets and runs are deleted, not
+  archived (2026-11-22/23): the arXiv `v1` sets, `arxiv-typewriter-v2`, `typewriter-v1`, `arxiv/equations-v1`,
+  eqreader `run1`, `run2`, `run4`, `run5`, the corpus database's pre-layout backups, the old `testing/`
+  benchmark outputs and the line data `state/lines/v1` (rebuild it with `scripts/line-data.py` before
+  retraining or benchmarking the line reader).
 - `common/` holds what every package shares: reading the datasets' tar shards (`shards`) and edit
   distance and error rates (`metrics`).
 - `scratch/` (not in Git) is throwaway output: the default `--out` of `scripts/equations.py sample` and
