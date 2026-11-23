@@ -265,3 +265,16 @@ urgency = "normal"
 order = 310
 created = 2026-11-21
 tags = []
+
+[[task]]
+id = "equation-typewriter-conventions"
+title = "Teach the reader 1950s typewriter conventions"
+description = "From the owner's review of davidson-marschak-1958-models (2026-11-23): typed papers underline each word for emphasis (if and only if), type footnote marks inline after an equation (*/, not maths), type small circles for product operators, and their scans add specks read as periods. Add these to the typewriter renderer's synthetic data (footnote marks with a label that leaves them out). Low priority: most papers the tool will read are newer; the 1958 set is a check, not the deciding score between models."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "low"
+order = 320
+created = 2026-11-23
+tags = []
