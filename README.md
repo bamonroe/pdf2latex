@@ -294,8 +294,12 @@ for r in pdflatex hotmetal libreoffice typewriter; do
 done                                            # to state/equations/arxiv-<renderer>-v1/
 ```
 
+The sets the reader trains on now are rebuilt by the recipes in `scripts/datasets/` (each runs from anywhere
+and logs to `state/logs/`): `arxiv-v3.sh` (250,000 lines per look from `state/arxiv/equations-v2`),
+`several-v1.sh`, `typewriter-v2.sh`, `pages-v1.sh` (needs the GPU) and `pages-long-v1.sh`.
+
 `arxiv` also copies the whole several-line displays to `OUT/several/`, a source of their own, so they can be
-drawn more often than their share of all lines (`state/build-several-v1.sh` style, for each renderer):
+drawn more often than their share of all lines (`scripts/datasets/several-v1.sh` style, for each renderer):
 
 ```sh
 scripts/dev.sh run python3 scripts/equations.py build --source state/arxiv/equations-v3/several --renderer typewriter \
