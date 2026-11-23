@@ -48,7 +48,7 @@ tags = []
 [[task]]
 id = "detector-baselines"
 title = "Score layout detector baselines"
-description = "Tesseract (raw, after unpaper, after despeckle), DocLayout-YOLO, their fusion and PaddleOCR 3.7 (PP-StructureV3 and PaddleOCR-VL, branch paddleocr) are scored in layoutbench, with per-line label scores against layoutbench/labels and text scores (layoutbench/textscore.py). Surya was tried and set aside (it returned no boxes on about half the pages; branch surya-wip). Still open: labelling pages from more papers so label scores are not tuned to one."
+description = "Tesseract (raw, after unpaper, after despeckle), DocLayout-YOLO, their fusion and PaddleOCR 3.7 (PP-StructureV3 and PaddleOCR-VL, merged into main 2026-11-23) are scored in layoutbench, with per-line label scores against layoutbench/labels and text scores (layoutbench/textscore.py). Surya was tried and set aside (it returned no boxes on about half the pages; tag archive/surya-wip). Still open: labelling pages from more papers so label scores are not tuned to one."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"
