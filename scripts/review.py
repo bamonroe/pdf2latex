@@ -9,6 +9,10 @@ usage: scripts/dev.sh run python3 scripts/review.py COMMAND ...
   pages ROOT [--name NAME] [--split S] [--count N]
                     a set of N detector-cut training crops of a page set (scripts/equations.py pages), each
                     beside its label drawn, to check the boxes were matched to the right displays
+  models SET --model NAME=CHECKPOINT ... [--name NAME] [--cpu]
+                    a set of a scanned test set (eqbench/sets/SET.jsonl) read by each model, oldest first: the
+                    crop, the true LaTeX and every model's reading, drawn, misread equations first; run in
+                    /opt/doclayout-yolo's Python, which has torch
   list              the sets and how many items of each are judged
   notes NAME        what the owner said on a set: verdict and tag counts, then each judged item
 
@@ -19,7 +23,8 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from reviews import sets  # noqa: E402
 
 
@@ -43,6 +48,11 @@ def main(argv):
     g.add_argument("--name")
     g.add_argument("--split", default="val")
     g.add_argument("--count", type=int, default=60)
+    m = sub.add_parser("models")
+    m.add_argument("set")
+    m.add_argument("--model", action="append", required=True, help="NAME=CHECKPOINT, oldest first")
+    m.add_argument("--name")
+    m.add_argument("--cpu", action="store_true")
     sub.add_parser("list")
     n = sub.add_parser("notes")
     n.add_argument("name")
@@ -54,6 +64,12 @@ def main(argv):
     elif args.command == "pages":
         from reviews import pagecrops
         print(pagecrops.build(args.name or Path(args.root).name + "-labels", args.root, args.split, args.count))
+    elif args.command == "models":
+        from reviews import readers
+        path = Path(args.set) if args.set.endswith(".jsonl") else ROOT / "eqbench/sets" / f"{args.set}.jsonl"
+        models = dict(m.split("=", 1) for m in args.model)
+        readings, crops = readers.read(path, models, args.cpu)
+        print(readers.build(args.name or f"{path.stem}-models", path, readings, crops))
     elif args.command == "list":
         listing()
     else:

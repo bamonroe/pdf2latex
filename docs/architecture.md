@@ -1117,6 +1117,12 @@ come first, lowest ink overlap first. The typesetter records every set reading
 (`equations_readings`) for `--all`. `scripts/review.py notes` summarises what the owner said, and a
 corrected LaTeX is an exact label for the reader's training or test data.
 
+`reviews/readers.py` (`scripts/review.py models`) puts equation reader checkpoints side by side on a
+scanned test set: each equation's crop, its true LaTeX and every model's reading, all drawn, with each
+reading's token edits from the truth. Equations some model misreads come first, most edits first, and
+the true LaTeX is editable, since a test label can be wrong too. `state/review/papers/` holds copies of
+test papers for the desk to serve at `/files/papers/`.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
