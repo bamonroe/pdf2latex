@@ -254,19 +254,6 @@ created = 2026-11-21
 tags = []
 
 [[task]]
-id = "equation-detector-crops"
-title = "Train the equation reader on detector-cut crops of papers set as pages"
-description = "equations/pages.py, detected.py, pageset.py: arXiv papers set as pages, DocLayout-YOLO boxes their equations, each box labelled with the displays inside it. pages-v1 built (60,583 train, 2,248 val); the owner checked 60 crops on the review desk, all right. run4 (2026-11-22, warm-started from run3, --mix pages, lr 5e-4) stopped at step 50k: page crops reached 5.6% TER / 68% exact, but the scans stayed behind run3 (1982 8.5% vs 5.0%, 1958 5.3% vs 4.0%). Next, if the owner agrees: restart from run3 with lr about 1.25e-4, short warm-up, 50k steps."
-status = "in-progress"
-level = "task"
-parent = "read-equations"
-category = "feature"
-urgency = "normal"
-order = 310
-created = 2026-11-21
-tags = []
-
-[[task]]
 id = "equation-typewriter-conventions"
 title = "Teach the reader 1950s typewriter conventions"
 description = "From the owner's review of davidson-marschak-1958-models (2026-11-23): typed papers underline each word for emphasis (if and only if), type footnote marks inline after an equation (*/, not maths), type small circles for product operators, and their scans add specks read as periods. Add these to the typewriter renderer's synthetic data (footnote marks with a label that leaves them out). Low priority: most papers the tool will read are newer; the 1958 set is a check, not the deciding score between models."

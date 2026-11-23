@@ -11,7 +11,7 @@ usage: scripts/dev.sh run python3 scripts/typeset.py COMMAND ...
                     with --maths, only pages with at least K display formulas, also scored inside them
 
 --equations reads each display formula (DocLayout-YOLO's boxes, from the corpus database) with the equation
-reader (MODEL, default state/models/eqreader/run3/best.pt) and sets every reading that compiles; readings
+reader (MODEL, default state/models/eqreader/run6/best.pt) and sets every reading that compiles; readings
 whose ink overlaps the original's little are flagged to review (scripts/review.py equations).
 
 DIR defaults to testing/typeset. Needs the corpus database for sample.

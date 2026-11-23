@@ -633,7 +633,7 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   italic text fonts have no Greek.
 - **Read formulas** (`typeset/readings.py`, `--equations`, from
   2026-11-21): each display-formula region is cut from the page at 300 dpi
-  and read by the equation reader (run3) at its pieces' median size. A
+  and read by the equation reader (run6 since 2026-11-23) at its pieces' median size. A
   reading is set as a display, scaled to the width of the region's ink
   (0.6–1.6 times, since the original's maths font and spacing are not ours)
   and centred on it. A region is read only if no other region covers more
@@ -934,6 +934,13 @@ test sets have only 25 equations of two lines or more, too few to show it. So `p
 (`scripts/equations.py pages-long`: 12,067 training and 428 validation crops of two lines or more,
 copied from `pages-v1`) and `--mix long`, which adds them at weight 4, raise the long crops' share of
 training from about 6% to about 20%.
+
+run6 (2026-11-22/23: `--mix long`, warm-started from run5 at step 45,000, lr 1.25e-4, warm-up 500, 50k steps,
+about 0.72 s a step) is the reader since: on the page val crops it left lines out of 13 of the 171 crops
+of three lines or more (TER 1.8% at one line, 2.8% at two, 5.4% at three, 9.8% at four, 4.7% at five or more;
+77% exact overall against run3's 70%); on the scans it dropped no lines, level with run3 on the 25
+multi-line equations (6.0% vs 5.8%) and on 1982 (4.9% vs 5.0%), 1970 2.7% vs 2.4%, 1958 5.3% vs 4.0%
+(typewriter conventions, see the `equation-typewriter-conventions` task).
 
 ## Equation test set
 

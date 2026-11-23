@@ -227,7 +227,7 @@ them; it needs the corpus database. `--maths K` takes only pages with at least
 K display formulas, which are also scored on their own (`maths_ink`).
 
 `--equations [MODEL]` (either command) reads each display formula with the
-equation reader (default `state/models/eqreader/run3/best.pt`, run on the CPU
+equation reader (default `state/models/eqreader/run6/best.pt`, run on the CPU
 in `/opt/doclayout-yolo`'s Python) and sets its LaTeX in place of the placed
 pieces whenever it compiles; `sample` reports how many formulas were set as
 read LaTeX and how many are flagged to review (their ink matches the
