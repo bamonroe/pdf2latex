@@ -26,7 +26,7 @@ With the development image built and local Ollama serving `default:labeller`,
 run from the checkout root:
 
 ```sh
-python3 scripts/layout-pilot.py 'data/2020 - Monroe = The statistical power of individual-level risk preference estimation.pdf' testing/layout/statistical-power-2020
+python3 scripts/layout-pilot.py 'data/2020 - Monroe = The statistical power of individual-level risk preference estimation.pdf' scratch/layout/statistical-power-2020
 ```
 
 Each `page-NNN/review.pdf` has the model input, the predicted boxes, and the
@@ -34,12 +34,12 @@ boxes overlaid on the input. See [the review format](docs/architecture.md#qwen-l
 Use a fresh output directory for a new paper or fresh first-pass predictions.
 To review all first-pass boxes without overwriting them, rerun the command
 with `--pass2` before the PDF path. Revised reviews and per-box changes are
-saved under `testing/layout/statistical-power-2020/pass2/`.
+saved under `scratch/layout/statistical-power-2020/pass2/`.
 
 For a single-page visible-grid experiment:
 
 ```sh
-python3 scripts/layout-grid.py testing/layout/statistical-power-2020/page-001
+python3 scripts/layout-grid.py scratch/layout/statistical-power-2020/page-001
 ```
 
 It saves the 10 mm cell pass and selected 2 mm edge refinements under
@@ -97,7 +97,7 @@ log goes to standard error, so redirect it for a long run, for example to
 To classify every page of the corpus as born digital or scanned:
 
 ```sh
-scripts/dev.sh run python3 scripts/page-kind.py data --out testing/pagekind/corpus.jsonl --jobs 24
+scripts/dev.sh run python3 scripts/page-kind.py data --out scratch/pagekind/corpus.jsonl --jobs 24
 ```
 
 It writes one JSON line per PDF, with each page's kind and the signals behind
@@ -111,13 +111,13 @@ Make synthetic scans of born-digital pages, with matching ground truth, for
 each degradation profile (`clean`, `light`, `heavy`):
 
 ```sh
-scripts/dev.sh run python3 scripts/synth-scan.py 'data/2020 - Monroe = The statistical power of individual-level risk preference estimation.pdf' --pages 6,8,9,11,14,19 --profile heavy --out testing/bench/scans/heavy
+scripts/dev.sh run python3 scripts/synth-scan.py 'data/2020 - Monroe = The statistical power of individual-level risk preference estimation.pdf' --pages 6,8,9,11,14,19 --profile heavy --out scratch/bench/scans/heavy
 ```
 
 Then score layout tools on one or more of those directories:
 
 ```sh
-scripts/dev.sh run python3 scripts/layout-baseline.py testing/bench/scans/clean testing/bench/scans/heavy --tools tesseract,unpaper30+tesseract,doclayout-yolo
+scripts/dev.sh run python3 scripts/layout-baseline.py scratch/bench/scans/clean scratch/bench/scans/heavy --tools tesseract,unpaper30+tesseract,doclayout-yolo
 ```
 
 Tools are `tesseract`, `doclayout-yolo`, either one prefixed with
@@ -141,7 +141,7 @@ To measure whether the vision model improves fused labels, run on the host
 (it talks to Ollama; answers are cached under each scan directory):
 
 ```sh
-python3 scripts/adjudicate-bench.py testing/bench/scans/clean testing/bench/scans/heavy
+python3 scripts/adjudicate-bench.py scratch/bench/scans/clean scratch/bench/scans/heavy
 ```
 
 It needs `fusion` results from `layout-baseline.py` first and prints line
@@ -151,7 +151,7 @@ To score each tool's text against the PDF's own text (needs
 `despeckle30+tesseract` results, and PaddleOCR results if wanted):
 
 ```sh
-scripts/dev.sh run python3 -m layoutbench.textscore testing/bench/scans/clean testing/bench/scans/heavy
+scripts/dev.sh run python3 -m layoutbench.textscore scratch/bench/scans/clean scratch/bench/scans/heavy
 ```
 
 Run the unit tests with `scripts/dev.sh run python3 -m pytest -q tests`.
@@ -199,7 +199,7 @@ score them beside Tesseract and PaddleOCR:
 
 ```sh
 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-ocr.py bench \
-    testing/bench/scans/clean testing/bench/scans/light testing/bench/scans/heavy
+    scratch/bench/scans/clean scratch/bench/scans/light scratch/bench/scans/heavy
 ```
 
 It needs each scan directory's `doclayout-yolo` and `despeckle30` outputs
@@ -212,17 +212,17 @@ To typeset born-digital pages as LaTeX, with each block of text a paragraph
 fitted to its place, and score them against the original:
 
 ```sh
-scripts/dev.sh run python3 scripts/typeset.py page paper.pdf 6,8 --out testing/typeset
+scripts/dev.sh run python3 scripts/typeset.py page paper.pdf 6,8 --out scratch/typeset
 scripts/dev.sh run python3 scripts/typeset.py sample --pages 40   # random corpus pages, summarized
 scripts/dev.sh run python3 scripts/typeset.py sample --maths 3    # pages with 3+ display formulas
 scripts/dev.sh run python3 scripts/typeset.py sample --maths 3 --equations   # formulas read as LaTeX
 ```
 
 `page` writes `page-NNN.tex` and `page-NNN.pdf` for each page (1-based) into
-`--out` (default `testing/typeset`), prints the scores, and writes
+`--out` (default `scratch/typeset`), prints the scores, and writes
 `overlay-NNN.png`: the original's ink in red, ours in blue, both in black.
 `sample` typesets `--pages` random born-digital corpus pages, one per
-document (`--seed`, `--jobs`), into `testing/typeset/sample` and summarizes
+document (`--seed`, `--jobs`), into `scratch/typeset/sample` and summarizes
 them; it needs the corpus database. `--maths K` takes only pages with at least
 K display formulas, which are also scored on their own (`maths_ink`).
 
@@ -251,7 +251,7 @@ To print and draw a few random equations, and to build the synthetic
 equation dataset the equation reader trains on:
 
 ```sh
-scripts/dev.sh run python3 scripts/equations.py sample --count 10 --style times   # LaTeX printed, PNGs in testing/equations
+scripts/dev.sh run python3 scripts/equations.py sample --count 10 --style times   # LaTeX printed, PNGs in scratch/equations
 scripts/dev.sh run python3 scripts/equations.py build --split train --count 200000 --jobs 8
 scripts/dev.sh run python3 scripts/equations.py build --split val --count 2000
 scripts/dev.sh run python3 scripts/equations.py sample --renderer libreoffice --style caladea   # Word-like
@@ -359,8 +359,8 @@ make a set from a typeset sample, and read the notes:
 
 ```sh
 docker compose -f reviewdesk/compose.yaml up -d --build      # the server, on 127.0.0.1:8575
-scripts/dev.sh run python3 scripts/review.py equations testing/typeset/eq-40   # set eq-40: flagged readings
-scripts/dev.sh run python3 scripts/review.py equations testing/typeset/eq-40 --all   # every reading
+scripts/dev.sh run python3 scripts/review.py equations scratch/typeset/eq-40   # set eq-40: flagged readings
+scripts/dev.sh run python3 scripts/review.py equations scratch/typeset/eq-40 --all   # every reading
 DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/review.py models davidson-marschak-1958 \
     --model old=state/models/eqreader/run3/best.pt --model new=state/models/eqreader/run6/best.pt   # models side by side
 scripts/dev.sh run python3 scripts/review.py list

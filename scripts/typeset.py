@@ -14,7 +14,7 @@ usage: scripts/dev.sh run python3 scripts/typeset.py COMMAND ...
 reader (MODEL, default state/models/eqreader/run6/best.pt) and sets every reading that compiles; readings
 whose ink overlaps the original's little are flagged to review (scripts/review.py equations).
 
-DIR defaults to testing/typeset. Needs the corpus database for sample.
+DIR defaults to scratch/typeset. Needs the corpus database for sample.
 """
 import argparse
 import json
@@ -40,13 +40,13 @@ def main(argv):
     a = sub.add_parser("page")
     a.add_argument("pdf")
     a.add_argument("pages")
-    a.add_argument("--out", default="testing/typeset")
+    a.add_argument("--out", default="scratch/typeset")
     a.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
     s = sub.add_parser("sample")
     s.add_argument("--pages", type=int, default=40)
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--jobs", type=int, default=8)
-    s.add_argument("--out", default="testing/typeset/sample")
+    s.add_argument("--out", default="scratch/typeset/sample")
     s.add_argument("--maths", type=int, default=0, help="only pages with at least this many display formulas")
     s.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
     args = p.parse_args(argv)

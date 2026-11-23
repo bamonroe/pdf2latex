@@ -25,7 +25,7 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
                     copy a page set's crops whose label has N lines or more (default 2) to their own set,
                     state/equations/pages-long-v1 by default, so the long mix can weight them up
 
-R is pdflatex (default), hotmetal, libreoffice or typewriter. DIR defaults to testing/equations; ROOT to state/equations/v1 for
+R is pdflatex (default), hotmetal, libreoffice or typewriter. DIR defaults to scratch/equations; ROOT to state/equations/v1 for
 pdflatex, state/equations/libreoffice-v1 for libreoffice and
 state/equations/typewriter-v2 for typewriter and state/equations/hotmetal-v1 for hotmetal; with --source,
 state/equations/arxiv-R-v1.
@@ -67,7 +67,7 @@ def main(argv):
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--renderer", choices=sorted(build.RENDERERS), default="pdflatex")
     s.add_argument("--style", help="a font of the renderer's (default: its first)")
-    s.add_argument("--out", default="testing/equations")
+    s.add_argument("--out", default="scratch/equations")
     b = sub.add_parser("build")
     b.add_argument("--split", choices=sorted(build.OFFSETS), default="train")
     b.add_argument("--count", type=int, default=200_000)

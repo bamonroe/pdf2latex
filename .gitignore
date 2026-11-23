@@ -2,7 +2,7 @@ __pycache__/
 *.py[cod]
 /data/
 
-/testing/
+/scratch/
 /state
 /reviewdesk/target/
 /reviewdesk/.cargo/

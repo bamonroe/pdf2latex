@@ -338,7 +338,7 @@ Findings on six pages of one paper:
 Send a small sample of pages from two Monroe papers to a self-hosted Qwen vision
 model and ask for labeled bounding boxes in a fixed, top-left-origin coordinate
 system. Save the raw response, validated JSON, and generated LaTeX alongside each
-review PDF under `testing/layout/`. Flag invalid boxes rather than silently
+review PDF under `scratch/layout/`. Flag invalid boxes rather than silently
 correcting them.
 
 Produce one three-page review PDF per source page, with identical page dimensions:
@@ -1209,6 +1209,8 @@ across hardware or runtime versions without verifying it.
   `scripts/dev.sh` bind-mounts the link's target at `/workspace/state`. Superseded sets and runs are archived, same layout, in
   `/storage/pdf2latex-archive/` (on the hard drives): `equations/arxiv-*-v1`, `arxiv-typewriter-v2`,
   `typewriter-v1` and `models/eqreader/run1`, `run2`, `run4`, `run3-init.pt` (moved 2026-11-22).
+- `scratch/` (not in Git) is throwaway output: the default `--out` of `scripts/equations.py sample` and
+  `scripts/typeset.py`, and one-off checks. Nothing in it is load-bearing.
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
   tool runners (including speck removal and PaddleOCR), box fusion, hand
   labels, model adjudication, and box and text scoring.
