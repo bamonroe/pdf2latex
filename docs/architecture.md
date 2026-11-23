@@ -1191,7 +1191,9 @@ across hardware or runtime versions without verifying it.
 - `reviews/` writes review sets for the review desk and reads the owner's notes on them;
   `reviewdesk/` is the desk itself (Rust server, one-page front end, container).
 - `state/` (not in Git) holds the corpus database, the line data and trained
-  models (`state/models/`).
+  models (`state/models/`). Superseded sets and runs are archived, same layout, in
+  `/storage/pdf2latex-archive/` (on the hard drives): `equations/arxiv-*-v1`, `arxiv-typewriter-v2`,
+  `typewriter-v1` and `models/eqreader/run1`, `run2`, `run4`, `run3-init.pt` (moved 2026-11-22).
 - `layoutbench/` contains the layout benchmark: ground truth, synthetic scans,
   tool runners (including speck removal and PaddleOCR), box fusion, hand
   labels, model adjudication, and box and text scoring.
