@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from reviews import equations, sets, versus
+from reviews import equations, recreated, sets, versus
 
 
 def a_set(root, notes=None):
@@ -56,3 +56,13 @@ def test_only_readings_that_differ_beyond_spacing_are_compared(tmp_path):
     old = sample("old", {"0": "a + b", "1": "x", "2": "y"})
     new = sample("new", {"0": "a+b", "1": "x^2", "2": "z"})
     assert versus.differing(old, new) == [(0.4, 7, 2, 1, "x", "x^2"), (0.6, 7, 2, 2, "y", "z")]
+
+
+def test_recreated_pages_come_worst_first_and_skip_failed_compiles(tmp_path):
+    rows = [{"document": 1, "page": 2, "compiled": True, "ink": 0.9, "words": 1.0},
+            {"document": 1, "page": 3, "compiled": False},
+            {"document": 4, "page": 5, "compiled": True, "ink": 0.5, "words": 0.8, "maths_ink": 0.7}]
+    (tmp_path / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    got = recreated.pages(tmp_path)
+    assert [(r["document"], r["page"]) for r in got] == [(4, 5), (1, 2)]
+    assert recreated.info(got[0]) == "ink overlap 0.50, words read back 0.80, maths ink 0.70"

@@ -9,6 +9,9 @@ usage: scripts/dev.sh run python3 scripts/review.py COMMAND ...
   versus OLD_DIR NEW_DIR [--name NAME]
                     two typeset samples of the same pages read by different equation readers: each formula
                     whose LaTeX differs, as the paper has it and as each sets it, to say which reader is right
+  recreated SAMPLE_DIR [--name NAME]
+                    whole pages of a typeset sample (scripts/typeset.py sample --out SAMPLE_DIR): each as the
+                    paper has it, as we set it and both overlaid, with our LaTeX; lowest ink overlap first
   pages ROOT [--name NAME] [--split S] [--count N]
                     a set of N detector-cut training crops of a page set (scripts/equations.py pages), each
                     beside its label drawn, to check the boxes were matched to the right displays
@@ -50,6 +53,9 @@ def main(argv):
     v.add_argument("old_dir")
     v.add_argument("new_dir")
     v.add_argument("--name")
+    r = sub.add_parser("recreated")
+    r.add_argument("sample_dir")
+    r.add_argument("--name")
     g = sub.add_parser("pages")
     g.add_argument("root")
     g.add_argument("--name")
@@ -72,6 +78,9 @@ def main(argv):
         from reviews import versus
         print(versus.build(args.name or f"{Path(args.new_dir).name}-vs-{Path(args.old_dir).name}",
                            args.old_dir, args.new_dir))
+    elif args.command == "recreated":
+        from reviews import recreated
+        print(recreated.build(args.name or Path(args.sample_dir).name + "-pages", args.sample_dir))
     elif args.command == "pages":
         from reviews import pagecrops
         print(pagecrops.build(args.name or Path(args.root).name + "-labels", args.root, args.split, args.count))

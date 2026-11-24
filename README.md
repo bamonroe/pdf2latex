@@ -362,6 +362,7 @@ docker compose -f reviewdesk/compose.yaml up -d --build      # the server, on 12
 scripts/dev.sh run python3 scripts/review.py equations scratch/typeset/eq-40   # set eq-40: flagged readings
 scripts/dev.sh run python3 scripts/review.py equations scratch/typeset/eq-40 --all   # every reading
 scripts/dev.sh run python3 scripts/review.py versus scratch/typeset/eq-40b scratch/typeset/eq-40-run6   # old vs new reader
+scripts/dev.sh run python3 scripts/review.py recreated scratch/typeset/eq-40-run6   # whole pages, ours beside the paper
 DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/review.py models davidson-marschak-1958 \
     --model old=state/models/eqreader/run3/best.pt --model new=state/models/eqreader/run6/best.pt   # models side by side
 scripts/dev.sh run python3 scripts/review.py list

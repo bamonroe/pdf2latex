@@ -1135,6 +1135,10 @@ samples of the same pages (same seed), each formula whose LaTeX differs beyond s
 it and as each sample sets it, lowest ink overlap of the newer reading first. Ink overlap cannot say which
 reading is right (a reading can set nearly the same ink with a wrong symbol), so the owner does.
 
+`reviews/recreated.py` (`scripts/review.py recreated`) shows whole recreated pages: each compiled page of a typeset
+sample as the paper has it, as we set it and both inks overlaid (the paper red, ours blue, both black), with our
+LaTeX, lowest ink overlap first; the owner grades each good, close or poor and tags what is off.
+
 ## Model strategy and repeatability
 
 Run existing models locally with their published weights unchanged. If the
