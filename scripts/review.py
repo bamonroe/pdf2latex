@@ -6,6 +6,9 @@ usage: scripts/dev.sh run python3 scripts/review.py COMMAND ...
                     a set of the equation reader's readings on a typeset sample (scripts/typeset.py sample
                     --equations --out SAMPLE_DIR): each formula as the paper has it and as we set it, with the
                     LaTeX to correct; the flagged readings, or with --all every one (flagged first)
+  versus OLD_DIR NEW_DIR [--name NAME]
+                    two typeset samples of the same pages read by different equation readers: each formula
+                    whose LaTeX differs, as the paper has it and as each sets it, to say which reader is right
   pages ROOT [--name NAME] [--split S] [--count N]
                     a set of N detector-cut training crops of a page set (scripts/equations.py pages), each
                     beside its label drawn, to check the boxes were matched to the right displays
@@ -43,6 +46,10 @@ def main(argv):
     e.add_argument("sample_dir")
     e.add_argument("--name")
     e.add_argument("--all", action="store_true")
+    v = sub.add_parser("versus")
+    v.add_argument("old_dir")
+    v.add_argument("new_dir")
+    v.add_argument("--name")
     g = sub.add_parser("pages")
     g.add_argument("root")
     g.add_argument("--name")
@@ -61,6 +68,10 @@ def main(argv):
         from reviews import equations
         name = args.name or Path(args.sample_dir).name + ("-all" if args.all else "")
         print(equations.build(name, args.sample_dir, args.all))
+    elif args.command == "versus":
+        from reviews import versus
+        print(versus.build(args.name or f"{Path(args.new_dir).name}-vs-{Path(args.old_dir).name}",
+                           args.old_dir, args.new_dir))
     elif args.command == "pages":
         from reviews import pagecrops
         print(pagecrops.build(args.name or Path(args.root).name + "-labels", args.root, args.split, args.count))

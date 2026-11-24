@@ -1129,6 +1129,10 @@ scanned test set: each equation's crop, its true LaTeX and every model's reading
 reading's token edits from the truth. Equations some model misreads come first, most edits first, and
 the true LaTeX is editable, since a test label can be wrong too. `state/review/papers/` holds copies of
 test papers for the desk to serve at `/files/papers/`.
+`reviews/versus.py` (`scripts/review.py versus`) compares two readers on real pages instead: two typeset
+samples of the same pages (same seed), each formula whose LaTeX differs beyond spacing shown as the paper has
+it and as each sample sets it, lowest ink overlap of the newer reading first. Ink overlap cannot say which
+reading is right (a reading can set nearly the same ink with a wrong symbol), so the owner does.
 
 ## Model strategy and repeatability
 

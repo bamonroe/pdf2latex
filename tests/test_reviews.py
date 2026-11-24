@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from reviews import equations, sets
+from reviews import equations, sets, versus
 
 
 def a_set(root, notes=None):
@@ -44,3 +44,15 @@ def test_flagged_readings_come_lowest_ink_first(tmp_path):
     (tmp_path / "results.jsonl").write_text("\n".join(map(json.dumps, rows)) + "\n")
     assert equations.readings(tmp_path / "results.jsonl") == [(0.4, 7, 2, 1, "b"), (0.6, 7, 2, 2, "c")]
     assert [r[-1] for r in equations.readings(tmp_path / "results.jsonl", every=True)] == ["b", "c", "a"]
+
+
+def test_only_readings_that_differ_beyond_spacing_are_compared(tmp_path):
+    def sample(name, readings):
+        d = tmp_path / name
+        d.mkdir()
+        row = {"document": 7, "page": 2, "equations_ink": {"0": 0.9, "1": 0.4, "2": 0.6}, "equations_readings": readings}
+        (d / "results.jsonl").write_text(json.dumps(row) + "\n")
+        return d
+    old = sample("old", {"0": "a + b", "1": "x", "2": "y"})
+    new = sample("new", {"0": "a+b", "1": "x^2", "2": "z"})
+    assert versus.differing(old, new) == [(0.4, 7, 2, 1, "x", "x^2"), (0.6, 7, 2, 2, "y", "z")]
