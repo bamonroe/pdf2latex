@@ -280,7 +280,9 @@ async function start() {
   select.addEventListener("change", () => openSet(select.value));
   if (!list.length) { $("#main").replaceChildren(el("p", { class: "empty", textContent: "No review sets yet." })); return; }
   const [name, id] = decodeURIComponent(location.hash.slice(1)).split("/");
-  await openSet(list.some((s) => s.name === name) ? name : list[list.length - 1].name, id);
+  const open = list.filter((s) => s.judged < s.items);   // with no set named, the first one not yet finished
+  const fallback = (open[0] || list[list.length - 1]).name;
+  await openSet(list.some((s) => s.name === name) ? name : fallback, id);
 }
 
 $("#prev").addEventListener("click", () => move(-1));

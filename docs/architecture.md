@@ -1110,7 +1110,8 @@ the verdict choices, quick tags, and items that each show images and texts, a te
 the owner may correct it) and the images. `reviewdesk/` serves the sets: a small Rust (axum) server,
 since this project's web servers are Rust (CLAUDE.md), and one page, `reviewdesk/static/index.html`,
 holding its HTML, CSS and JavaScript. The page shows one item at a time and is driven from the keyboard
-(digits for verdicts, letters for tags, arrows to move). It posts each change as `{id, note}`, and the
+(digits for verdicts, letters for tags, arrows to move). The address names the set and item (`#NAME/ID`); with none, it
+opens the first set with items left to judge. It posts each change as `{id, note}`, and the
 server rewrites `notes.json` whole through a temporary file. The sets and the page are bind-mounted, so
 new sets and page changes need no rebuild.
 
