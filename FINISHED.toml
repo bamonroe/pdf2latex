@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "typeset-tall-line-boxes"
+title = "Place prose lines right when the text layer gives them tall boxes"
+description = "Word PDFs with Cambria Math give lines boxes ~38pt tall (document 986 page 39), so a fitted paragraph line lands low and overlaps the display below it; place by the words' baselines, not the box."
+status = "finished"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "bug"
+created = 2026-11-21
+completed = 2026-11-25
+tags = []
+
+[[task]]
 id = "equation-detector-crops"
 title = "Train the equation reader on detector-cut crops of papers set as pages"
 description = "equations/pages.py, detected.py, pageset.py: arXiv papers set as pages, DocLayout-YOLO boxes their equations, each box labelled with the displays inside it. pages-v1 built (60,583 train, 2,248 val); the owner checked 60 crops on the review desk, all right. run4 (lr 5e-4 from run3) and run5 (lr 1.25e-4) fell short on the scans; run6 (--mix long, adding pages-long-v1 at weight 4, from run5) finished 2026-11-23 and is the default reader: page crops 4.2% TER / 77% exact vs run3's 7.0% / 70%, lines left out of crops of 3+ lines 13 vs 40, scans level except 1958 (see docs/architecture.md, Detector-cut crops)."

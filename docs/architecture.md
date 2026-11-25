@@ -572,7 +572,12 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   where a line starts in from, or out from, the block's commonest left
   edge (an indented first line, or a hanging indent). Words broken across
   lines are joined. Each paragraph has:
-  - its box: left edge, first baseline, width
+  - its box: left edge, first baseline, width. A line's baseline comes from
+    its ordinary words, not its box: Word PDFs give Cambria Math words boxes
+    about 3.5 times their size, which stretch the line's box far below the
+    text, so such a padded word is placed from its top instead (on the 40
+    maths pages, mean ink overlap went from 0.853 to 0.882; the worst page,
+    document 986 page 39, from 0.44 to 0.85)
   - its line count, size and line spacing
   - its shape: indent, hanging indent, ragged right, or a full last line
     that runs on into the next block

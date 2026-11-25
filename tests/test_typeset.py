@@ -95,3 +95,14 @@ def test_a_paragraphs_lines_inside_a_region_go_with_the_region():
     assert held[0].lines == [maths]
     alone, none = lines_in(Block((0, 0, 100, 10), [prose]), [(10, 25, 90, 50)])
     assert alone.lines == [prose] and none == {}
+
+
+def test_a_padded_maths_word_does_not_pull_its_line_down():
+    # Word PDFs give Cambria Math words boxes ~3.5 times their size: the line box runs far below the text
+    text, maths = source.Font("Calibri", 10.7, "#000000"), source.Font("CambriaMath", 10.7, "#000000")
+    prose = [source.Word("a", (0, 196.4, 5, 211.2), text), source.Word("constraint", (8, 196.4, 50, 211.2), text)]
+    sym = source.Word("V", (52, 196.4, 58, 234.9), maths)
+    line = source.Line((0, 196.4, 58, 234.9), prose + [sym])
+    assert paragraphs.baseline(line) == pytest.approx(211.2 - 0.2 * 14.8)
+    place = paragraphs.placements([line])
+    assert place[id(sym)][0] is None                  # on the line, not a subscript

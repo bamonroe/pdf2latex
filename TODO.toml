@@ -241,19 +241,6 @@ created = 2026-11-21
 tags = []
 
 [[task]]
-id = "typeset-tall-line-boxes"
-title = "Place prose lines right when the text layer gives them tall boxes"
-description = "Word PDFs with Cambria Math give lines boxes ~38pt tall (document 986 page 39), so a fitted paragraph line lands low and overlaps the display below it; place by the words' baselines, not the box."
-status = "active"
-level = "task"
-parent = "reconstruct-academic-papers"
-category = "bug"
-urgency = "normal"
-order = 300
-created = 2026-11-21
-tags = []
-
-[[task]]
 id = "equation-typewriter-conventions"
 title = "Teach the reader 1950s typewriter conventions"
 description = "From the owner's review of davidson-marschak-1958-models (2026-11-23): typed papers underline each word for emphasis (if and only if), type footnote marks inline after an equation (*/, not maths), type small circles for product operators, and their scans add specks read as periods. Add these to the typewriter renderer's synthetic data (footnote marks with a label that leaves them out). Low priority: most papers the tool will read are newer; the 1958 set is a check, not the deciding score between models."
