@@ -9,9 +9,10 @@ first, so the lines keep the original's height and stay on its baselines (the li
 changed); a substitute font wider or narrower than the original is what it mostly corrects. Each call
 logs "FIT <id> <steps> <lines> <target> <width per mille> <size>", which typeset.build reads back.
 """
+import dataclasses
 import unicodedata
 
-from typeset import fonts, mathcommands
+from typeset import fonts, inline, mathcommands
 
 FIT_TRIES = 60
 SCALE = (0.6, 1.6)          # how far a read display may be scaled to the original's width (\eqdisplay)
@@ -114,10 +115,28 @@ def run(r):
 
 
 def text(p):
+    """The paragraph's text: its runs, with the stretches of maths in its prose each one $...$ (typeset.inline)."""
     out = ""
-    for r in p.runs:
-        out += (" " if out and r.space else "") + run(r)
+    for maths, ws in inline.stretches(inline.mark(inline.words(p.runs))):
+        gap = " " if out and ws[0].space else ""
+        if maths:
+            f, tail = inline.formula(ws)
+            out += gap + f + escape(tail)
+            continue
+        for r in regrouped(ws):
+            out += (" " if out and r.space else "") + run(r)
     return out
+
+
+def regrouped(ws):
+    """Text words back into runs: consecutive words of one run together, as a copy holding just them."""
+    out = []
+    for w in ws:
+        if out and out[-1][0] is w.run:
+            out[-1][1].append(w)
+        else:
+            out.append((w.run, [w]))
+    return [dataclasses.replace(r, text=" ".join(w.text for w in group), space=group[0].space) for r, group in out]
 
 
 def shape(p):

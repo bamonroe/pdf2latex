@@ -635,6 +635,22 @@ from it by rule. So far it works on born-digital pages, from their text layer.
     be copied back out of the PDF.
   - The `mathrsfs` script fonts aren't in the image, so script capitals are
     `\mathcal`.
+- **Maths inside prose** (`typeset/inline.py`): a paragraph's runs are
+  split into words, and each stretch of maths words is set as one `$...$`,
+  so "𝑉", a subscript "0", ">", "0" is `$V_{0} > 0$`, not `$V$` and
+  `\textsubscript{0}`:
+  - **Surely maths:** a word with a maths character or an operator
+    (= < > +), or an italic one whose letters stand alone (x, f(x)).
+  - **Maths beside maths:** numbers, brackets, single letters and scripts
+    join a stretch they touch; alone they stay text, as do footnote marks
+    and italic words like "et al.".
+  - **Inside the formula:** scripts in a row are one group, a symbol with
+    both gets each once (a second subscript gets an empty base), commas
+    between maths stay inside (V(S, R)), and a full stop goes after it.
+  - **Cost:** maths is set in Computer Modern beside a Times-like text
+    font, so a Times paper's inline maths overlaps its ink a little less
+    (40 maths pages: mean ink overlap unchanged at 0.882; two pages lose
+    0.03). The LaTeX is right as maths, which comes first.
 - **Display formulas** (`typeset/formulas.py`) are not reflowed. A block
   counts as one when it lies mostly inside one of DocLayout-YOLO's
   display-formula regions (when the corpus database has them), or when most

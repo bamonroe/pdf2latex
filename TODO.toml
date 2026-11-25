@@ -254,14 +254,14 @@ created = 2026-11-23
 tags = []
 
 [[task]]
-id = "typeset-inline-maths"
-title = "Set maths inside prose lines as maths, not as the text layer's garbled letters"
-description = "Seen on the worst page of eq-40-run6-pages (document 986, page 39; ink 0.44): inline symbols such as V_0 come out of the text layer as 'VV0', and subscripts and Greek letters are lost or reordered, so the prose is wrong and the lines run long and drift. Find the inline maths spans (glyph fonts, baseline shifts, size changes), read them as LaTeX (the equation reader on the span's crop, or rebuilt from the glyphs' positions), and set them in $...$."
+id = "typeset-maths-font"
+title = "Set maths in a font that matches the page's text"
+description = "Inline and display maths are set in Computer Modern while prose takes a metric twin of the paper's font (Nimbus Roman for Times), so a Times paper's maths looks and overlaps unlike the original (2026-11-25, typeset/inline.py: two of 40 pages lost 0.03 ink overlap). Pick the maths font from the text family (newtxmath or TeX Gyre Termes Math for Times, Computer Modern for CM papers), checking amssymb and upgreek still work under LuaLaTeX."
 status = "active"
 level = "task"
 parent = "reconstruct-academic-papers"
 category = "feature"
-urgency = "normal"
+urgency = "low"
 order = 330
 created = 2026-11-25
 tags = []

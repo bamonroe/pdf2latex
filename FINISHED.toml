@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "typeset-inline-maths"
+title = "Set maths inside prose lines as maths, not as the text layer's garbled letters"
+description = "Seen on the worst page of eq-40-run6-pages (document 986, page 39; ink 0.44): inline symbols such as V_0 come out of the text layer as 'VV0', and subscripts and Greek letters are lost or reordered, so the prose is wrong and the lines run long and drift. Find the inline maths spans (glyph fonts, baseline shifts, size changes), read them as LaTeX (the equation reader on the span's crop, or rebuilt from the glyphs' positions), and set them in $...$."
+status = "finished"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+created = 2026-11-25
+completed = 2026-11-25
+tags = []
+
+[[task]]
 id = "typeset-tall-line-boxes"
 title = "Place prose lines right when the text layer gives them tall boxes"
 description = "Word PDFs with Cambria Math give lines boxes ~38pt tall (document 986 page 39), so a fitted paragraph line lands low and overlaps the display below it; place by the words' baselines, not the box."
