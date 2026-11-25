@@ -265,3 +265,16 @@ urgency = "low"
 order = 320
 created = 2026-11-23
 tags = []
+
+[[task]]
+id = "typeset-inline-maths"
+title = "Set maths inside prose lines as maths, not as the text layer's garbled letters"
+description = "Seen on the worst page of eq-40-run6-pages (document 986, page 39; ink 0.44): inline symbols such as V_0 come out of the text layer as 'VV0', and subscripts and Greek letters are lost or reordered, so the prose is wrong and the lines run long and drift. Find the inline maths spans (glyph fonts, baseline shifts, size changes), read them as LaTeX (the equation reader on the span's crop, or rebuilt from the glyphs' positions), and set them in $...$."
+status = "active"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+urgency = "normal"
+order = 330
+created = 2026-11-25
+tags = []
