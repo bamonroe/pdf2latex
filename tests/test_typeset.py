@@ -106,3 +106,25 @@ def test_a_padded_maths_word_does_not_pull_its_line_down():
     assert paragraphs.baseline(line) == pytest.approx(211.2 - 0.2 * 14.8)
     place = paragraphs.placements([line])
     assert place[id(sym)][0] is None                  # on the line, not a subscript
+
+
+def test_maths_letters_named_twice_are_halved_only_where_the_page_doubles_them_all():
+    def page(*texts):
+        return [source.Block((0, 0, 1, 1), [source.Line((0, 0, 1, 1), [source.Word(t, (0, 0, 1, 1)) for t in texts])])]
+    doubled = page("𝑉𝑉0", "𝑥𝑥𝑥𝑥", "2𝑟𝑟", "of")
+    source.undouble(doubled)
+    assert [w.text for w in doubled[0].lines[0].words] == ["𝑉0", "𝑥𝑥", "2𝑟", "of"]
+    single = page("𝑉0", "𝑥𝑥", "2𝑟", "𝑦")
+    source.undouble(single)
+    assert [w.text for w in single[0].lines[0].words] == ["𝑉0", "𝑥𝑥", "2𝑟", "𝑦"]
+
+
+def test_a_padded_subscript_is_sized_by_its_box_and_lowered():
+    text = source.Font("Times", 10.67, "#000000")    # poppler gives the maths the prose font
+    prose = [source.Word("of", (250, 196.4, 259, 211.2), text)]
+    v = source.Word("𝑉", (262, 197.4, 268.9, 234.9), text)
+    zero = source.Word("0", (267.4, 202.5, 272.0, 229.8), text)
+    line = source.Line((250, 196.4, 272, 234.9), prose + [v, zero])
+    place = paragraphs.placements([line])
+    assert place[id(v)][0] is None and place[id(zero)][0] == "sub"
+    assert paragraphs.word_baseline(v) == pytest.approx(207.84, abs=0.5)

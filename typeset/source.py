@@ -115,7 +115,51 @@ def read(pdf, page):
     assign(blocks, runs)
     char_fonts_by_run(blocks, runs)
     name_glyphs(blocks, runs, pdffonts.page_fonts(pdf, page), pdffonts.text_ops(pdf, page))
+    undouble(blocks)
     return Page(page, w, h, blocks)
+
+
+def maths_letter(c):
+    return 0x1D400 <= ord(c) <= 0x1D7FF        # Mathematical Alphanumeric Symbols (𝑥, 𝑉, 𝛼, ...)
+
+
+def letter_runs(text):
+    """[(start, length)] of the runs of one repeated maths letter in text."""
+    out, i = [], 0
+    while i < len(text):
+        j = i
+        while j < len(text) and text[j] == text[i]:
+            j += 1
+        if maths_letter(text[i]):
+            out.append((i, j - i))
+        i = j
+    return out
+
+
+def undouble(blocks, least=3):
+    """Halve every maths letter on a page whose PDF names each one twice (Word's Cambria Math: one 𝑉 drawn,
+    "𝑉𝑉" in its text): when every run of a repeated maths letter on the page is of even length, and there
+    are at least least of them, the page has the quirk."""
+    words = [w for b in blocks for l in b.lines for w in l.words]
+    runs = [n for w in words for _, n in letter_runs(w.text)]
+    if len(runs) < least or any(n % 2 for n in runs):
+        return
+    for w in words:
+        if not letter_runs(w.text):
+            continue
+        keep = [k for k, c in enumerate(w.text) if not maths_letter(c) or k == 0 or w.text[k - 1] != c
+                or sum(1 for _ in _same_before(w.text, k)) % 2 == 0]
+        w.fonts = [w.fonts[k] for k in keep] if w.fonts and len(w.fonts) == len(w.text) else w.fonts
+        w.starts = [w.starts[k] for k in keep] if w.starts and len(w.starts) == len(w.text) else w.starts
+        w.text = "".join(w.text[k] for k in keep)
+
+
+def _same_before(text, k):
+    """The run of characters equal to text[k] just before position k."""
+    j = k - 1
+    while j >= 0 and text[j] == text[k]:
+        yield j
+        j -= 1
 
 
 def char_fonts_by_run(blocks, runs):

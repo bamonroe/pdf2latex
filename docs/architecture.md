@@ -577,7 +577,14 @@ from it by rule. So far it works on born-digital pages, from their text layer.
     about 3.5 times their size, which stretch the line's box far below the
     text, so such a padded word is placed from its top instead (on the 40
     maths pages, mean ink overlap went from 0.853 to 0.882; the worst page,
-    document 986 page 39, from 0.44 to 0.85)
+    document 986 page 39, from 0.44 to 0.85). A padded word's own size is
+    its box over Cambria Math's full extent (3.51 sizes) and its baseline
+    0.95 sizes below its top, since poppler may give it the prose font's
+    size; so its subscripts are found. The same PDFs name each maths letter
+    twice in their text ("𝑉𝑉" for one 𝑉): `source.undouble` halves them on
+    a page where every run of a repeated maths letter is of even length.
+    The words-read-back score drops a little on such a page, as it
+    compares against the doubled text layer.
   - its line count, size and line spacing
   - its shape: indent, hanging indent, ragged right, or a full last line
     that runs on into the next block

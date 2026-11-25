@@ -16,9 +16,10 @@ SCRIPT = 0.85       # a word this much smaller than its line, raised or lowered,
 RAISED = 0.2        # ... raised: its baseline this share of the line's size above the line's
 LOWERED = 0.08      # ... lowered: its baseline this share below
 GAP = 0.12          # words closer than this share of the size are one (maths set as many pieces)
-TALL = 2.0          # a word box taller than this many times its font size is padded (Cambria Math in Word
-                    # PDFs: ~3.5 times), so its bottom says nothing of its baseline; only its top does
-ASCENT = 0.9        # baseline below a padded box's top, in sizes, when its line has no ordinary word to tell
+TALL = 2.0          # a word box taller than this many times its font size is padded: Word PDFs give Cambria
+                    # Math words their font's full extent, so its bottom says nothing of the baseline
+PAD = 3.51          # ... Cambria Math's ascent plus descent in sizes: a padded box's height over its true size
+ASCENT = 0.95       # ... and its ascent: the baseline lies this many sizes below the box's top
 
 
 @dataclass
@@ -53,12 +54,6 @@ def tall(word):
     return word.font is not None and word.box[3] - word.box[1] > TALL * word.font.size
 
 
-def ascent(line):
-    """Baseline below box top, in sizes, as the line's ordinary words have it (ASCENT if it has none)."""
-    shares = [(box_baseline(w) - w.box[1]) / w.font.size for w in line.words if w.font and not tall(w)]
-    return statistics.median(shares) if shares else ASCENT
-
-
 def box_baseline(word):
     return word.box[3] - DESCENT * (word.box[3] - word.box[1])
 
@@ -70,11 +65,15 @@ def baseline(line):
     if ws:
         return statistics.median(box_baseline(w) for w in ws)
     if line.words:
-        return statistics.median(word_baseline(w, ASCENT) for w in line.words)
+        return statistics.median(word_baseline(w) for w in line.words)
     return line.box[3] - DESCENT * (line.box[3] - line.box[1])
 
 
 def word_size(word):
+    """A word's size: its font's, or a padded word's from its box (poppler may give it the prose font's size,
+    so a subscript would look full size)."""
+    if tall(word):
+        return (word.box[3] - word.box[1]) / PAD
     return word.font.size if word.font else word.box[3] - word.box[1]
 
 
@@ -126,9 +125,9 @@ def style_of(font):
     return (fonts.style(font.name) if font else (False, False)), (font.color if font else "#000000")
 
 
-def word_baseline(word, share=ASCENT):
-    """A word's baseline; a padded word's from its top, share of its size below it."""
-    return word.box[1] + share * word.font.size if tall(word) else box_baseline(word)
+def word_baseline(word):
+    """A word's baseline; a padded word's from its top."""
+    return word.box[1] + ASCENT * word_size(word) if tall(word) else box_baseline(word)
 
 
 def placements(lines):
@@ -139,15 +138,14 @@ def placements(lines):
     for line in lines:
         sizes = [word_size(w) for w in line.words]
         full = max(sizes)
-        share = ascent(line)
-        base = statistics.median(word_baseline(w, share) for w, z in zip(line.words, sizes) if z >= SCRIPT * full)
+        base = statistics.median(word_baseline(w) for w, z in zip(line.words, sizes) if z >= SCRIPT * full)
         prev = None
         for w, z in zip(line.words, sizes):
             script = None
             if z < SCRIPT * full:
-                if word_baseline(w, share) < base - RAISED * full:
+                if word_baseline(w) < base - RAISED * full:
                     script = "sup"
-                elif word_baseline(w, share) > base + LOWERED * full:
+                elif word_baseline(w) > base + LOWERED * full:
                     script = "sub"
             space = prev is None or w.box[0] - prev.box[2] > GAP * full
             out[id(w)] = (script, space)
