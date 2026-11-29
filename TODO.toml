@@ -48,7 +48,7 @@ tags = []
 [[task]]
 id = "adjudicate-corpus"
 title = "Aim model label questions at doubtful corpus regions"
-description = "Per-box which-label questions lift heavy-scan line labels from 90% to 98% but cost about 16 s each, too slow for 600,699 regions. Pick the regions worth asking (e.g. plain text below the body on scans, abandon left over, lines-only, overlap), store answers as a run in regions with the question and model, and add the one-or-two question for split and gap flags. Label pages from more papers first so the gain is measured beyond one paper."
+description = "Per-box which-label questions lift heavy-scan line labels from 90% to 98%. Built 2026-11-29: layoutbench/doubtful.py picks the doubtful scan regions (low plain text set tighter than the page's body, leftover abandon, lines-only, overlap: 13,283), scripts/adjudicate-corpus.py asks them on the host (3-4 s a box) and stores the answers as an adjudicate run; 70 piloted. Remaining: run it over all of them (about 15 hours of the shared Ollama, so at a time the owner's assistant is idle), use the stored answers in the typesetter's labels, and add the one-or-two question for split and gap flags."
 status = "active"
 level = "task"
 parent = "scope-layout-benchmark"

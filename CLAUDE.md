@@ -53,6 +53,7 @@ checks the toolchain inside it, and `scripts/todo.sh` runs the project task trac
 known about every PDF and page, and how far each has been processed.
 `scripts/adjudicate-bench.py` (run on the host, since it talks to Ollama) measures
 whether the vision model's per-box answers improve fused region labels.
+`scripts/adjudicate-corpus.py` (also on the host) asks it about the corpus's doubtful scan regions and stores the answers as a run.
 `scripts/line-data.py` builds line-recognition training data (crops and exact text) from
 the born-digital pages into `state/lines/`, and `scripts/line-ocr.py` trains and scores the lean
 line recognizer on it (in `/opt/doclayout-yolo`'s Python, which has torch). `scripts/typeset.py`

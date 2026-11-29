@@ -287,6 +287,18 @@ Findings on six pages of one paper:
   either: its regions sit 2 to 4 units inside the font boxes on Monroe's pages
   but 1 to 2 outside on Harrison's and Lau & Yoo's, so neither a snap nor a
   fixed correction is applied; the detector's tops and bottoms stand.
+- Asking about the corpus's doubtful scan regions (`layoutbench/doubtful.py`,
+  `scripts/adjudicate-corpus.py`, on the host): the same one-box question,
+  only for regions of the kinds fusion gets wrong (low plain text set closer
+  than the page's body, leftover `abandon`, `lines-only`, `overlap`; 13,283
+  regions on 2026-11-29), answers cached beside the crops and stored as an
+  `adjudicate` run (a region row per answer, its label the class, `extra`
+  naming the region it answers and its old label). The labeller answers in
+  3–4 s a box now. A pilot of 30 low plain-text regions chosen by position
+  alone were all body (textbook paragraphs), so low regions are asked only
+  when their lines are set closer than 0.9 of the page's body text; of 40 such,
+  it called 18 footnotes, 16 body, and 6 other, and the ones checked by eye
+  were right.
 - Region classes (`layoutbench/labels/`): every pdftotext block of the six
   pages is labelled by eye (body, heading, header, footer, footnote,
   caption, table), and a tool's label for each line is that of the region

@@ -154,6 +154,7 @@ To measure whether the vision model improves fused labels, run on the host
 
 ```sh
 python3 scripts/adjudicate-bench.py scratch/bench/scans/clean scratch/bench/scans/heavy
+python3 scripts/adjudicate-corpus.py state/adjudicate --limit 500   # the corpus's doubtful scan regions, stored as a run
 ```
 
 It needs `fusion` results from `layout-baseline.py` first and prints line
