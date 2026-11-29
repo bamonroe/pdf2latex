@@ -137,19 +137,6 @@ created = 2026-11-19
 tags = []
 
 [[task]]
-id = "equation-test-set-more"
-title = "Add more scanned old papers to the equation test set"
-description = "Hastings 1970 (hot metal) is the only set. Add typewritten papers and reports, Word/WordPerfect-era scans and other journals' hot-metal maths, built as Hastings was: detect, two independent transcriptions, render-and-compare by eye (the owner does not hand-check). Fix layout misses by hand (Hastings p11 split one display into two boxes)."
-status = "active"
-level = "task"
-parent = "read-equations"
-category = "test"
-urgency = "normal"
-order = 250
-created = 2026-11-19
-tags = []
-
-[[task]]
 id = "equation-real-latex-more"
 title = "Widen the real equations: more files, more constructs"
 description = "run2 shows real equations are what Hastings needs (28.7% token error at step 5,000 against 53.7% on the grammar alone). Next: draw from more RedPajama files (2 of 100 used, 803k lines; download from data.together.xyz only, never scrape arxiv.org), and teach the tree and parser what is left out most (summary.json in state/arxiv/equations-v1: arrays and other environments, \\\\mathfrak, \\\\mathsf, \\\\binom/\\\\choose, \\\\substack, \\\\overset/\\\\underset/\\\\stackrel, \\\\underline, \\\\underbrace) so those shapes are learned too. Rebuild the grammar sets too, since they predate the cases fix."

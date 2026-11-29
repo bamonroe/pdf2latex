@@ -1274,6 +1274,24 @@ entry gives its own `points`.
   transcriptions (48 of 53 agreed; the rest settled by looking, 2026-11-20)
   then rendered beside the crops and compared by eye. Misprints are kept and
   noted (an unbalanced bracket, j for i three times, 1 for i once).
+- **tian-word**: Tian, "Mathematical Economics" lecture notes (corpus document
+  1018), a Word-era scan in a heavy Times face with Equation Editor maths
+  (thick bars for =, determinants as bars around a grid): 38 displays from
+  pages 118 to 126, as the fused layout boxed them (two three-line boxes
+  overlap the one-line boxes inside them; both are kept). Labels by two
+  independent transcriptions that agreed on all 38 (2026-11-29), then
+  rendered beside the crops and compared by eye; two misprints kept.
+- **geman-geman-1984**: Geman & Geman (1984), IEEE PAMI, phototypeset with
+  outline capitals for random fields (`\mathbb{X}`), bold italic small letters
+  (`\mathbf{f}`) and a gothic-looking script for neighbourhoods, which both
+  transcribers wrote `\mathcal` (corpus document 1151): 35 displays from pages
+  2 to 8. The transcriptions agreed on 22 and differed on the rest only in
+  how they spelled the bold and outline letters, settled by looking at the
+  print; rendered beside the crops and compared by eye (2026-11-29).
+  Misprints kept and noted (⊂ for ∈, − for =, a missing brace).
+
+  run6 reads them at 12.6% and 8.8% token error, 47% and 40% exact: harder
+  than the older sets, Tian's mostly in its bold Word face and determinants.
 - **corpus-reviewed**: 38 display equations of 23 born-digital corpus papers
   (2000s–2020s, Word and LaTeX), the owner's review-desk set `eq-40`
   (2026-11-21): the 28 readings they judged right, as read (ids

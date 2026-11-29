@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-test-set-more"
+title = "Add more scanned old papers to the equation test set"
+description = "Hastings 1970 (hot metal) was the only set. Added since: davidson-marschak-1958 (typed report), cox-roberson-smith-1982 (phototypeset), corpus-reviewed (born-digital, from the owner's verdicts), and 2026-11-29 tian-word (Word-era scan, Equation Editor) and geman-geman-1984 (IEEE phototypesetting, outline capitals), each by two independent transcriptions, rendered and compared by eye."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "test"
+created = 2026-11-19
+completed = 2026-11-29
+tags = []
+
+[[task]]
 id = "detector-baselines"
 title = "Score layout detector baselines"
 description = "Tesseract (raw, after unpaper, after despeckle), DocLayout-YOLO, their fusion and PaddleOCR 3.7 (PP-StructureV3 and PaddleOCR-VL) are scored in layoutbench, with per-line label scores against layoutbench/labels and text scores (layoutbench/textscore.py). Surya was set aside (tag archive/surya-wip). Done 2026-11-29: pages from two more papers labelled (Harrison et al. 2018, Lau & Yoo 2021); the fusion label rule holds on them (100% clean and light, 95% heavy)."
