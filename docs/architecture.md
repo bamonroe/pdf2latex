@@ -1117,6 +1117,14 @@ typesetter.
   paper's 1s were read as l). The typewriter sets were redrawn with it as
   `typewriter-v2` and `arxiv-typewriter-v2` (200,000 real lines); the v1
   sets lack it.
+  From the owner's review of the typed 1958 report, typists also (from
+  2026-11-29, `equations/typewriter.py`): underline a quarter of the words in
+  equations for emphasis, type four in ten product dots as a small raised
+  circle (the degree key), type a footnote mark after one equation in twelve
+  (`*/`, `1/`, raised a half line; the label leaves it out, as the reader
+  should), and leave one to three period-sized specks on three copies in ten.
+  The typewriter sets were redrawn with them (`typewriter-v2`,
+  `arxiv-typewriter-v4`, `several-typewriter-v2`).
   These habits are drawn per equation from a generator seeded by the
   equation and its look, so a drawing is reproducible. Faces: Nimbus Mono PS
   (Courier), Liberation Mono, DejaVu Sans Mono (Letter Gothic-like) and Latin

@@ -162,9 +162,10 @@ def test_underlines_are_typed_or_ruled():
     assert all(im is not None for im in typewriter.render([tree], "courier", 12, 300))
 
 
-def test_a_typist_lines_up_several_lines_at_their_relations():
+def test_a_typist_lines_up_several_lines_at_their_relations(monkeypatch):
     from equations import typewriter
     from equations.parse import parse
+    monkeypatch.setattr(typewriter, "NOTE_MARK", 0.0)          # a raised mark after the line would make it taller
     two = typewriter.render([parse(r"\begin{aligned} a &= b + c \\ &= d \end{aligned}")], "courier", 12, 300)[0]
     one = typewriter.render([parse(r"a = b + c")], "courier", 12, 300)[0]
     assert two.height > 1.6 * one.height and two.width < 1.1 * one.width       # the lines overlap
@@ -174,3 +175,15 @@ def test_the_grammar_draws_displays_of_several_lines():
     from equations.tree import Lines
     trees = [equation(s) for s in range(400)]
     assert 5 <= sum(isinstance(t, Lines) for t in trees) <= 40
+
+
+def test_a_typist_underlines_words_types_circles_and_marks_without_labelling_them(monkeypatch):
+    from equations import typewriter
+    from equations.parse import parse
+    tree = parse(r"a \cdot b = c \text{ if and only if } x > 0")
+    plain = typewriter.render([tree], "courier", 12, 300)[0]
+    for k in ("UNDERLINED", "CIRCLED_DOT", "NOTE_MARK", "SPECKS"):
+        monkeypatch.setattr(typewriter, k, 1.0)
+    marked = typewriter.render([tree], "courier", 12, 300)[0]
+    assert marked.width > plain.width                           # the mark typed after it
+    assert typewriter.write(tree) is tree                       # the label is the tree's own, mark and all left out

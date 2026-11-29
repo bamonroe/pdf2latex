@@ -24,6 +24,14 @@ TYPED_ACCENTS = {"hat": "^", "tilde": "~", "dot": ".", "ddot": '"', "bar": "_"}
 UNDER_LIMITS = {"lim", "liminf", "limsup", "max", "min", "sup", "inf"}
 NAMES = {"liminf": "lim inf", "limsup": "lim sup"}
 CELLS = {"thin": 0, "medium": 1, "quad": 2, "qquad": 4}
+# 1950s typists' habits (the owner's review of davidson-marschak-1958, 2026-11-23): words underlined for
+# emphasis, a product dot typed as a small raised circle, a footnote mark typed after the equation ("*/"), which
+# the label leaves out, and specks on the copy that read as periods
+UNDERLINED = 0.25           # share of Text nodes underlined
+CIRCLED_DOT = 0.4           # share of product dots typed as a small circle
+NOTE_MARK = 0.08            # share of equations with a footnote mark typed after them
+MARKS = ("*/", "**/", "1/", "2/")
+SPECKS = 0.3                # share of equations with specks on the copy
 
 
 def lay(t, node):
@@ -45,8 +53,25 @@ def word(t, text):
     return hbox([space(t.pitch) if c == " " else t.typed(c) for c in text])
 
 
+def words(t, text):
+    """Words in an equation, underlined for emphasis now and then (typed underscores under every cell)."""
+    box = word(t, text)
+    if t.rng.random() >= UNDERLINED:
+        return box
+    out = Box(box.w, box.up, box.down, list(box.items))
+    for k in range(len(text)):
+        put(out, t.typed("_"), k * t.pitch, 0)
+    return out
+
+
 def sym(t, n):
-    box = t.key(n.char)
+    if n.char == "⋅" and t.rng.random() < CIRCLED_DOT:
+        box = Box(0, 0, 0)
+        mark = t.typed("°")
+        put(box, mark, 0, t.at_height("°", 0.3 * t.em))
+        box.w, box.up, box.down = mark.w, 0.45 * t.em, 0
+    else:
+        box = t.key(n.char)
     if t.depth == 0 and (n.char in RELATIONS or (t.spaced and n.char in BINARY)):
         return hbox([space(t.pitch), box, space(t.pitch)])
     return box
@@ -282,7 +307,7 @@ LAYOUTS = {
     Fenced: fenced,
     Accent: accent,
     Style: styled,
-    Text: lambda t, n: hbox([space(t.pitch), word(t, n.words), space(t.pitch)]),
+    Text: lambda t, n: hbox([space(t.pitch), words(t, n.words), space(t.pitch)]),
     Over: over,
     Brace: brace,
     Binom: binom,
@@ -295,9 +320,28 @@ LAYOUTS = {
 
 
 def draw(tree, style, cpi, dpi):
-    """One equation typed in a look: a greyscale image."""
+    """One equation typed in a look: a greyscale image (with, now and then, a footnote mark after it and
+    specks on the copy, neither in its label)."""
     rng = random.Random(f"{style}-{cpi}-{dpi}-{latex(tree)}")
-    return ink_render(lay(Typist(FONTS[style], cpi, dpi, rng), tree))
+    t = Typist(FONTS[style], cpi, dpi, rng)
+    box = lay(t, tree)
+    if rng.random() < NOTE_MARK:
+        mark = word(t, rng.choice(MARKS))
+        raised = Box(mark.w, 0, 0)
+        put(raised, mark, 0, t.half)
+        box = hbox([box, space(t.pitch), raised])
+    img = ink_render(box)
+    return specked(img, rng) if img is not None and rng.random() < SPECKS else img
+
+
+def specked(img, rng):
+    """A few specks of dust or toner on the copy, about a period's size."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(img)
+    for _ in range(rng.randint(1, 3)):
+        x, y, r = rng.uniform(0, img.width), rng.uniform(0, img.height), rng.uniform(1.0, 2.5)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=rng.randint(0, 90))
+    return img
 
 
 def render(trees, style="courier", size=12, dpi=300):
