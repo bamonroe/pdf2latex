@@ -139,7 +139,7 @@ tags = []
 [[task]]
 id = "equation-real-latex-more"
 title = "Widen the real equations: more files, more constructs"
-description = "run2 shows real equations are what Hastings needs (28.7% token error at step 5,000 against 53.7% on the grammar alone). Next: draw from more RedPajama files (2 of 100 used, 803k lines; download from data.together.xyz only, never scrape arxiv.org), and teach the tree and parser what is left out most (summary.json in state/arxiv/equations-v1: arrays and other environments, \\\\mathfrak, \\\\mathsf, \\\\binom/\\\\choose, \\\\substack, \\\\overset/\\\\underset/\\\\stackrel, \\\\underline, \\\\underbrace) so those shapes are learned too. Rebuild the grammar sets too, since they predate the cases fix."
+description = "Done 2026-11-29: six RedPajama files (equations-v4: 3,212,127 training lines from 87,891 papers), the parser widened (binomials, over/under-sets, braces, substacks, fraktur, sans, mono, words with maths), drawn as arxiv-<renderer>-v4 and several-<renderer>-v2 (scripts/datasets/arxiv-v4.sh), with the typewriter's 1958 habits. run7 (--mix wide, warm-started from run6, lr 1.25e-4, 50k steps) started 2026-11-29 18:00; at step 5,000 mixed against run6 (Tian 11.2% vs 12.6% TER, Hastings 3.3% vs 2.7%). Remaining: finish and score run7, make it the default if it beats run6 on the test sets, then delete the v3/v1 real sets."
 status = "active"
 level = "task"
 parent = "read-equations"
