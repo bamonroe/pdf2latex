@@ -101,3 +101,20 @@ def test_regions_merge_when_they_overlap_and_read_by_column():
     assert pagelines.merged([(0, 0, 10, 10), (5, 5, 20, 20), (30, 30, 40, 40)]) == [[0, 0, 20, 20], [30, 30, 40, 40]]
     left, right, wide = (50, 300, 480, 600), (520, 200, 950, 600), (50, 100, 950, 150)
     assert pagelines.reading_order([right, left, wide]) == [wide, left, right]
+
+
+def test_a_rule_is_one_unbroken_stroke_and_bold_type_is_not():
+    import numpy as np
+    from lineocr import pagelines
+    mask = np.zeros((3, 100), bool)
+    mask[0, 5:95] = True                                   # a rule
+    mask[1, :] = True
+    mask[1, ::10] = False                                  # a row of close bold letters: as much ink, in pieces
+    assert pagelines.rules(mask).tolist() == [True, False, False]
+
+
+def test_lines_side_by_side_in_close_columns_are_not_one_line_found_twice():
+    from lineocr import pagelines
+    left, right = (100, 50, 1035, 140), (1030, 52, 1900, 142)   # padding overlaps by 5 pixels
+    assert not pagelines.overlaps(left, right)
+    assert pagelines.overlaps(left, (400, 55, 1200, 145))       # the same line in two overlapping regions

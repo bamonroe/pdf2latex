@@ -30,7 +30,7 @@ ROW_SHARE = 0.06                     # a line's core rows have at least this sha
 FAINT = 0.02                         # ... and it grows through rows with at least this share
 THIN, TALL = 0.45, 1.75              # line heights, against the region's median, to join or split
 GAP = 4.0                            # line heights of blank columns that end a line
-RULE = 0.7                           # a row inked across this share of its region is a rule
+RULE = 0.7                           # a row inked across this share of its region in one stroke is a rule
 FONT_BOX = 1.7                       # text-layer line box height over the ink's (benchmark median 1.65-1.69)
 SPECK = 0.12                         # a column with less ink than this share of the line height is a speck
 SOLID = 0.6                          # a "line" with this share of ink is a bar (a short rule), not text
@@ -95,11 +95,22 @@ def merged(boxes):
     return boxes
 
 
+def rules(mask):
+    """Which rows of a region's ink mask are rules (tables, footnote separators): inked across RULE of its width
+    in one unbroken stroke. Bold type set close fills as much of a row, but in letters with gaps between."""
+    out = mask.sum(1) > RULE * mask.shape[1]
+    for y in np.flatnonzero(out):
+        row = np.concatenate(([0], mask[y].astype(np.int8), [0]))
+        edges = np.flatnonzero(np.diff(row))
+        out[y] = (edges[1::2] - edges[::2]).max() > RULE * mask.shape[1]
+    return out
+
+
 def bands(mask):
-    """(top, bottom) row ranges of the text lines in a region's ink mask. Rows inked across most of the
-    region are rules (tables, footnote separators), not text, and are ignored."""
+    """(top, bottom) row ranges of the text lines in a region's ink mask. Rules (see rules) are not text and
+    are ignored."""
     rows = mask.sum(1)
-    rows = np.where(rows > RULE * mask.shape[1], 0, rows)
+    rows = np.where(rules(mask), 0, rows)
     busy = np.percentile(rows[rows > 0], 90) if rows.any() else 0
     on = rows > max(2, ROW_SHARE * busy)
     runs, start = [], None
@@ -186,7 +197,7 @@ def region_lines(mask, box):
     x0, y0, x1, y1 = box
     out = []
     region = mask[y0:y1, x0:x1].copy()
-    region[region.sum(1) > RULE * region.shape[1]] = False      # rules would stretch a line's extent too
+    region[rules(region)] = False                               # rules would stretch a line's extent too
     for a, b in bands(region):
         h = b - a
         span = extent(region[a:b], h)
@@ -225,7 +236,9 @@ def find(img, regions, angle=None):
 
 
 def overlaps(a, b):
-    """Whether two line boxes share most of the shorter one's height and some width (regions overlapped)."""
+    """Whether two line boxes share most of the shorter one's height and more width than that height (regions
+    overlapped): side by side in two close columns, their padding alone overlaps, by less."""
     dy = min(a[3], b[3]) - max(a[1], b[1])
     dx = min(a[2], b[2]) - max(a[0], b[0])
-    return dx > 0 and dy > 0.6 * min(a[3] - a[1], b[3] - b[1])
+    tall = min(a[3] - a[1], b[3] - b[1])
+    return dx > tall and dy > 0.6 * tall

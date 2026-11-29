@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "line-finder-show-through"
+title = "Keep the line finder from cutting heavy type in two and dropping lines beside another column's"
+description = "Logged as show-through on document 193 page 6 (ink 0.46), but the cause was the line finder: heavy, close type fills 70% of some pixel rows, which lineocr.pagelines took for rules and blanked, cutting each line in two; and the two columns' padded line boxes touched, so overlaps() dropped lines side by side as one line found twice. A rule is now one unbroken stroke, and a duplicate must share more width than its height. The page gives 0.77; sample --scanned (20 pages) 0.816 -> 0.830 median, 0.640 -> 0.747 worst tenth."
+status = "finished"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "bug"
+created = 2026-11-29
+completed = 2026-11-29
+tags = []
+
+[[task]]
 id = "typeset-inline-maths"
 title = "Set maths inside prose lines as maths, not as the text layer's garbled letters"
 description = "Seen on the worst page of eq-40-run6-pages (document 986, page 39; ink 0.44): inline symbols such as V_0 come out of the text layer as 'VV0', and subscripts and Greek letters are lost or reordered, so the prose is wrong and the lines run long and drift. Find the inline maths spans (glyph fonts, baseline shifts, size changes), read them as LaTeX (the equation reader on the span's crop, or rebuilt from the glyphs' positions), and set them in $...$."

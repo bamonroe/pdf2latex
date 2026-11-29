@@ -265,16 +265,3 @@ urgency = "low"
 order = 330
 created = 2026-11-25
 tags = []
-
-[[task]]
-id = "line-finder-show-through"
-title = "Keep the line finder off show-through from the back of the sheet"
-description = "On scans with show-through (document 193 page 6), lineocr.pagelines finds the faint mirrored rows between the real lines as lines of their own; the recognizer reads them as garbage and the typesetter's blocks get half their true line height, so the page is set at about 4 pt (ink 0.46). Ignore bands much fainter than the region's text (their ink is lighter than INK's threshold mostly) or narrower in stroke. Check on sample --scanned."
-status = "active"
-level = "task"
-parent = "scope-layout-benchmark"
-category = "bug"
-urgency = "normal"
-order = 340
-created = 2026-11-29
-tags = []

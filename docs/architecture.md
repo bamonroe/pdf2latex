@@ -465,7 +465,12 @@ memory, usable on the CPU).
   regions merged, read top to bottom and column by column between
   full-width regions. A line's core is its busy rows, mostly the x-height.
   It is grown through the ink above and below in the core's own columns,
-  so specks don't stretch it. Rules and solid bars are not lines. The crop
+  so specks don't stretch it. Rules and solid bars are not lines. A rule
+  is a row inked across 70% of its region in one unbroken stroke: heavy
+  type set close fills as much of a row, but in pieces. A line found in two
+  overlapping regions is kept once; it must share more width with the
+  other than its height, since lines side by side in close columns overlap
+  by their padding alone. The crop
   is framed as a training crop would have been: training crops come from
   the text layer's line box, the font's full height, about 1.7 times the
   ink's, plus padding, so they show slivers of the neighbouring lines. A
@@ -711,11 +716,15 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
   - **Graphics:** scans get no drawings layer, which would be the whole
     scan, but their figures are cut out as on born-digital pages.
   - **Results:** on 20 random scanned pages (`sample --scanned`), all
-    compiled. Ink was 0.816 at the median, 0.640 in the worst tenth.
-    - The worst page (0.46) has show-through from the back of the sheet.
-      The finder takes its faint rows for lines, which halves the blocks'
-      median height, so the text is set far too small.
-    - Its table is also read as running text.
+    compiled. Ink was 0.830 at the median, 0.747 in the worst tenth.
+    - The finder first gave 0.816 and 0.640. Its worst page (0.46, Smith &
+      Walker 1993, page 6) is set in heavy, close type. That fills 70% of
+      some pixel rows, which the finder took for rules and blanked,
+      cutting every line in two. Its two columns' padded line boxes also
+      touched, so lines side by side were dropped as one line found twice.
+      With both fixed (see Pages, under the line recognizer), the page
+      gives 0.77.
+    - That page's table is still read as running text.
 - **Reflowing mode** (`typeset/reflow.py`, `typeset.py reflow`, from
   2026-11-29): the same reading as the placed mode (`build.prepare`)
   written as an ordinary article over a page range.
