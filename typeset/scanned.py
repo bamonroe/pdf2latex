@@ -1,0 +1,118 @@
+"""Scanned pages as a typesetter's source: lines found and read by our line recognizer (lineocr), turned into the
+same blocks, lines and words the text layer gives for a born-digital page (typeset.source).
+
+The page is drawn at 300 dpi and read by `scripts/line-ocr.py read-pages` in /opt/doclayout-yolo's Python
+(torch), given DocLayout-YOLO's regions from the corpus database. Each text region becomes a block. The line
+finder straightens the page and pads each line as a training crop was, so a line's box here is that crop's
+font box (lineocr.pagelines.FONT_BOX, framed like the text layer's line box), moved back by the page's tilt.
+
+What a scan cannot give yet:
+- **Fonts.** Every word is set in the default family, roman, black: the recognizer reads no bold or italic.
+- **Word places.** A line's words share its width by their number of characters; CTC's frames would place
+  them, but the recognizer does not report them.
+- **Maths.** It reads plain text; display formulas are left to the teacher or the equation reader.
+"""
+import json
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+from corpus.db import ROOT
+from eqbench.crops import DPI, page_image
+from layoutbench.degrade import rotate_point
+from linedata.crop import PAD_X, PAD_Y
+from typeset.source import Block, Font, Line, Page, Word
+
+MODEL = "state/models/lineocr/run1/best.pt"
+PYTHON = "/opt/doclayout-yolo/bin/python"
+BOX_SIZE = 1.48          # the line finder's font box over the font size (median of 11 born-digital pages, 0.92-1.6)
+FONT = "Times-Roman"
+SAME = (0.7, 1.4)        # line heights, against the block's median, taken to be the median (snapped)
+
+
+def recognize(items, model=MODEL, threads=4):
+    """[{angle, width, height, blocks}] for [(page image path, [(label, 0-1000 box)])], one recognizer call."""
+    with tempfile.TemporaryDirectory(prefix="scanned-") as tmp:
+        manifest = Path(tmp) / "manifest.jsonl"
+        manifest.write_text("".join(json.dumps({"image": str(img), "regions": [list(r) for r in regions]}) + "\n"
+                                    for img, regions in items))
+        env = {**os.environ, "OMP_NUM_THREADS": str(threads), "PYTHONPATH": str(ROOT)}
+        out = subprocess.run([PYTHON, str(ROOT / "scripts" / "line-ocr.py"), "read-pages", "--model",
+                              str(ROOT / model), "--manifest", str(manifest)],
+                             capture_output=True, text=True, env=env, timeout=1800, check=True).stdout
+    return [json.loads(line) for line in out.splitlines() if line.strip()]
+
+
+def font_box(padded):
+    """The font box inside a padded crop box (pixels): the crop added PAD_Y of it above and below and PAD_X
+    to each side."""
+    x0, y0, x1, y1 = padded
+    h = (y1 - y0) / (1 + 2 * PAD_Y)
+    return x0 + PAD_X * h, y0 + PAD_Y * h, x1 - PAD_X * h, y1 - PAD_Y * h
+
+
+def unstraighten(box, got, scale):
+    """A box on the straightened page (pixels) on the page as scanned, in points (scale points per pixel): its
+    centre turned back by the tilt, its size kept (the enclosing box of a long turned line would be far taller)."""
+    cx, cy = rotate_point((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, got["width"], got["height"], got["angle"])
+    hw, hh = (box[2] - box[0]) / 2, (box[3] - box[1]) / 2
+    return ((cx - hw) * scale, (cy - hh) * scale, (cx + hw) * scale, (cy + hh) * scale)
+
+
+def words(text, box):
+    """The line's words, each given the share of its width its characters (and a space each) take."""
+    parts = text.split()
+    if not parts:
+        return []
+    x0, y0, x1, y1 = box
+    per = (x1 - x0) / max(sum(len(p) for p in parts) + len(parts) - 1, 1)
+    size = (y1 - y0) / BOX_SIZE
+    out, at = [], x0
+    for p in parts:
+        out.append(Word(p, (at, y0, at + len(p) * per, y1), Font(FONT, size, "#000000")))
+        at += (len(p) + 1) * per
+    return out
+
+
+def snapped(boxes):
+    """The block's line boxes with the heights near the block's median set to it, about their middles: a line's
+    height is measured from its ink, which varies with its letters (a line of x-height letters is short, one
+    with two lines run together tall), and a paragraph takes its size from its lines'."""
+    hs = sorted(b[3] - b[1] for b in boxes)
+    mid = hs[len(hs) // 2] if hs else 0
+    out = []
+    for b in boxes:
+        h, c = b[3] - b[1], (b[1] + b[3]) / 2
+        out.append((b[0], c - mid / 2, b[2], c + mid / 2) if mid and SAME[0] <= h / mid <= SAME[1] else b)
+    return out
+
+
+def to_page(number, width, height, got):
+    """The Page (points) for one page's recognizer output."""
+    scale = width / got["width"]
+    blocks = []
+    for lines in got["blocks"]:
+        made = []
+        boxes = snapped([unstraighten(font_box(line["box"]), got, scale) for line in lines])
+        for line, box in zip(lines, boxes):
+            ws = words(line["text"], box)
+            made += [Line(box, ws)] if ws else []
+        if made:
+            blocks.append(Block((min(l.box[0] for l in made), min(l.box[1] for l in made),
+                                 max(l.box[2] for l in made), max(l.box[3] for l in made)), made))
+    return Page(number, width, height, blocks)
+
+
+def read(pdf, page, regions, model=MODEL):
+    """The Page for one scanned page, its lines read in DocLayout-YOLO's regions [(label, 0-1000 box)]."""
+    with tempfile.TemporaryDirectory(prefix="scan-page-") as tmp:
+        img = Path(tmp) / "page.png"
+        drawn = page_image(pdf, page)
+        drawn.save(img)
+        got = recognize([(img, regions)], model)[0]
+    # the page's size as displayed (after /Rotate), as its regions are; pdftotext gives the unrotated size
+    return to_page(page, drawn.size[0] * 72 / DPI, drawn.size[1] * 72 / DPI, got)
+
+
+assert DPI == 300, "the line finder's crops are framed for 300 dpi pages"

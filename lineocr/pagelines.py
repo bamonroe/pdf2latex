@@ -198,20 +198,30 @@ def region_lines(mask, box):
     return out
 
 
-def find(img, regions, angle=None):
-    """(straightened page, angle, [padded line boxes in pixels, in reading order]) for a scanned page and
-    its layout regions [(label, 0-1000 box)] found on the page as scanned."""
+def find_blocks(img, regions, angle=None):
+    """(straightened page, angle, [[padded line boxes in pixels] per text region, in reading order]) for a
+    scanned page and its layout regions [(label, 0-1000 box)] found on the page as scanned; overlapping regions
+    are merged, and a line found in two regions is kept in the first."""
     angle = tilt(img) if angle is None else angle
     page = straighten(img, angle)
     w, h = page.size
     mask = ink(page)
     boxes = merged(rotate_box(b, w, h, -angle) for label, b in regions if label in TEXT_LABELS)
-    lines = []
+    blocks, seen = [], []
     for b in reading_order(boxes):
         px = (max(0, int(b[0] * w / 1000) - 4), max(0, int(b[1] * h / 1000) - 4),
               min(w, int(b[2] * w / 1000) + 4), min(h, int(b[3] * h / 1000) + 4))
-        lines += [l for l in region_lines(mask, px) if not any(overlaps(l, m) for m in lines)]
-    return page, angle, lines
+        lines = [l for l in region_lines(mask, px) if not any(overlaps(l, m) for m in seen)]
+        seen += lines
+        blocks += [lines] if lines else []
+    return page, angle, blocks
+
+
+def find(img, regions, angle=None):
+    """(straightened page, angle, [padded line boxes in pixels, in reading order]) for a scanned page and
+    its layout regions [(label, 0-1000 box)] found on the page as scanned."""
+    page, angle, blocks = find_blocks(img, regions, angle)
+    return page, angle, [l for b in blocks for l in b]
 
 
 def overlaps(a, b):

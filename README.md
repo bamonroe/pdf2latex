@@ -212,7 +212,11 @@ scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-ocr.py bench \
 ```
 
 It needs each scan directory's `doclayout-yolo` and `despeckle30` outputs
-(from `scripts/layout-baseline.py`), and runs on the CPU. The design is in
+(from `scripts/layout-baseline.py`), and runs on the CPU. `read-pages --manifest
+FILE` reads whole scanned pages for the typesetter. Each JSON line in gives a
+page image (300 dpi) and its layout regions. Each line out gives the lines
+found in each text region and their text. The typesetter's `--scanned` calls
+it for you. The design is in
 [line recognizer](docs/architecture.md#line-recognizer).
 
 ## Typesetting pages as LaTeX
@@ -247,6 +251,16 @@ pieces whenever it compiles; `sample` reports how many formulas were set as
 read LaTeX and how many are flagged to review (their ink matches the
 original's poorly; listed in `results.jsonl` as `equations_review`). `page` takes the
 formula boxes from the corpus database, so its PDF must be a corpus file.
+
+`--scanned` (either command) typesets scanned pages. Their text is read by
+our line recognizer (`state/models/lineocr/run1/best.pt`, on the CPU) in the
+layout detector's regions from the corpus database. For `sample`, it picks
+random scanned pages rather than born-digital ones (`--jobs 4` is plenty: each
+page runs its own recognizer). Scans get no drawings layer, since that would be
+the whole scan, but their figures are still cut out. Every word is set in
+roman, since the recognizer reads no bold or italic. Add `--equations` to read
+their display formulas. The words score compares against the text layer, so
+it is 0 on a scan without an OCR layer.
 
 `--teacher` (either command, with or without `--equations`) sets each display
 formula from PaddleOCR-VL's LaTeX first, on pages where the teacher has run

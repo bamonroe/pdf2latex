@@ -17,7 +17,7 @@ from pathlib import Path
 
 from corpus.db import ROOT
 from typeset import formulas as formula_blocks
-from typeset import compare, graphics, latex, paragraphs, readings, source
+from typeset import compare, graphics, latex, paragraphs, readings, scanned, source
 from typeset import teacher as taught_readings
 
 CACHE = ROOT / "state" / "cache" / "texmf-var"
@@ -182,10 +182,11 @@ def missing(log):
     return sorted(set(MISSING.findall(log)))
 
 
-def page_art(pdf, page, pg, out_dir, formulas, figures):
-    """The page's graphics (Art), written into out_dir: page-NNN-drawings.pdf and page-NNN-figure-K.pdf."""
+def page_art(pdf, page, pg, out_dir, formulas, figures, drawings=True):
+    """The page's graphics (Art), written into out_dir: page-NNN-drawings.pdf (unless drawings is False: a scan's
+    would be the whole scan, text and all) and page-NNN-figure-K.pdf."""
     stem = f"page-{page:03d}"
-    drawn = graphics.drawings(pdf, page, Path(out_dir) / f"{stem}-drawings.pdf")
+    drawn = graphics.drawings(pdf, page, Path(out_dir) / f"{stem}-drawings.pdf") if drawings else None
     crops = []
     for k, box in enumerate(points_boxes(pg, figures), 1):
         made = graphics.figure(pdf, page, box, pg.height, Path(out_dir) / f"{stem}-figure-{k}.pdf")
@@ -193,18 +194,20 @@ def page_art(pdf, page, pg, out_dir, formulas, figures):
     return Art(drawn.name if drawn else None, crops, points_boxes(pg, formulas))
 
 
-def typeset_page(pdf, page, out_dir, formulas=(), read=None, figures=(), taught=()):
+def typeset_page(pdf, page, out_dir, formulas=(), read=None, figures=(), taught=(), scan=None):
     """Typeset one page into out_dir (page-NNN.tex and .pdf, with its graphics beside them); returns (pdf path
     or None, fits, log, equations). formulas and figures are the page's display-formula and figure boxes (0-1000
     units), when the layout detector found them; read (typeset.readings.reader) reads the formulas as LaTeX, and
     taught is the teacher's formulas on the page ([(box, LaTeX)], typeset.teacher.formulas), preferred to the
-    reader's; equations counts {regions, read, ink, readings, review, source} (build.choose)."""
+    reader's; equations counts {regions, read, ink, readings, review, source} (build.choose). scan, a scanned
+    page's layout regions ([(label, 0-1000 box)]), reads its text with the line recognizer (typeset.scanned)
+    instead of the text layer, and sets no drawings."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    pg = source.read(pdf, page)
+    pg = scanned.read(pdf, page, scan) if scan is not None else source.read(pdf, page)
     formulas = formula_blocks.distinct(formulas)
     figures = [f for f in formula_blocks.distinct(figures) if f != formula_blocks.EMPTY]
-    art = page_art(pdf, page, pg, out_dir, formulas, figures)
+    art = page_art(pdf, page, pg, out_dir, formulas, figures, drawings=scan is None)
     ps, loose, groups = split(pg, formulas, figures)
     teacher = taught_readings.matched(formulas, taught) if taught else {}
     shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read, art, out_dir, teacher) \

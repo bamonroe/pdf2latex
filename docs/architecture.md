@@ -471,6 +471,9 @@ memory, usable on the CPU).
   ink's, plus padding, so they show slivers of the neighbouring lines. A
   crop framed tightly to the ink alone was misread at the wrong scale (i
   as 1, w as W).
+- **Reading pages for the typesetter** (`lineocr/pageread.py`,
+  `line-ocr.py read-pages`): each text region's lines and their text, as
+  JSON ([typesetting](#typesetting), scanned pages).
 - **Benchmark** (`lineocr/bench.py`, `line-ocr.py bench`): the layout
   benchmark's scanned pages, scored as `layoutbench/textscore.py` scores the
   other tools. Each page is read twice: from the lines the finder finds,
@@ -553,7 +556,8 @@ each block of text becomes a paragraph in a box at its place on the page,
 fitted until it has as many lines as the original. It is deterministic, with
 no language model: what a page needs (where each paragraph sits, its font,
 size, spacing, bold, italic and colour) is measured, and the LaTeX follows
-from it by rule. So far it works on born-digital pages, from their text layer.
+from it by rule. Born-digital pages are read from their text layer, and
+scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
 
 - **Source** (`typeset/source.py`): the text layer's blocks, lines and words
   with their boxes (`pdftotext -bbox-layout`). Each word gets the font of
@@ -682,6 +686,36 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   set its words a second time under the reading). Both were found on the
   review desk, 2026-11-21: on the 40 pages, 152 of 160 formulas are now set
   as read LaTeX and maths_ink is 0.900 (from 0.860).
+- **Scanned pages** (`typeset/scanned.py`, `--scanned`, from 2026-11-29):
+  - **Reading:** the page is drawn at 300 dpi and read by
+    `line-ocr.py read-pages` (`lineocr/pageread.py`, in the torch
+    environment). That runs the line finder (`pagelines.find_blocks`: the
+    lines of each text region, so each region becomes a block) and the
+    recognizer.
+  - **Building the source:** the output becomes the same blocks, lines and
+    words the text layer gives.
+    - A line's box is its crop's font box, its centre turned back by the
+      page's tilt, with its size kept: the enclosing box of a long turned
+      line would be far taller.
+    - The words share the line's width by their characters.
+    - Every word is in the default roman font: the recognizer reads no
+      bold or italic.
+  - **Size:** the finder's font box is about 1.48 times the font size. That
+    is the median over 11 born-digital pages run through the finder, from
+    0.92 to 1.6.
+    - Within a block, line heights within 0.7–1.4 of the median are set to
+      it, since a line's ink height varies with its letters.
+    - The page size is the rendered image's, the page as displayed. On a
+      page with `/Rotate`, pdftotext gives the unrotated size, which put a
+      spread's text in the wrong place.
+  - **Graphics:** scans get no drawings layer, which would be the whole
+    scan, but their figures are cut out as on born-digital pages.
+  - **Results:** on 20 random scanned pages (`sample --scanned`), all
+    compiled. Ink was 0.816 at the median, 0.640 in the worst tenth.
+    - The worst page (0.46) has show-through from the back of the sheet.
+      The finder takes its faint rows for lines, which halves the blocks'
+      median height, so the text is set far too small.
+    - Its table is also read as running text.
 - **Teacher formulas** (`typeset/teacher.py`, `--teacher`, from
   2026-11-29): PaddleOCR-VL's `display_formula` blocks (stage
   `layout:paddle-vl`), matched to the detector's regions.

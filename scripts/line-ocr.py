@@ -8,6 +8,9 @@ usage: DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-
                     (ISO 8601 with its UTC offset)
   score [--data DIR] [--model FILE] [--split NAME] [--lines N] [--tesseract] [--cpu]
                     character and word error rates per damage profile, and Tesseract's on the same crops
+  read-pages [--model FILE] --manifest FILE
+                    read scanned pages for the typesetter: per JSON line {image, regions}, the lines found in
+                    each text region and their text (lineocr/pageread.py)
   bench [--model FILE] SCAN_DIR...
                     read the layout benchmark's scanned pages (lines found in DocLayout-YOLO's regions, and
                     the true lines) and score them beside Tesseract and PaddleOCR, as layoutbench.textscore
@@ -50,6 +53,9 @@ def main(argv):
     s.add_argument("--lines", type=int, default=1500)
     s.add_argument("--tesseract", action="store_true")
     s.add_argument("--cpu", action="store_true")
+    r = sub.add_parser("read-pages")
+    r.add_argument("--model", default=OUT + "/best.pt")
+    r.add_argument("--manifest", required=True)
     b = sub.add_parser("bench")
     b.add_argument("--model", default=OUT + "/best.pt")
     b.add_argument("dirs", nargs="+")
@@ -57,6 +63,11 @@ def main(argv):
     if a.command == "train":
         cfg = {k: getattr(a, k) for k in trainer.DEFAULTS}
         trainer.train(a.data, a.out, cfg, until=a.until, say=lambda m: print(m, flush=True))
+    elif a.command == "read-pages":
+        from lineocr import pageread, score
+        model, charset, _ = score.load(a.model)
+        for out in pageread.read_manifest(model, charset, open(a.manifest)):
+            print(out, flush=True)
     elif a.command == "bench":
         from lineocr import bench, score
         model, charset, state = score.load(a.model)

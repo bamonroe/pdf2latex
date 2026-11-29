@@ -173,3 +173,19 @@ def test_the_teachers_formulas_go_to_the_regions_they_cover_made_canonical():
              ((90, 90, 410, 160), r"e=f")]           # the first again, covering more of it: wins
     assert teacher.matched(regions, found) == {0: "e = f"}
     assert teacher.matched([], found) == {}
+
+
+def test_a_scans_lines_become_words_at_their_place_and_size():
+    from typeset import scanned
+    assert scanned.font_box((0, 0, 100, 30)) == pytest.approx((10, 5, 90, 25))   # PAD_X 0.5, PAD_Y 0.25 of 20
+    ws = scanned.words("ab cd", (0, 10, 50, 24.8))
+    assert [w.text for w in ws] == ["ab", "cd"] and ws[1].box[0] == pytest.approx(30)
+    assert ws[0].font.size == pytest.approx(14.8 / scanned.BOX_SIZE)
+    assert scanned.words("  ", (0, 0, 10, 10)) == []
+    snapped = scanned.snapped([(0, 0, 10, 10), (0, 20, 10, 32), (0, 40, 10, 49), (0, 60, 10, 90)])
+    assert [round(b[3] - b[1]) for b in snapped] == [12, 12, 12, 30]                # to the (upper) median; not the tall one
+    got = {"angle": 0, "width": 1000, "height": 2000,
+           "blocks": [[{"box": [0, 0, 1000, 30], "text": "Hello world"}], [{"box": [0, 100, 500, 130], "text": ""}]]}
+    page = scanned.to_page(3, 500, 1000, got)
+    assert page.number == 3 and len(page.blocks) == 1                              # a block of empty lines is gone
+    assert page.blocks[0].lines[0].box == pytest.approx((5, 2.5, 495, 12.5))       # half a point per pixel
