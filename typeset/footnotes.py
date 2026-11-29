@@ -1,6 +1,7 @@
 r"""Footnotes for the reflowing mode (typeset.reflow): the layout detector labels a page's footnotes **abandon**,
 as it does its running heads and page numbers, so a footnote is told from them by its place, size and mark:
-- it starts in the page's lower part (below LOW of its height) and is set smaller than the page's text;
+- it starts in the page's lower part (below LOW of its height) and is set smaller than the page's text (the
+  median size of its letters);
 - it starts with its mark: a superscript run, or a number or note symbol before its first word, or a block
   of just the mark (the text layer often gives a raised mark a block of its own) before it;
 - an unmarked paragraph like it is the one before it going on (a footnote the text layer cut into blocks), or,
@@ -13,7 +14,6 @@ back over the pages before it. A footnote whose mark is not found (read into a f
 """
 import dataclasses
 import re
-import statistics
 from dataclasses import dataclass
 
 from typeset import latex
@@ -51,10 +51,15 @@ def marked(p):
 
 def notes(page, dropped, kept, page_height):
     """[Note] among a page's dropped paragraphs (Items, in reading order); kept are its other paragraphs."""
-    sizes = [t.para.size for t in kept if t.para is not None]
+    sizes = sorted((t.para.size, sum(len(r.text) for r in t.para.runs)) for t in kept if t.para is not None)
     if not sizes:
         return []
-    size = statistics.median(sizes)
+    half, size = sum(n for _, n in sizes) / 2, sizes[-1][0]
+    for sz, n in sizes:                     # the median size by characters: a page's text, not its scraps
+        half -= n
+        if half <= 0:
+            size = sz
+            break
     out, mark = [], ""
     for it in dropped:
         p = it.para

@@ -745,8 +745,30 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
   - **Formulas and floats:**
     - Displays are their readings in `equation*`. An unread one is a cut
       of the original.
-    - Figures and tables are cuts of the original in `[H]` floats, so the
-      reading order holds.
+    - Figures and tables are `[H]` floats, so the reading order holds.
+      Figures are cuts of the original.
+    - **Tables** (`typeset/tables.py`) are tabulars where one can be made,
+      else cuts:
+      - With `--teacher`, the teacher's HTML table, where it read the
+        region, comes first. Its `$...$` maths is kept and `colspan` becomes
+        `\multicolumn`.
+      - Otherwise the table is built from the text layer's words in the
+        region. Words are grouped into rows by their middles. A gap of
+        0.9 of the size or more starts a cell.
+      - Columns are the stretches covered by the cells of the fullest rows,
+        so a header over two columns doesn't join them; it becomes a
+        `\multicolumn`. Small raised words are superscripts.
+      - Horizontal rules are dark pixel rows of the drawn page that span 0.6
+        of the table and are at most 2.5 pt tall. They become `\toprule`,
+        `\midrule` and `\bottomrule` between the rows around them.
+        Single-cell rows under the last rule are the table's notes, set
+        under it.
+      - A table stays a cut when over 0.35 of its letters are in maths fonts,
+        since built-up fractions don't come back as words. It also stays a
+        cut when over 0.4 of its rows are a single cell.
+      - On 12 random born-digital pages with tables, all compiled. Six got
+        tabulars and one maths table stayed a cut. Two pages had no text
+        layer, and on three the region's words made no grid.
     - A float or display goes before the first paragraph of its column that
       starts below its top.
   - **Joining paragraphs:** the text layer gives each line of a
@@ -1371,7 +1393,7 @@ across hardware or runtime versions without verifying it.
   commands (`maths_commands.tsv`, generated), the original's drawings and
   figures (`graphics.py`), the teacher's formulas (`teacher.py`), scanned
   pages from the line recognizer (`scanned.py`), the fitted LaTeX, the
-  reflowing mode (`reflow.py`, with `footnotes.py`), compiling, and scoring against the original.
+  reflowing mode (`reflow.py`, with `footnotes.py` and `tables.py`), compiling, and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
   drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,

@@ -19,14 +19,14 @@ WRAPPERS = re.compile(r"^\s*(\$\$|\\\[|\$)\s*|\s*(\$\$|\\\]|\$)\s*$")
 TAGS = re.compile(r"\\(tag|label)\s*\{[^{}]*\}")
 
 QUERY = """SELECT r.page, r.x0, r.y0, r.x1, r.y1, r.extra FROM regions r JOIN runs u ON u.id = r.run_id
-           WHERE u.stage = 'layout:paddle-vl' AND r.document_id = ? AND r.label IN ({})""".format(
-    ",".join("?" * len(LABELS)))
+           WHERE u.stage = 'layout:paddle-vl' AND r.document_id = ? AND r.label IN ({})"""
 
 
-def formulas(con, doc):
-    """{page: [(box in 0-1000 units, LaTeX as the teacher wrote it)]} of the teacher's display formulas."""
+def formulas(con, doc, labels=LABELS):
+    """{page: [(box in 0-1000 units, LaTeX as the teacher wrote it)]} of the teacher's display formulas (or its
+    other blocks of labels: ("table",) gives its tables as HTML)."""
     out = {}
-    for page, x0, y0, x1, y1, extra in con.execute(QUERY, (doc, *LABELS)):
+    for page, x0, y0, x1, y1, extra in con.execute(QUERY.format(",".join("?" * len(labels))), (doc, *labels)):
         text = json.loads(extra or "{}").get("content") or ""
         if text.strip():
             out.setdefault(page, []).append(((x0, y0, x1, y1), text))
@@ -48,7 +48,7 @@ def covered(region, box):
     return w * h / area if w > 0 and h > 0 and area > 0 else 0.0
 
 
-def matched(regions, found):
+def matched(regions, found, cleaned=clean):
     """{region index: cleaned LaTeX} for the regions (0-1000 units) a teacher formula (found: [(box, text)])
     covers at least MATCH of; each teacher formula goes to one region, the one it covers most of."""
     best = {}
@@ -57,4 +57,4 @@ def matched(regions, found):
         k = max(range(len(regions)), key=shares.__getitem__, default=None)
         if k is not None and shares[k] >= MATCH and shares[k] > best.get(k, (0, None))[0]:
             best[k] = (shares[k], j)
-    return {k: clean(found[j][1]) for k, (_, j) in best.items()}
+    return {k: cleaned(found[j][1]) for k, (_, j) in best.items()}

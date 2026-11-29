@@ -251,3 +251,38 @@ def test_footnotes_go_at_their_marks_or_at_the_end_of_their_page():
     assert footnotes.place([first, second], found) == []
     assert first.body == r"Before.\fn{7}{Seven. and more.} After."           # on the page before, mark kept
     assert second.body == r"No mark here.\fntext{8}{Eight.}"
+
+
+def _table_page():
+    from typeset.source import Block, Font, Line, Page, Word
+    f, small = Font("Times-Roman", 10, "#000000"), Font("Times-Roman", 6, "#000000")
+    def w(text, x, y, font=f):
+        return Word(text, (x, y, x + 6 * len(text), y + (10 if font is f else 6)), font)
+    rows = [[w("Group", 100, 100), w("Both", 205, 100), w("columns", 233, 100)],          # a header over two
+            [w("Mean", 100, 120), w("1.5", 200, 120), w("2.5", 270, 120), w("a", 288, 120, small)],
+            [w("Count", 100, 140), w("10", 200, 140), w("12", 270, 140)],
+            [w("Note:", 100, 170), w("all", 136, 170), w("pairs.", 158, 170)]]
+    return Page(1, 612, 792, [Block((100, 100, 330, 180), [Line((100, y, 330, y + 10), r) for r, y in
+                                                               zip(rows, (100, 120, 140, 170))])])
+
+
+def test_tables_are_set_as_tabulars_with_spans_rules_and_notes():
+    from PIL import Image, ImageDraw
+    from typeset import tables
+    img = Image.new("L", (612, 792), 255)
+    draw = ImageDraw.Draw(img)
+    for y in (95, 115, 155):                                           # top rule, under the header, bottom rule
+        draw.line((100, y, 330, y), fill=0)
+    tex = tables.from_words(_table_page(), (98, 92, 332, 182), img)
+    assert tex.startswith("\\begin{tabular}{lcc}\n\\toprule\nGroup & \\multicolumn{2}{c}{Both columns} \\\\\n\\midrule")
+    assert "Mean & 1.5 & 2.5\\textsuperscript{a} \\\\" in tex
+    assert tex.endswith("\\bottomrule\n\\end{tabular}\\par{\\footnotesize Note: all pairs.}")
+
+
+def test_the_teachers_html_tables_become_tabulars():
+    from typeset import tables
+    got = tables.from_html("<table><tr><td>Model</td><td colspan=2>$ \\hat{p} $ and q</td></tr>"
+                           "<tr><td>A &amp; B</td><td>0.5</td></tr></table>")
+    assert got == ("\\begin{tabular}{lcc}\n\\toprule\nModel & \\multicolumn{2}{c}{$\\hat{p}$ and q} \\\\\n\\midrule\n"
+                   "A \\& B & 0.5 &  \\\\\n\\bottomrule\n\\end{tabular}")
+    assert tables.from_html("<table><tr><td>one cell</td></tr></table>") is None

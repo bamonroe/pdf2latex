@@ -36,18 +36,24 @@ from layoutbench import textscore  # noqa: E402
 from typeset import bench, build, compare, readings, reflow, teacher  # noqa: E402
 
 
-def page_regions(pdf):
-    """({page: display-formula boxes}, {page: figure boxes}, {page: teacher formulas}, {page: all layout regions})
-    for a corpus PDF, from the corpus database (by its path); empty for a PDF outside the corpus."""
+def corpus_document(pdf):
+    """(database connection, document id) of a corpus PDF (by its path), or None for a PDF outside the corpus."""
     try:
         rel = str(Path(pdf).resolve().relative_to(db.ROOT))
     except ValueError:
-        return {}, {}, {}, {}
+        return None
     con = db.connect()
     row = con.execute("SELECT document_id FROM files WHERE path = ?", (rel,)).fetchone()
-    if not row:
+    return (con, row[0]) if row else None
+
+
+def page_regions(pdf):
+    """({page: display-formula boxes}, {page: figure boxes}, {page: teacher formulas}, {page: all layout regions})
+    for a corpus PDF, from the corpus database; empty for a PDF outside the corpus."""
+    found = corpus_document(pdf)
+    if not found:
         return {}, {}, {}, {}
-    doc = row[0]
+    con, doc = found
     return bench.formulas(con, doc), bench.figures(con, doc), teacher.formulas(con, doc), bench.layout(con, doc)
 
 
@@ -65,8 +71,10 @@ def reflow_command(args):
     _, _, taught, regions = page_regions(args.pdf)
     pages = page_numbers(args.pages)
     read = readings.reader(args.equations) if args.equations else None
+    found = corpus_document(args.pdf) if args.teacher else None
+    tabled = teacher.formulas(*found, ("table",)) if found else None
     made, log = reflow.reflow(args.pdf, pages, args.out, regions, read, taught if args.teacher else None,
-                              args.scanned)
+                              args.scanned, tabled)
     if not made:
         print("did not compile:", *[l for l in log.splitlines() if l.startswith("!")][:3])
         return

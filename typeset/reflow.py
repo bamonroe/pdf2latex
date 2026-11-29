@@ -8,8 +8,8 @@ paragraph labelled by the layout detector's region holding it:
   **formula_caption** (an equation number) to the display on its row, as its \tag;
 - everything else is a paragraph, set as text with its inline maths (typeset.latex.text), no fitting.
 Display formulas are their readings in equation* (with the number as \tag), or, unread, a cut of the original.
-Figures and tables are cuts of the original in a float pinned where it was ([H]), so the reading order holds;
-tables are not yet LaTeX tabulars.
+Figures and tables are floats pinned where they were ([H]), so the reading order holds: figures as cuts of the
+original, tables as tabulars (typeset.tables) where they can be made, else cuts.
 
 A float or display goes before the first paragraph, in reading order, of its column that starts below its
 top. A paragraph whose last line runs full into the next block (Paragraph.runs_on) is joined to the next
@@ -20,8 +20,10 @@ import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
-from typeset import fonts, footnotes, graphics, latex
+from typeset import fonts, footnotes, graphics, latex, tables
 from typeset import formulas as formula_blocks
+from typeset import teacher as taught_readings
+from eqbench.crops import page_image
 
 DROP = {"abandon"}
 CAPTIONS = {"figure_caption": "figure", "table_caption": "table"}
@@ -39,6 +41,7 @@ class Item:
     para: object = None  # the Paragraph, for text
     continues: bool = False   # the page's first paragraph, going on with the last page's last one
     page: int = 0
+    tex: str = ""       # a table's tabular, set instead of its cut
 
 
 def para_box(p):
@@ -171,7 +174,12 @@ def ordered(texts, others):
 
 
 def graphic(item, width):
-    r"""A float's LaTeX: the cut graphic, no wider than the text, and its caption under it."""
+    r"""A float's LaTeX: the cut graphic (or a table's tabular), no wider than the text, and its caption under it
+    (above it, for a table)."""
+    if item.tex:
+        caption = f"{{\\small {item.caption}}}\\par\\smallskip\n" if item.caption else ""
+        return (f"\\begin{{table}}[H]\\centering{caption}\\begin{{adjustbox}}{{max width=\\linewidth}}\n"
+                f"\\begin{{tabular}}{{@{{}}c@{{}}}}{item.tex}\\end{{tabular}}\n\\end{{adjustbox}}\n\\end{{table}}")
     scale = min(1.0, (item.box[2] - item.box[0]) / max(width, 1))
     env = "table" if item.kind == "table" else "figure"
     caption = f"\n\\par\\smallskip{{\\small {item.caption}}}" if item.caption else ""
@@ -221,7 +229,7 @@ PREAMBLE = r"""\RequirePackage{fix-cm}
 \usepackage[paperwidth=%(w).1fbp,paperheight=%(h).1fbp,left=%(left).1fbp,right=%(right).1fbp,top=%(top).1fbp,bottom=%(bottom).1fbp]{geometry}
 \usepackage{amsmath,amssymb,upgreek}
 \usepackage{fontspec}
-\usepackage{xcolor,graphicx,float}
+\usepackage{xcolor,graphicx,float,booktabs,adjustbox}
 \directlua{luaotfload.add_fallback("fallback", {"Latin Modern Math:mode=node;"})}
 \setmainfont{%(font)s}[RawFeature={fallback=fallback}]
 \linespread{%(spread).2f}
@@ -253,10 +261,25 @@ def document(pages, items):
             + body(items, width) + "\n\\end{document}\n")
 
 
-def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False):
+def set_tables(items, pdf, page, got, taught, scanned=False):
+    """Give the page's table Items their tabulars (typeset.tables): the teacher's (taught: [(0-1000 box, HTML)])
+    where it read the table, else from the text layer; a scanned page's only from the teacher."""
+    mine = [it for it in items if it.kind == "table"]
+    if not mine:
+        return
+    boxes = [(b[0] * 1000 / got.pg.width, b[1] * 1000 / got.pg.height, b[2] * 1000 / got.pg.width,
+              b[3] * 1000 / got.pg.height) for b in (it.box for it in mine)]
+    read = taught_readings.matched(boxes, taught, cleaned=str) if taught else {}
+    img = page_image(pdf, page) if len(read) < len(mine) and not scanned else None
+    for k, it in enumerate(mine):
+        it.tex = (tables.from_html(read[k]) if k in read else None) or \
+            (tables.from_words(got.pg, it.box, img) if img is not None else None) or ""
+
+
+def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False, tabled=None):
     """Reflow pages of pdf into out_dir/document.tex (and .pdf, with its graphics beside it); returns (pdf path
     or None, log). regions is {page: [(label, 0-1000 box)]}, the layout detector's; taught {page: teacher
-    formulas}; read the equation reader; scanned reads the pages' text with the line recognizer."""
+    formulas}; read the equation reader; scanned reads the pages' text with the line recognizer; tabled {page: the teacher's tables} (typeset.teacher.formulas(..., ("table",)))."""
     from typeset import build
     out_dir = Path(out_dir)
     got, items, notes = [], [], []
@@ -268,6 +291,7 @@ def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False):
         pts = [(l, b) for (l, _), b in zip(rs, build.points_boxes(g.pg, [b for _, b in rs]))]
         got.append(g)
         made, found = page_items(g, pts, page, out_dir, pdf)
+        set_tables(made, pdf, page, g, (tabled or {}).get(page, []), scanned)
         items += made
         notes += found
     footnotes.place(items, notes)

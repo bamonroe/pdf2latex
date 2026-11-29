@@ -268,8 +268,11 @@ file.
 - **Structure:** headings become `\section*`, paragraphs come in reading
   order, and display formulas become `equation*` with their number as a
   `\tag`.
-- **Floats:** figures and tables are cuts of the original, with their
-  captions, pinned where they were. Tables aren't yet LaTeX tabulars.
+- **Floats:** figures are cuts of the original, with their captions, pinned
+  where they were. Tables are LaTeX tabulars (booktabs rules, spanning
+  headers, superscript marks) built from the text layer, or from the
+  teacher's reading with `--teacher` where it read them. A table with much
+  maths, or one whose rows don't line up, stays a cut.
 - **Footnotes:** set as `\footnote`s at their marks, keeping the original's
   numbers (a page range rarely starts at footnote 1).
 - **Dropped:** running heads and page numbers (the rest of the detector's
