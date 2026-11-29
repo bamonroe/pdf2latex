@@ -161,3 +161,15 @@ def test_a_page_keeps_its_rules_and_its_figure_with_the_figure_text_once(tmp_pat
     assert "Inside the" in subprocess.run(["pdftotext", str(figure), "-"], capture_output=True, text=True).stdout
     drawn = subprocess.run(["pdftotext", str(tmp_path / "out" / "page-001-drawings.pdf"), "-"], capture_output=True, text=True).stdout
     assert not drawn.strip()                                    # the drawings have no text
+
+
+def test_the_teachers_formulas_go_to_the_regions_they_cover_made_canonical():
+    from typeset import teacher
+    assert teacher.clean(r"\[ \frac{a}{b}=c \tag{3} \]") == r"\frac { a } { b } = c"
+    assert teacher.clean(r"$$x^2$$") == r"x ^ { 2 }"
+    regions = [(100, 100, 400, 150), (100, 300, 400, 350), (0, 0, 0, 0)]
+    found = [((110, 95, 390, 155), r"a=b"),          # covers most of the first region
+             ((100, 300, 160, 350), r"c=d"),         # a fifth of the second: not its reading
+             ((90, 90, 410, 160), r"e=f")]           # the first again, covering more of it: wins
+    assert teacher.matched(regions, found) == {0: "e = f"}
+    assert teacher.matched([], found) == {}

@@ -83,7 +83,16 @@ HTML. It first waits until the GPU has about 10.5 GB free, so it never
 pushes another program out, but while it runs that memory is taken. `--after` and
 `--until` (ISO times with their UTC offset) hold the start and stop starting
 new pages, so it can run overnight a night at a time; the next run picks up
-where the last stopped. Several tools can run at once. `fuse`
+where the last stopped. `--pages FILE` runs a tool on just the pages listed
+in FILE, one `DOCUMENT PAGE` per line, of any kind. That is how the teacher
+was tried on born-digital pages, for example the typesetter's maths sample:
+
+```sh
+python3 -c "import json; [print(r['document'], r['page']) for r in map(json.loads, open('scratch/typeset/mgraphics/results.jsonl'))]" > scratch/typeset/maths-40-pages.txt
+DEV_GPU=1 scripts/dev.sh run python3 scripts/corpus.py layout --tool paddle-vl --pages scratch/typeset/maths-40-pages.txt
+```
+
+Several tools can run at once. `fuse`
 works on the pages whose layout runs are done (about 90 pages a second), so
 rerun it after more layout pages finish; it prints fused regions by label
 and how many carry each review flag. Its
@@ -238,6 +247,14 @@ pieces whenever it compiles; `sample` reports how many formulas were set as
 read LaTeX and how many are flagged to review (their ink matches the
 original's poorly; listed in `results.jsonl` as `equations_review`). `page` takes the
 formula boxes from the corpus database, so its PDF must be a corpus file.
+
+`--teacher` (either command, with or without `--equations`) sets each display
+formula from PaddleOCR-VL's LaTeX first, on pages where the teacher has run
+(`corpus.py layout --tool paddle-vl`). A formula whose teacher LaTeX doesn't
+compile falls back to the reader's. `results.jsonl` records each formula's
+source in `equations_source`, and `sample` counts them. To compare the two on
+the review desk, run the same sample with and without `--teacher` and make a
+`versus` set from the two folders (see the review desk below).
 
 Maths characters are written as amsmath/amssymb commands from
 `typeset/maths_commands.tsv`. To regenerate that table from unicode-math's,

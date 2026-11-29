@@ -18,6 +18,7 @@ from pathlib import Path
 from corpus.db import ROOT
 from typeset import formulas as formula_blocks
 from typeset import compare, graphics, latex, paragraphs, readings, source
+from typeset import teacher as taught_readings
 
 CACHE = ROOT / "state" / "cache" / "texmf-var"
 FIT = re.compile(r"FIT (\d+) (\d+) (\d+) (\d+) (\d+) ([\d.]+)pt")
@@ -105,19 +106,31 @@ def region_ink(pdf, page, ours, formulas):
     return [compare.overlap(ma, mb, compare.area(ma.shape, [box]))[2] for box in formulas]
 
 
-def choose(pdf, page, pg, paras, loose, groups, formulas, read, art=None, inputs=None):
-    """({region index: reading} to set as displays, {their ink boxes}, {regions, read, ink, readings, review}): every region's
-    reading where the region stands alone (readings.alone) and the reading is balanced and compiles. The
-    maths being right matters more than its ink matching the original's (our maths font is not the
-    paper's), so ink only flags readings to review ({index: overlap}); the placed pieces are kept only for
-    a region with no usable reading. art is the page's graphics, in the folder inputs."""
+def usable(found):
+    """{region index: reading} of the readings in found that are non-empty and balanced."""
+    return {k: r for k, r in found.items() if r and readings.balanced(r)}
+
+
+def choose(pdf, page, pg, paras, loose, groups, formulas, read, art=None, inputs=None, teacher=None):
+    """({region index: reading} to set as displays, {their ink boxes}, {regions, read, ink, readings, review,
+    source}): every region's reading where the region stands alone (readings.alone) and the reading is balanced
+    and compiles. teacher ({region index: LaTeX}, typeset.teacher) is preferred to the reader's (read, which may
+    be None); a region whose teacher LaTeX does not compile falls back to the reader's. The maths being right
+    matters more than its ink matching the original's (our maths font is not the paper's), so ink only flags
+    readings to review ({index: overlap}); the placed pieces are kept only for a region with no usable reading.
+    art is the page's graphics, in the folder inputs."""
     keys = [k for k in readings.alone(formulas) if k in groups]
     cut = readings.crops(pdf, page, [formulas[k] for k in keys])
-    got = read([(img, readings.points(groups[k])) for k, (img, _) in zip(keys, cut)])
     places = dict(zip(keys, points_boxes(pg, [ink for _, ink in cut])))
-    tried = {k: r for k, r in zip(keys, got) if r and readings.balanced(r)}
+    ours = usable(dict(zip(keys, read([(img, readings.points(groups[k])) for k, (img, _) in zip(keys, cut)]))))\
+        if read else {}
+    taught = usable({k: v for k, v in (teacher or {}).items() if k in places})
+    tex_of = lambda shown: page_tex(pg, paras, loose, groups, shown, places, art)  # noqa: E731
     with tempfile.TemporaryDirectory(prefix="choose-") as tmp:
-        shown = compilable(tried, lambda shown: page_tex(pg, paras, loose, groups, shown, places, art), tmp, inputs)
+        shown = compilable({**ours, **taught}, tex_of, tmp, inputs)
+        fallback = {k: ours[k] for k in taught if k not in shown and k in ours}
+        shown = {**shown, **compilable(fallback, lambda f: tex_of({**shown, **f}), tmp, inputs)} if fallback else shown
+        source = {k: "teacher" if taught.get(k) == r else "reader" for k, r in shown.items()}
         made = Path(tmp) / "read.pdf"
         if shown and compiles(page_tex(pg, paras, loose, groups, shown, places, art), made, inputs):
             after = region_ink(pdf, page, made, formulas)
@@ -125,7 +138,7 @@ def choose(pdf, page, pg, paras, loose, groups, formulas, read, art=None, inputs
         else:
             ink = {}
     return shown, places, {"regions": len(groups), "read": len(shown), "ink": ink,
-                           "readings": shown,
+                           "readings": shown, "source": source,
                            "review": {k: shown[k] for k in shown if ink.get(k, 1) < REVIEW}}
 
 
@@ -180,11 +193,12 @@ def page_art(pdf, page, pg, out_dir, formulas, figures):
     return Art(drawn.name if drawn else None, crops, points_boxes(pg, formulas))
 
 
-def typeset_page(pdf, page, out_dir, formulas=(), read=None, figures=()):
+def typeset_page(pdf, page, out_dir, formulas=(), read=None, figures=(), taught=()):
     """Typeset one page into out_dir (page-NNN.tex and .pdf, with its graphics beside them); returns (pdf path
     or None, fits, log, equations). formulas and figures are the page's display-formula and figure boxes (0-1000
     units), when the layout detector found them; read (typeset.readings.reader) reads the formulas as LaTeX, and
-    equations counts {regions, read, ink, readings, review} (build.choose)."""
+    taught is the teacher's formulas on the page ([(box, LaTeX)], typeset.teacher.formulas), preferred to the
+    reader's; equations counts {regions, read, ink, readings, review, source} (build.choose)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pg = source.read(pdf, page)
@@ -192,8 +206,9 @@ def typeset_page(pdf, page, out_dir, formulas=(), read=None, figures=()):
     figures = [f for f in formula_blocks.distinct(figures) if f != formula_blocks.EMPTY]
     art = page_art(pdf, page, pg, out_dir, formulas, figures)
     ps, loose, groups = split(pg, formulas, figures)
-    shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read, art, out_dir) \
-        if read and groups else ({}, {}, {})
+    teacher = taught_readings.matched(formulas, taught) if taught else {}
+    shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read, art, out_dir, teacher) \
+        if (read or teacher) and groups else ({}, {}, {})
     tex = page_tex(pg, ps, loose, groups, shown, places, art)
     stem = out_dir / f"page-{page:03d}"
     stem.with_suffix(".tex").write_text(tex)

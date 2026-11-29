@@ -6,9 +6,10 @@ usage: scripts/dev.sh run python3 scripts/corpus.py COMMAND ...
   classify [--jobs N] [--limit N] [--retry-failed]
                                  classify pages of documents not yet classified (resumable)
   layout [--tool doclayout-yolo|tesseract|pdftotext|paddle-vl] [--device cuda|cpu] [--jobs N] [--limit PAGES]
-         [--retry-failed] [--after TIME] [--until TIME]
+         [--retry-failed] [--after TIME] [--until TIME] [--pages FILE]
                                  layout regions for every page the tool applies to, not yet done (resumable);
-                                 TIME is ISO 8601 with its UTC offset, e.g. 2026-11-19T22:00-05:00
+                                 TIME is ISO 8601 with its UTC offset, e.g. 2026-11-19T22:00-05:00; FILE lists
+                                 "DOCUMENT PAGE" per line, to run just those pages, of any kind
   fuse [--limit PAGES] [--retry-failed]
                                  fuse DocLayout-YOLO regions with text lines on pages whose layout runs are done
   works                          regroup documents into works (versions of one paper) and summarise
@@ -35,6 +36,11 @@ from corpus.layout import layout  # noqa: E402
 from corpus.layout_tools import TOOLS  # noqa: E402
 
 
+def page_list(path):
+    """{(document, page)} from a file of "DOCUMENT PAGE" lines."""
+    return {tuple(int(v) for v in line.split()[:2]) for line in Path(path).read_text().splitlines() if line.strip()}
+
+
 def parser():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="command", required=True)
@@ -53,6 +59,7 @@ def parser():
     lay.add_argument("--retry-failed", action="store_true")
     lay.add_argument("--after", type=when, help="wait until this time before starting")
     lay.add_argument("--until", type=when, help="start no new pages after this time")
+    lay.add_argument("--pages", type=page_list, help='file of "DOCUMENT PAGE" lines: only these pages, of any kind')
     fu = sub.add_parser("fuse")
     fu.add_argument("--limit", type=int, help="at most this many pages")
     fu.add_argument("--retry-failed", action="store_true")
@@ -102,7 +109,7 @@ def main():
             print(f"waiting until {datetime.fromtimestamp(args.after).isoformat()}", file=sys.stderr, flush=True)
             time.sleep(args.after - time.time())
         n = layout(con, args.tool, args.device, jobs=args.jobs, limit=args.limit, retry_failed=args.retry_failed,
-                   progress=layout_progress, until=args.until)
+                   progress=layout_progress, until=args.until, only=args.pages)
         print(f"stored regions for {n} pages")
     elif args.command == "fuse":
         print(f"fused {fuse(con, args.limit, args.retry_failed, layout_progress)} pages")

@@ -682,6 +682,31 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   set its words a second time under the reading). Both were found on the
   review desk, 2026-11-21: on the 40 pages, 152 of 160 formulas are now set
   as read LaTeX and maths_ink is 0.900 (from 0.860).
+- **Teacher formulas** (`typeset/teacher.py`, `--teacher`, from
+  2026-11-29): PaddleOCR-VL's `display_formula` blocks (stage
+  `layout:paddle-vl`), matched to the detector's regions.
+  - **Matching:** a teacher block is a region's reading if it covers at
+    least half the region, and each block goes to the region it covers
+    most.
+  - **Cleaning:** its display wrappers, `\tag` and `\label` are removed,
+    and it is made canonical (`equations.papers.canonical`) where the
+    grammar can say it, so the reader's checks apply. Otherwise it is kept
+    as written.
+  - **Choosing:** the teacher's reading is preferred, and the reader's is
+    the fallback when the teacher's doesn't compile. Each formula's source
+    is recorded.
+  - **Pilot** (the 40 maths pages, the teacher run on just those pages):
+    - 132 of the 153 formulas set came from the teacher. Formula ink was
+      0.908 at the median (0.910 reader only), and 0.697 in the worst
+      tenth (0.677). 37 were flagged to review, against 41.
+    - Teacher and reader agree on 48 formulas and differ on 82. The
+      teacher writes more font commands (`\mathrm`, `\mathbf`, `\pmb`),
+      sometimes around a whole formula, and gets some letters the reader
+      misses (A for Λ).
+    - Ink can't say which is right, so the 82 differences are on the
+      review desk (set `teacher-vs-reader`). Whether the teacher becomes
+      the default, and whether it runs over all born-digital pages
+      (about 26 hours), waits on that judgement.
 - **Graphics** (`typeset/graphics.py`, from 2026-11-29) are taken from the
   original rather than redrawn, and set under the text:
   - **Drawings:** the page with its text filtered out by Ghostscript

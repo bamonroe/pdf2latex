@@ -126,7 +126,7 @@ tags = []
 [[task]]
 id = "typeset-pages"
 title = "Typeset pages as LaTeX, each text block fitted to its place"
-description = "typeset/ (scripts/typeset.py) sets born-digital pages from their text layer: each block a paragraph at its place, letter width (then size) fitted to the original's line count, fonts mapped by name to metric twins, bold/italic/colour/superscripts kept; the original's drawings (rules, lines, images) under the text and its figures (DocLayout-YOLO regions) as crops; scored by ink overlap and words read back (docs/architecture.md#typesetting). Remaining: display equations as teacher LaTeX; scanned pages through lineocr (needs bold/italic from the recognizer); a reflowing mode (sections, paragraphs in reading order, tables with their rules as LaTeX) from the same content."
+description = "typeset/ (scripts/typeset.py) sets born-digital pages from their text layer: each block a paragraph at its place, letter width (then size) fitted to the original's line count, fonts mapped by name to metric twins, bold/italic/colour/superscripts kept; the original's drawings (rules, lines, images) under the text and its figures (DocLayout-YOLO regions) as crops; display formulas from the teacher's LaTeX (--teacher) or the reader's; scored by ink overlap and words read back (docs/architecture.md#typesetting). Remaining: decide teacher vs reader from the owner's teacher-vs-reader review set (and whether to run the teacher over all born-digital pages, ~26 h); scanned pages through lineocr (needs bold/italic from the recognizer); a reflowing mode (sections, paragraphs in reading order, tables with their rules as LaTeX) from the same content."
 status = "in-progress"
 level = "task"
 parent = "reconstruct-academic-papers"

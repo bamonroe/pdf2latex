@@ -3,12 +3,15 @@
 (see docs/architecture.md#typesetting).
 
 usage: scripts/dev.sh run python3 scripts/typeset.py COMMAND ...
-  page PDF PAGES [--out DIR] [--equations [MODEL]]
+  page PDF PAGES [--out DIR] [--equations [MODEL]] [--teacher]
                     typeset pages (1-based, comma-separated) to DIR/page-NNN.tex and .pdf, and score each
                     against the original (ink overlap, words read back); DIR/overlay-NNN.png shows both
-  sample [--pages N] [--seed S] [--jobs N] [--out DIR] [--maths K] [--equations [MODEL]]
+  sample [--pages N] [--seed S] [--jobs N] [--out DIR] [--maths K] [--equations [MODEL]] [--teacher]
                     typeset N random born-digital corpus pages, one per document, and summarize the scores;
                     with --maths, only pages with at least K display formulas, also scored inside them
+
+--teacher sets each display formula from PaddleOCR-VL's LaTeX (stage layout:paddle-vl in the corpus database)
+where it has run and the LaTeX compiles, before the reader's (typeset/teacher.py).
 
 --equations reads each display formula (DocLayout-YOLO's boxes, from the corpus database) with the equation
 reader (MODEL, default state/models/eqreader/run6/best.pt) and sets every reading that compiles; readings
@@ -23,19 +26,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus import db  # noqa: E402
-from typeset import bench, build, compare, readings  # noqa: E402
+from typeset import bench, build, compare, readings, teacher  # noqa: E402
 
 
 def page_regions(pdf):
-    """({page: display-formula boxes}, {page: figure boxes}) for a corpus PDF, from the corpus database (by its
-    path); empty for a PDF outside the corpus."""
+    """({page: display-formula boxes}, {page: figure boxes}, {page: teacher formulas}) for a corpus PDF, from the
+    corpus database (by its path); empty for a PDF outside the corpus."""
     try:
         rel = str(Path(pdf).resolve().relative_to(db.ROOT))
     except ValueError:
-        return {}, {}
+        return {}, {}, {}
     con = db.connect()
     row = con.execute("SELECT document_id FROM files WHERE path = ?", (rel,)).fetchone()
-    return (bench.formulas(con, row[0]), bench.figures(con, row[0])) if row else ({}, {})
+    if not row:
+        return {}, {}, {}
+    return bench.formulas(con, row[0]), bench.figures(con, row[0]), teacher.formulas(con, row[0])
 
 
 def main(argv):
@@ -46,6 +51,7 @@ def main(argv):
     a.add_argument("pages")
     a.add_argument("--out", default="scratch/typeset")
     a.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
+    a.add_argument("--teacher", action="store_true", help="set the teacher's LaTeX for display formulas first")
     s = sub.add_parser("sample")
     s.add_argument("--pages", type=int, default=40)
     s.add_argument("--seed", type=int, default=0)
@@ -53,14 +59,16 @@ def main(argv):
     s.add_argument("--out", default="scratch/typeset/sample")
     s.add_argument("--maths", type=int, default=0, help="only pages with at least this many display formulas")
     s.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
+    s.add_argument("--teacher", action="store_true", help="set the teacher's LaTeX for display formulas first")
     args = p.parse_args(argv)
     if args.command == "page":
-        found, figs = page_regions(args.pdf)
-        boxes = found if args.equations else {}
+        found, figs, taught = page_regions(args.pdf)
+        boxes = found if args.equations or args.teacher else {}
+        taught = taught if args.teacher else {}
         read = readings.reader(args.equations) if args.equations else None
         for page in (int(x) for x in args.pages.split(",")):
             made, fits, log, equations = build.typeset_page(args.pdf, page, args.out, boxes.get(page, []), read,
-                                                               figs.get(page, []))
+                                                               figs.get(page, []), taught.get(page, []))
             if not made:
                 print(f"page {page}: did not compile:", *[l for l in log.splitlines() if l.startswith("!")][:3])
                 continue
@@ -69,7 +77,7 @@ def main(argv):
             print(f"page {page}: {made}", json.dumps({**scores, **equations}))
     else:
         rows = bench.bench(db.connect(), args.out, args.pages, args.seed, args.jobs, say=lambda m: None,
-                           maths=args.maths, model=args.equations)
+                           maths=args.maths, model=args.equations, taught=args.teacher)
         print(bench.summary(rows))
 
 

@@ -148,11 +148,15 @@ def process(con, worker, stage, run_id, task, items, error, kinds=None):
     return sum(1 for r in records.values() if "error" not in r)
 
 
-def run(con, tool, jobs=8, limit=None, retry_failed=False, progress=None, until=None):
+def run(con, tool, jobs=8, limit=None, retry_failed=False, progress=None, until=None, only=None):
     """Run a corpus.layout_tools.Tool over pending pages as stage layout:<name>; returns pages stored.
-    With until (a time.time() value) no new chunk starts after it, and the run is marked 'stopped'."""
+    With until (a time.time() value) no new chunk starts after it, and the run is marked 'stopped'. only, a
+    set of (document, page), runs just those pages, whatever kinds the tool is meant for (a pilot of the
+    teacher on born-digital pages)."""
     stage = f"layout:{tool.name}"
-    tasks = chunks(pending(con, stage, retry_failed, tool.kinds)[:limit], tool.chunk)
+    rows = pending(con, stage, retry_failed, None if only else tool.kinds)
+    rows = [r for r in rows if (r["doc"], r["page"]) in only] if only else rows
+    tasks = chunks(rows[:limit], tool.chunk)
     if not tasks:
         return 0
     worker = Worker(tool.worker) if tool.worker else None
