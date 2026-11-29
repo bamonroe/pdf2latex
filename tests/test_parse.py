@@ -34,10 +34,24 @@ def test_people_s_latex_reads_to_the_canonical_spelling(written, canon):
     assert latex(parse(written)) == canon
 
 
-@pytest.mark.parametrize("written", [r"\begin{array}{rcl} a & = & b \\ & = & c \end{array}", r"\E[X]", r"\binom{n}{k}", r"x_1_2", r"\mathbb{xy}", r"\text{if $x$}", r"{x"])
+@pytest.mark.parametrize("written", [r"\begin{array}{rcl} a & = & b \\ & = & c \end{array}", r"\E[X]", r"\mathfrak{\alpha}", r"x_1_2", r"\mathbb{xy}", r"\text{if $x$ is}$", r"{x"])
 def test_what_the_tree_cannot_say_is_left_out(written):
     with pytest.raises(Unsupported):
         parse(written)
+
+
+@pytest.mark.parametrize("written, canonical", [
+    (r"\binom{n}{k} = {n \choose k}", r"\binom { n } { k } = \binom { n } { k }"),
+    (r"a \stackrel{d}{=} b", r"a \overset { d } { = } b"),
+    (r"\underset{x \to 0}{\overset{n}{X}}", r"\underset { x \rightarrow 0 } { \overset { n } { X } }"),
+    (r"\underbrace{a+b}_{n}", r"\underbrace { a + b } _ { n }"),
+    (r"\sum_{\substack{i<j \\ j<k}} x", r"\sum _ { \substack { i < j \\ j < k } } x"),
+    (r"\mathfrak{g} \mathsf{A}", r"\mathfrak { g } \mathsf { A }"),
+    (r"x \coloneqq \norm{y}", r"x : = \| y \|"),
+    (r"f = 0 \text{ (if $x>0$),} \text{\rm and}", r"f = 0 \text { (if } x > 0 \text { ), } \text { and }"),
+])
+def test_newer_constructs_read_in_one_spelling(written, canonical):
+    assert latex(parse(written)) == canonical
 
 
 def test_displays_split_into_lines_without_alignment():

@@ -8,8 +8,8 @@ from equations import hand, pools
 from equations.ink import Box, hbox, put, render as ink_render, space, strokes
 from equations.latex import latex
 from equations.machine import Typist, script_letter
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space,
-                            Style, Sym, Text)
+from equations.tree import (Accent, BigOp, Binom, Brace, Cases, Fenced, Frac, Func, Lines, Matrix, Over, Root, Row,
+                            Scripts, Space, Style, Substack, Sym, Text)
 
 FONTS = {                                   # typewriter faces
     "courier": "Nimbus Mono PS",            # IBM Courier, the most common
@@ -191,6 +191,8 @@ def accent(t, n):
 def styled(t, n):
     if n.kind == "calligraphic" and isinstance(n.body, Sym):
         return t.lettered(script_letter(n.body.char))
+    if n.kind in ("fraktur", "sans", "mono"):
+        raise ValueError(f"a typewriter has no {n.kind} letters")        # the label would name what is not drawn
     attr = {"bold": "bold", "blackboard": "double"}.get(n.kind)
     if attr is None:
         return lay(t, n.body)
@@ -199,6 +201,24 @@ def styled(t, n):
         return lay(t, n.body)
     finally:
         setattr(t, attr, getattr(t, attr) - 1)
+
+
+def over(t, n):
+    return stacked(t, lay(t, n.body), small(t, n.over), small(t, n.under))
+
+
+def brace(t, n):
+    """A brace ruled by pen under (or over) the body, its label beyond it."""
+    body = lay(t, n.body)
+    rule = strokes(hand.rule(body.w, 0), t.pen, t.pen_ink, t.rng, smooth=False)
+    mark, label = Box(body.w, rule.up, rule.down, rule.items), small(t, n.label)
+    if n.under:
+        return stacked(t, stacked(t, body, None, mark), None, label)
+    return stacked(t, stacked(t, body, mark, None), label, None)
+
+
+def binom(t, n):
+    return tall_fences(t, grid(t, [[n.top], [n.bottom]]), "(", ")")
 
 
 def grid(t, rows, align="centre"):
@@ -263,6 +283,10 @@ LAYOUTS = {
     Accent: accent,
     Style: styled,
     Text: lambda t, n: hbox([space(t.pitch), word(t, n.words), space(t.pitch)]),
+    Over: over,
+    Brace: brace,
+    Binom: binom,
+    Substack: lambda t, n: grid(t, [[r] for r in n.rows]),
     Space: lambda t, n: space(t.pitch * (t.rng.choice((0, 1)) if n.width == "thin" else CELLS[n.width])),
     Matrix: matrix,
     Cases: cases,
@@ -278,7 +302,15 @@ def draw(tree, style, cpi, dpi):
 
 def render(trees, style="courier", size=12, dpi=300):
     """[image or None] for each equation tree, typed in style at size characters per inch."""
-    return [draw(tree, style, size, dpi) for tree in trees]
+    return [drawn(tree, style, size, dpi) for tree in trees]
+
+
+def drawn(tree, style, cpi, dpi):
+    """draw, or None for a tree with what a typewriter cannot type (fraktur, sans)."""
+    try:
+        return draw(tree, style, cpi, dpi)
+    except ValueError:
+        return None
 
 
 def write(tree):

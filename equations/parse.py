@@ -5,15 +5,16 @@ It reads the amsmath that papers write: symbols by their commands (and the usual
 scripts and primes, \\frac, \\sqrt, big operators and their limits, named functions, \\left...\\right and
 \\big fences, accents, \\mathbf and its kin (and old {\\bf x}), \\text, spacing, matrices (and arrays inside
 \\left...\\right, as bare matrices; elsewhere an array lays out lines and is left out), cases and plain TeX's
-\\over. What the
-tree cannot say (author macros, \\binom, \\underbrace, arrays, colour) raises Unsupported, and the line is
-left out rather than drawn wrong. Labels, tags and size commands are dropped."""
+\\over, \\binom and \\choose, \\overset, \\underset and \\stackrel, \\underbrace and \\overbrace, \\substack,
+\\mathfrak, \\mathsf and \\mathtt, words with maths inside them (\\text{if $x > 0$}), and the commonest author
+macros for norms and absolute values (\\norm, \\abs). What the tree cannot say (other author macros, arrays,
+colour) raises Unsupported, and the line is left out rather than drawn wrong. Labels, tags and size commands are dropped."""
 import re
 from dataclasses import replace
 from functools import lru_cache
 
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space, Style,
-                            Sym, Text, row)
+from equations.tree import (Accent, BigOp, Binom, Brace, Cases, Fenced, Frac, Func, Lines, Matrix, Over, Root, Row,
+                            Scripts, Space, Style, Substack, Sym, Text, row)
 from typeset.mathcommands import SPECIAL, VARIANTS, command, symbols
 
 
@@ -39,7 +40,8 @@ ACCENTS = {"\\hat": "hat", "\\widehat": "hat", "\\bar": "bar", "\\overline": "ba
            "\\underline": "underline"}
 STYLES = {"\\mathbf": "bold", "\\boldsymbol": "bold", "\\bm": "bold", "\\mathbb": "blackboard",
           "\\mathcal": "calligraphic", "\\mathscr": "calligraphic", "\\mathrm": "roman", "\\operatorname": "roman",
-          "\\operatorname*": "roman", "\\textbf": "bold"}
+          "\\operatorname*": "roman", "\\textbf": "bold", "\\pmb": "bold", "\\mathbbm": "blackboard",
+          "\\mathds": "blackboard", "\\mathfrak": "fraktur", "\\mathsf": "sans", "\\mathtt": "mono"}
 OLD_STYLES = {"\\bf": "bold", "\\cal": "calligraphic", "\\rm": "roman", "\\it": None}
 TEXTS = {"\\text", "\\textrm", "\\mbox", "\\textit", "\\textnormal"}
 SPACES = {"\\,": "thin", "\\;": "medium", "\\:": "medium", "\\>": "medium", "\\quad": "quad", "\\qquad": "qquad"}
@@ -51,7 +53,14 @@ FENCE = {"(": "(", ")": ")", "[": "[", "]": "]", "\\{": "{", "\\}": "}", "\\lbra
          "|": "|", "\\vert": "|", "\\lvert": "|", "\\rvert": "|", "\\|": "‖", "\\Vert": "‖", "\\lVert": "‖",
          "\\rVert": "‖", "\\langle": "⟨", "\\rangle": "⟩", ".": ""}
 MATRICES = {"pmatrix": "(", "bmatrix": "[", "vmatrix": "|", "matrix": ""}
-TEXT_CHARS = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .,;:'()-]*")
+BINOMS = {"\\binom", "\\dbinom", "\\tbinom"}
+OVERS = {"\\overset": "over", "\\stackrel": "over", "\\underset": "under"}
+BRACES = {"\\underbrace": True, "\\overbrace": False}
+PAIRS = {"\\coloneqq": ":=", "\\eqqcolon": "=:", "\\coloneq": ":="}       # two symbols, as they draw
+MACROS = {"\\norm": "‖", "\\abs": "|"}       # papers' own macros, near always for these fences
+IN_TEXT = {"\\rm", "\\it", "\\bf", "\\sl", "\\em", "\\tiny", "\\small", "\\footnotesize", "\\scriptsize",
+           "\\normalsize", "\\upshape", "\\itshape"}      # dropped inside \\text: the words are what count
+TEXT_CHARS = re.compile(r"[A-Za-z0-9()][A-Za-z0-9 .,;:'()/-]*")
 
 
 @lru_cache(maxsize=1)
@@ -136,9 +145,10 @@ class Parser:
                 items.append(self.primes(items.pop() if items else None))
             elif tok == "{":
                 items.append(self.group())
-            elif tok == "\\over":                   # plain TeX's {a \over b}
+            elif tok in ("\\over", "\\choose"):    # plain TeX's {a \over b}, {n \choose k}
                 den = self.expression(stops, closing)
-                return Frac(row(*items) if items else Row(()), den)
+                top = row(*items) if items else Row(())
+                return Frac(top, den) if tok == "\\over" else Binom(top, den)
             elif tok in OLD_STYLES:
                 rest = self.expression(stops)
                 items.append(styled(OLD_STYLES[tok], rest) if OLD_STYLES[tok] else rest)
@@ -222,6 +232,34 @@ class Parser:
             return Sym(f) if f else None
         if tok == "\\begin":
             return self.environment(self.raw_group())
+        return self.structure(tok)
+
+    def structure(self, tok):
+        """The newer constructs (2026-11-29): binomials, over- and under-sets, braces, substacks, pairs."""
+        if tok in BINOMS:
+            return Binom(self.argument(), self.argument())
+        if tok in OVERS:
+            mark, body = self.argument(), self.argument()
+            if isinstance(body, Over) and getattr(body, OVERS[tok]) is None:
+                return replace(body, **{OVERS[tok]: mark})
+            return Over(body, **{OVERS[tok]: mark})
+        if tok in BRACES:
+            return Brace(self.argument(), None, BRACES[tok])
+        if tok == "\\substack":
+            self.expect("{")
+            lines = []
+            while True:
+                lines.append(self.expression({"\\\\", "}"}))
+                if self.take() == "}":
+                    break
+            lines = [x for x in lines if x != Row(())]
+            if not lines:
+                raise Unsupported("empty substack")
+            return Substack(tuple(lines)) if len(lines) > 1 else lines[0]
+        if tok in PAIRS:
+            return Row(tuple(Sym(c) for c in PAIRS[tok]))
+        if tok in MACROS:
+            return Fenced(MACROS[tok], MACROS[tok], self.argument())
         raise Unsupported(f"command {tok}")
 
     def stretched(self):
@@ -287,6 +325,8 @@ def attach(base, sub=None, sup=None):
         raise Unsupported("double limit")
     if isinstance(base, Func) and sub is not None and base.name in LIMITS and base.lower is None:
         return replace(base, lower=sub)
+    if isinstance(base, Brace) and base.label is None and (sub if base.under else sup) is not None:
+        return replace(base, label=sub if base.under else sup)
     if isinstance(base, Scripts):
         if sub is not None and base.sub is None:
             return replace(base, sub=sub)
@@ -308,14 +348,35 @@ def styled(kind, body):
     if kind in ("blackboard", "calligraphic") and not (isinstance(body, Sym) and body.char.isupper()
                                                       and body.char.isascii()):
         raise Unsupported(f"{kind} of more than a capital")
+    if kind == "fraktur" and not all(isinstance(n, Sym) and n.char.isascii() and n.char.isalpha()
+                                     for n in (body.items if isinstance(body, Row) else (body,))):
+        raise Unsupported("fraktur of more than letters")
     return Style(kind, body)
 
 
 def text(raw):
-    words = " ".join(raw.split())
-    if not TEXT_CHARS.fullmatch(words):
-        raise Unsupported("text with maths or symbols")
-    return Text(words)
+    """\\text's words, with any $...$ maths in them read as maths between them; a style or size command in
+    the words is dropped, \\, and \\ are spaces, and text of only punctuation is those symbols."""
+    parts = re.split(r"(?<!\\)\$", raw)
+    if len(parts) % 2 == 0:
+        raise Unsupported("text with unclosed maths")
+    items = []
+    for k, part in enumerate(parts):
+        if k % 2:
+            items.append(parse(part))
+            continue
+        words = re.sub(r"\\(?:[,;: ]|q?quad\b|thinspace\b)|~", " ", part)
+        words = re.sub(r"\\[a-zA-Z]+", lambda m: " " if m.group(0) in IN_TEXT else m.group(0), words)
+        words = " ".join(words.split())
+        if not words:
+            continue
+        if all(c in ",.;:" for c in words.replace(" ", "")):
+            items += [Sym(c) for c in words.replace(" ", "")]
+        elif TEXT_CHARS.fullmatch(words):
+            items.append(Text(words))
+        else:
+            raise Unsupported("text with maths or symbols")
+    return row(*items)
 
 
 def parse(latex):

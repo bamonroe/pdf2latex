@@ -5,8 +5,8 @@ which LibreOffice draws from its fonts. Names were checked against LibreOffice 2
 an inverted question mark, which the renderer rejects)."""
 from functools import lru_cache
 
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space,
-                            Style, Sym, Text)
+from equations.tree import (Accent, BigOp, Binom, Brace, Cases, Fenced, Frac, Func, Lines, Matrix, Over, Root, Row,
+                            Scripts, Space, Style, Substack, Sym, Text)
 
 GREEK = ("alpha beta gamma delta varepsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho varsigma "
          "sigma tau upsilon varphi chi psi omega").split()        # U+03B1.. in LibreOffice's names (φ is varphi)
@@ -123,8 +123,32 @@ def style(node):
             return SCRIPT[body.char.upper()]
     if node.kind == "roman":
         return "nitalic " + group(body)
+    if node.kind in FONT:
+        return f"font {FONT[node.kind]} " + group(body)
+    if node.kind == "fraktur":
+        raise ValueError("LibreOffice Math has no fraktur")
     upright = isinstance(body, Sym) and body.char.isascii()          # \mathbf is upright, \boldsymbol not
     return ("bold nitalic " if upright else "bold ") + group(body)
+
+
+FONT = {"sans": "sans", "mono": "fixed"}
+
+
+def over(node):
+    """The body with csup and csub: a symbol or function bare, since Math refuses a relation that starts a group
+    ({= csup {d}}), and the whole unbraced, as Math draws lim csub {...} but not {lim csub {...}}."""
+    body = node.body
+    out = symbol(body) if isinstance(body, Sym) else write(body) if isinstance(body, Func) else group(body)
+    if node.over is not None:
+        out += " csup " + group(node.over)
+    if node.under is not None:
+        out += " csub " + group(node.under)
+    return out
+
+
+def brace(node):
+    label = group(node.label) if node.label is not None else "{}"
+    return f"{{{group(node.body)} {'underbrace' if node.under else 'overbrace'} {label}}}"
 
 
 def table(rows, align=""):
@@ -189,6 +213,14 @@ def write(node):
         return style(node)
     if kind is Text:
         return text(node.words)
+    if kind is Binom:
+        return f"left ( binom {group(node.top)} {group(node.bottom)} right )"
+    if kind is Over:
+        return over(node)
+    if kind is Brace:
+        return brace(node)
+    if kind is Substack:
+        return "stack{" + " # ".join(group(r) for r in node.rows) + "}"
     if kind is Space:
         return SPACES[node.width]
     if kind is Matrix:

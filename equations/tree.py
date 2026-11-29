@@ -64,8 +64,33 @@ class Accent:
 
 @dataclass(frozen=True)
 class Style:
-    kind: str                 # bold (vectors, matrices), blackboard (ℝ), calligraphic, roman
-    body: object
+    kind: str                 # bold (vectors, matrices), blackboard (ℝ), calligraphic, roman, fraktur (𝔤),
+    body: object              # sans, mono
+
+
+@dataclass(frozen=True)
+class Over:
+    body: object              # a symbol with something set over or under it (\overset, \underset, \stackrel)
+    over: Optional[object] = None
+    under: Optional[object] = None
+
+
+@dataclass(frozen=True)
+class Brace:
+    body: object              # a horizontal brace under (or over) the body, with a label beyond it
+    label: Optional[object] = None
+    under: bool = True
+
+
+@dataclass(frozen=True)
+class Binom:
+    top: object               # a binomial coefficient: top over bottom, no bar, in parentheses
+    bottom: object
+
+
+@dataclass(frozen=True)
+class Substack:
+    rows: tuple               # a limit's lines stacked (\substack): one node a line
 
 
 @dataclass(frozen=True)

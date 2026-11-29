@@ -104,9 +104,16 @@ def equations(split, renderer, numbers, source=None):
 def write_batch(tar, split, renderer, batch, stats, source=None):
     style, size, dpi = look(split, batch, renderer)
     _, _, spell, draw, _ = RENDERERS[renderer]
-    keys, trees, extras = zip(*equations(split, renderer, range(batch * BATCH, (batch + 1) * BATCH), source))
-    sources = [spell(t) for t in trees]
-    for s, tree, extra, source_text, img in zip(keys, trees, extras, sources, draw(sources, style, size, dpi)):
+    spelled = []
+    for s, tree, extra in equations(split, renderer, range(batch * BATCH, (batch + 1) * BATCH), source):
+        try:
+            spelled.append((s, tree, extra, spell(tree)))
+        except (ValueError, KeyError):                # a construct this renderer cannot write (fraktur in Math)
+            stats["failed"] += 1
+    if not spelled:
+        return
+    keys, trees, extras, sources = zip(*spelled)
+    for s, tree, extra, source_text, img in zip(keys, trees, extras, sources, draw(list(sources), style, size, dpi)):
         if img is None:
             stats["failed"] += 1
             continue

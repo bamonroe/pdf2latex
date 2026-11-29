@@ -2,14 +2,15 @@
 answer per equation. Scripts are always braced and written subscript first (a prime goes before both),
 fractions are \\frac, several lines are one aligned environment, symbols are the amsmath/amssymb commands of typeset.mathcommands, and the tokens are
 joined by single spaces. A \\text argument is one token (its words keep their spaces)."""
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space,
-                            Style, Sym, Text)
+from equations.tree import (Accent, BigOp, Binom, Brace, Cases, Fenced, Frac, Func, Lines, Matrix, Over, Root, Row,
+                            Scripts, Space, Style, Substack, Sym, Text)
 from typeset.mathcommands import command
 
 FENCES = {"(": "(", ")": ")", "[": "[", "]": "]", "{": "\\{", "}": "\\}", "|": "|", "‖": "\\|",
           "⟨": "\\langle", "⟩": "\\rangle", "": "."}
 WIDE = {"hat": "\\widehat", "tilde": "\\widetilde", "bar": "\\overline", "vec": "\\overrightarrow"}
-STYLES = {"bold": "\\mathbf", "blackboard": "\\mathbb", "calligraphic": "\\mathcal", "roman": "\\mathrm"}
+STYLES = {"bold": "\\mathbf", "blackboard": "\\mathbb", "calligraphic": "\\mathcal", "roman": "\\mathrm",
+          "fraktur": "\\mathfrak", "sans": "\\mathsf", "mono": "\\mathtt"}
 SPACES = {"thin": "\\,", "medium": "\\;", "quad": "\\quad", "qquad": "\\qquad"}
 MATRICES = {"(": "pmatrix", "[": "bmatrix", "|": "vmatrix", "": "matrix"}
 EXTRA = {"…": "\\ldots"}          # left out of typeset.mathcommands, where an ellipsis in prose is text
@@ -102,6 +103,28 @@ def letters(node):
     return "α"
 
 
+def over(node):
+    """\\overset{o}{b}, \\underset{u}{b}, or both as \\underset{u}{\\overset{o}{b}}."""
+    out = tokens(node.body)
+    if node.over is not None:
+        out = ["\\overset", *braced(node.over), "{", *out, "}"]
+    if node.under is not None:
+        out = ["\\underset", *braced(node.under), "{", *out, "}"]
+    return out
+
+
+def brace(node):
+    head = ["\\underbrace" if node.under else "\\overbrace", *braced(node.body)]
+    return head + ([("_" if node.under else "^"), *braced(node.label)] if node.label is not None else [])
+
+
+def substack(node):
+    out = ["\\substack", "{"]
+    for i, line in enumerate(node.rows):
+        out += (["\\\\"] if i else []) + tokens(line)
+    return out + ["}"]
+
+
 def table(env, rows):
     out = ["\\begin{" + env + "}"]
     for i, cells in enumerate(rows):
@@ -140,6 +163,14 @@ def tokens(node):
         return style(node)
     if kind is Text:
         return ["\\text", "{", node.words, "}"]
+    if kind is Binom:
+        return ["\\binom", *braced(node.top), *braced(node.bottom)]
+    if kind is Over:
+        return over(node)
+    if kind is Brace:
+        return brace(node)
+    if kind is Substack:
+        return substack(node)
     if kind is Space:
         return [SPACES[node.width]]
     if kind is Matrix:

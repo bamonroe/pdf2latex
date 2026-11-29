@@ -1081,8 +1081,17 @@ typesetter.
   symbols by command and the usual aliases, scripts and primes, fractions,
   roots, big operators and limits, named functions, `\left`/`\right` and
   `\big` fences, accents, styles (also old `{\bf x}`), `\text`, spacing,
-  matrices (an `array` as a bare matrix), cases and plain TeX's `\over`.
-  Anything else (author macros, `\binom`, `\underbrace`, `\mathfrak`)
+  matrices (an `array` as a bare matrix), cases and plain TeX's `\over`;
+  and from 2026-11-29 (`equations-v4`) `\binom` and `\choose`, `\overset`,
+  `\underset` and `\stackrel`, `\underbrace` and `\overbrace` with their labels,
+  `\substack`, `\mathfrak` (letters), `\mathsf`, `\mathtt`, `\pmb`,
+  `\mathbbm`/`\mathds`, `\coloneqq` (as `: =`), the macros `\norm` and `\abs`,
+  and words with maths in them (`\text{if $x>0$}` becomes words, the maths,
+  words; style and size commands in the words dropped), which together had
+  left out about 9% of the lines of a 1,500-paper sample. LibreOffice
+  Math and the typewriter cannot draw fraktur (nor the typewriter sans or
+  mono letters), so those lines are drawn only by pdfLaTeX and hot metal.
+  Anything else (other author macros, arrays laying out lines)
   leaves the line out rather than drawn wrong; labels,
   tags and sizes are dropped. A line is kept at 3 to 200 canonical tokens,
   each canonical form once. Papers go to validation by a hash of their id
