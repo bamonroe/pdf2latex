@@ -116,8 +116,8 @@ the 9,190 scanned ones, none failing: 600,699 fused regions, of which 97,219
 (16%) carry a flag, on 32,413 pages. Flagged shares by page kind: digital
 13%, scan 19%, scan-ocr 16%, no-text 81% (no lines to confirm anything).
 Most common flags: `no-lines` 28,769, `extent` 23,863, `lines-only` 18,255,
-`split` 16,217, `overlap` 13,557, `gap` 4,196. Edges are not yet snapped to
-ink on scans, so their top and bottom edges are the detector's.
+`split` 16,217, `overlap` 13,557, `gap` 4,196. Their top and bottom edges on scans are the
+detector's (snapping them to the ink was tried and did not help; see the layout benchmark).
 
 ### Works
 
@@ -277,6 +277,16 @@ Findings on six pages of one paper:
   detector misses on heavy scans, but also turn a dark page edge and a
   blot-stretched line into false regions, so they are flagged `lines-only`
   rather than trusted.
+- Snapping fused text regions' tops and bottoms to the despeckled ink
+  (tried 2026-11-29, not kept): the truth is the text layer's font boxes,
+  and how far a font box reaches beyond a region's ink varies with what its
+  first and last lines hold (capitals, descenders): about half a line's inked
+  height above and two thirds below, but with a spread of a third of a line
+  (3 units), worse than the detector's own edges (top RMS 1.9, 2.8 and 4.8
+  units clean, light and heavy). The detector's own offset is no constant
+  either: its regions sit 2 to 4 units inside the font boxes on Monroe's pages
+  but 1 to 2 outside on Harrison's and Lau & Yoo's, so neither a snap nor a
+  fixed correction is applied; the detector's tops and bottoms stand.
 - Region classes (`layoutbench/labels/`): every pdftotext block of the six
   pages is labelled by eye (body, heading, header, footer, footnote,
   caption, table), and a tool's label for each line is that of the region

@@ -59,19 +59,6 @@ created = 2026-11-18
 tags = []
 
 [[task]]
-id = "ink-snap"
-title = "Snap fused scan regions to ink"
-description = "On scans, fused regions take top and bottom edges from DocLayout-YOLO (Tesseract line boxes sit a consistent 4.5 units inside pdftotext's). Snap each fused text region's edges to the despeckled ink of the 300 dpi render, decide which convention (ink or font box) the reconstruction compares against, and score it on the benchmark heavy and light scans."
-status = "active"
-level = "task"
-parent = "scope-layout-benchmark"
-category = "feature"
-urgency = "normal"
-order = 110
-created = 2026-11-18
-tags = []
-
-[[task]]
 id = "adjudicate-corpus"
 title = "Aim model label questions at doubtful corpus regions"
 description = "Per-box which-label questions lift heavy-scan line labels from 90% to 98% but cost about 16 s each, too slow for 600,699 regions. Pick the regions worth asking (e.g. plain text below the body on scans, abandon left over, lines-only, overlap), store answers as a run in regions with the question and model, and add the one-or-two question for split and gap flags. Label pages from more papers first so the gain is measured beyond one paper."

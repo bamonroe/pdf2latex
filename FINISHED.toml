@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "ink-snap"
+title = "Snap fused scan regions to ink"
+description = "On scans, fused regions take top and bottom edges from DocLayout-YOLO. Tried 2026-11-29: snapping them to the despeckled ink, with the ink-to-font-box reach as a share of the line's inked height, scored worse than the detector's edges (the reach varies by a third of a line with the lines' letters), and the detector's own offset changes sign between papers, so no fixed correction either. The reconstruction compares against font boxes; the detector's tops and bottoms stand (docs/architecture.md, layout benchmark findings)."
+status = "finished"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+created = 2026-11-18
+completed = 2026-11-29
+tags = []
+
+[[task]]
 id = "equation-display-match"
 title = "Set read formulas in a maths font matching the original's"
 description = "Readings were set in TeX's Computer Modern maths, thinner and wider than the Times-like maths of most corpus pages. Done 2026-11-29 with typeset-maths-font: maths takes the page's own maths look (typeset.fonts.maths_family: txfonts, pxfonts or Computer Modern); on sample --maths 3 --equations the median formula ink rose 0.910 to 0.925 and flagged readings fell 41 to 33."
