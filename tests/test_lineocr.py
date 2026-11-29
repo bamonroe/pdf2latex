@@ -92,7 +92,7 @@ def test_line_finder_straightens_and_frames_lines_like_training_crops():
     assert len(lines) == 3                                       # the rule is no line; the figure is skipped
     x0, y0, x1, y1 = lines[1]
     ink = 46                                                     # ascender top to body bottom
-    assert abs((y1 - y0) - (1 + 2 * 0.25) * pagelines.FONT_BOX * ink) < 10
+    assert abs((y1 - y0) - (1 + 2 * 0.25) * pagelines.CROP_BOX * ink) < 10
     assert x1 < 1100                                             # the speck is not part of the line
 
 

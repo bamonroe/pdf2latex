@@ -32,6 +32,9 @@ THIN, TALL = 0.45, 1.75              # line heights, against the region's median
 GAP = 4.0                            # line heights of blank columns that end a line
 RULE = 0.7                           # a row inked across this share of its region in one stroke is a rule
 FONT_BOX = 1.7                       # text-layer line box height over the ink's (benchmark median 1.65-1.69)
+CROP_BOX = 1.3                       # the crop is framed as if the font box were this many ink heights: the
+                                     # benchmark's three papers read best at 1.2-1.35 (2026-11-29; at 1.7, Lau &
+                                     # Yoo's heavy scans lost 7% of words to text read too small)
 SPECK = 0.12                         # a column with less ink than this share of the line height is a speck
 SOLID = 0.6                          # a "line" with this share of ink is a bar (a short rule), not text
 
@@ -207,7 +210,7 @@ def region_lines(mask, box):
         span = extent(region[a:b], h)
         if not span or h < 4 or region[a:b, span[0]:span[1]].mean() > SOLID:
             continue
-        box, mid = FONT_BOX * h, y0 + (a + b) / 2       # the font box the training crop would have had
+        box, mid = CROP_BOX * h, y0 + (a + b) / 2       # framed as a training crop, at the scale read best
         out.append((max(0, int(x0 + span[0] - PAD_X * box)), max(0, int(mid - (0.5 + PAD_Y) * box)),
                     min(mask.shape[1], int(x0 + span[1] + PAD_X * box)), min(mask.shape[0], int(mid + (0.5 + PAD_Y) * box))))
     return out

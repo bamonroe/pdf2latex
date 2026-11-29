@@ -509,7 +509,8 @@ memory, usable on the CPU).
   the text layer's line box, the font's full height, about 1.7 times the
   ink's, plus padding, so they show slivers of the neighbouring lines. A
   crop framed tightly to the ink alone was misread at the wrong scale (i
-  as 1, w as W).
+  as 1, w as W), and one framed at 1.7 ink heights read text too small on
+  other fonts: crops are framed at 1.3 (`CROP_BOX`, see the benchmark below).
 - **Reading pages for the typesetter** (`lineocr/pageread.py`,
   `line-ocr.py read-pages`): each text region's lines and their text, as
   JSON ([typesetting](#typesetting), scanned pages).
@@ -563,7 +564,22 @@ real scans of `sample --scanned` the words read back rose on the pages with a
 text layer to check against (0.672 to 0.686, 0.888 to 0.909) and the median ink
 held (0.828), while the worst tenth's ink fell from 0.747 to 0.723: ink compares
 level typeset lines with the tilted original, so it does not judge a tilt.
-Lau & Yoo's heavy scans still lose 6% of words to line finding.
+Lau & Yoo's heavy scans still lost 6% of words to line finding: their crops were
+framed 1.37 times as tall as the true ones, so the text was read too small.
+A crop had been framed as if the font box were 1.7 ink heights (measured on
+Monroe's pages); framing at 1.2 to 1.35 read best on all three papers, so crops
+are now framed at `CROP_BOX` 1.3 while the typesetter keeps `FONT_BOX` 1.7 for
+a line's size (2026-11-29). Words from found lines:
+
+| scans | Monroe | Harrison | Lau & Yoo |
+|-------|--------|----------|-----------|
+| clean | 99.4% (99.4%) | 98.5% (97.7%) | 99.6% (96.9%) |
+| light | 99.4% (98.9%) | 99.0% (98.2%) | 99.4% (97.0%) |
+| heavy | 99.1% (97.6%) | 98.5% (95.6%) | 98.9% (93.2%) |
+
+(at 1.35; 1.7 in brackets.) Found lines now read about as well as the true
+ones. On the 20 real scans the words read back rose from a median of 0.670 to
+0.729, and the worst tenth's ink from 0.723 to 0.750.
 
 ## Maths symbols
 

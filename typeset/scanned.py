@@ -4,7 +4,7 @@ same blocks, lines and words the text layer gives for a born-digital page (types
 The page is drawn at 300 dpi and read by `scripts/line-ocr.py read-pages` in /opt/doclayout-yolo's Python
 (torch), given DocLayout-YOLO's regions from the corpus database. Each text region becomes a block. The line
 finder straightens the page and pads each line as a training crop was, so a line's box here is that crop's
-font box (lineocr.pagelines.FONT_BOX, framed like the text layer's line box), moved back by the page's tilt.
+font box (lineocr.pagelines.FONT_BOX ink heights; the crop itself is framed at CROP_BOX), moved back by the page's tilt.
 
 What a scan cannot give yet:
 - **Fonts.** Every word is set in the default family, roman, black: the recognizer reads no bold or italic.
@@ -22,6 +22,7 @@ from corpus.db import ROOT
 from eqbench.crops import DPI, page_image
 from layoutbench.degrade import rotate_point
 from linedata.crop import PAD_X, PAD_Y
+from lineocr.pagelines import CROP_BOX, FONT_BOX
 from typeset.source import Block, Font, Line, Page, Word
 
 MODEL = "state/models/lineocr/run1/best.pt"
@@ -45,11 +46,12 @@ def recognize(items, model=MODEL, threads=4):
 
 
 def font_box(padded):
-    """The font box inside a padded crop box (pixels): the crop added PAD_Y of it above and below and PAD_X
-    to each side."""
+    """The font box of a padded crop box (pixels): the crop was framed as CROP_BOX ink heights plus PAD_Y of
+    that above and below and PAD_X to each side; the font box is FONT_BOX ink heights, about the same middle."""
     x0, y0, x1, y1 = padded
     h = (y1 - y0) / (1 + 2 * PAD_Y)
-    return x0 + PAD_X * h, y0 + PAD_Y * h, x1 - PAD_X * h, y1 - PAD_Y * h
+    font, mid = h * FONT_BOX / CROP_BOX, (y0 + y1) / 2
+    return x0 + PAD_X * h, mid - font / 2, x1 - PAD_X * h, mid + font / 2
 
 
 def unstraighten(box, got, scale):
