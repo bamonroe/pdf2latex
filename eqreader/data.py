@@ -34,6 +34,11 @@ PAGES = {"pages": "state/equations/pages-v1"}   # detector-cut crops of papers s
 MIXES["pages"] = {**MIXES["lines"], **{name: (root, 8) for name, root in PAGES.items()}}   # a third page crops
 LONG = {"pages-long": "state/equations/pages-long-v1"}   # pages-v1's crops of two lines or more (pageset.longer)
 MIXES["long"] = {**MIXES["pages"], **{name: (root, 4) for name, root in LONG.items()}}  # a seventh more of them
+REAL4 = {f"arxiv-{r}": f"state/equations/arxiv-{r}-v4" for r in ROOTS}     # equations-v4: six files and the newer
+SEVERAL2 = {f"several-{r}": f"state/equations/several-{r}-v2" for r in ROOTS}  # constructs (binomials, braces...)
+MIXES["wide"] = {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in REAL4.items()},
+                 **{name: (root, 1) for name, root in SEVERAL2.items()}, **{name: (root, 8) for name, root in PAGES.items()},
+                 **{name: (root, 4) for name, root in LONG.items()}}           # long's mix on the wider real sets
 EM = 28                    # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,

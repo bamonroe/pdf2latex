@@ -118,3 +118,14 @@ def test_lines_side_by_side_in_close_columns_are_not_one_line_found_twice():
     left, right = (100, 50, 1035, 140), (1030, 52, 1900, 142)   # padding overlaps by 5 pixels
     assert not pagelines.overlaps(left, right)
     assert pagelines.overlaps(left, (400, 55, 1200, 145))       # the same line in two overlapping regions
+
+
+def test_line_data_takes_named_glyphs_only_when_none_are_left():
+    from types import SimpleNamespace as NS
+    from linedata import glyphnames, textlayer
+    lines = [textlayer.Line((10.0, 20.0, 200.0, 30.0), "\x11 x"), textlayer.Line((10.0, 40.0, 200.0, 50.0), "plain")]
+    lines[0].unmapped, lines[0].math = True, True
+    page = NS(blocks=[NS(lines=[NS(box=(10.0, 20.0, 200.0, 30.0), words=[NS(text=")"), NS(text="x")])])])
+    assert glyphnames.named("doc.pdf", 1, lines, read=lambda pdf, page_: page) == (1, 0)
+    assert (lines[0].text, lines[0].unmapped) == (") x", False)
+    assert lines[1].text == "plain"

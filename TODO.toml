@@ -124,19 +124,6 @@ created = 2026-11-19
 tags = []
 
 [[task]]
-id = "name-maths-glyphs-in-line-data"
-title = "Use the glyph decoder in the line data"
-description = "glyphs/ names maths glyphs the text layer leaves unnamed or misread (docs/architecture.md#maths-symbols). linedata/ still flags those lines as unmapped (46,000 lines); decoding them on a rebuild turns many into labelled maths lines with exact Unicode, and fixes misread symbols (k for ‖) in lines now counted as plain text."
-status = "active"
-level = "task"
-parent = "scope-layout-benchmark"
-category = "feature"
-urgency = "normal"
-order = 170
-created = 2026-11-19
-tags = []
-
-[[task]]
 id = "label-regions"
 title = "Train a lean region labeller: given a found region, say what it is"
 description = "DocLayout-YOLO keeps finding the boxes; a separate small classifier (1-2M params, CPU-fast) labels each one from its crop plus position, size and font size against the body text. Labels from born-digital cues (maths fonts, larger/bold type, 'Figure n:', position), the PaddleOCR-VL teacher and the position rules, kept where they agree; disagreements go to the vision model a few at a time. Score on the hand-labelled pages."

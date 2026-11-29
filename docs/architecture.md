@@ -411,6 +411,14 @@ one document at a time, so it resumes after an interruption.
   (`layoutbench.degrade.degrade_line`): the benchmark's profiles without tilt
   or border, with specks and blots scaled to the crop's share of a page, and
   seeded per crop so a run can be repeated.
+- **Maths glyphs named** (`linedata/glyphnames.py`, from 2026-11-29, line
+  data version 2): on pages with a maths or unmapped line, the page is read
+  again through `typeset.source`, which names unnamed characters and
+  misread maths glyphs from each word's font (`glyphs/`, [maths
+  symbols](#maths-symbols)) and undoes Word's doubled maths letters (𝑉𝑉 for
+  𝑉); a line takes that text when it holds no unnamed character and is about
+  as long (within 15%). An unmapped line so named is a labelled maths line.
+  On six maths-heavy documents, 289 lines were named and 29 stayed unmapped.
 - **Splits** are by work (`linedata/split.py`, a hash of the work id): 90%
   train, 5% validation, 5% test, so every version of a paper is in one split.
 - **Output:** `state/lines/v1/<split>/<document id>.tar`, one per document, in

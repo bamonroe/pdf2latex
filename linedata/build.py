@@ -19,11 +19,11 @@ from multiprocessing import Pool
 from pathlib import Path
 
 from corpus.db import ROOT
-from linedata import crop, gate, mathfonts, textlayer
+from linedata import crop, gate, glyphnames, mathfonts, textlayer
 from linedata.split import split
 
 KINDS = ("digital",)
-VERSION = 1
+VERSION = 2          # 2: maths glyphs named (linedata.glyphnames), 2026-11-29
 
 
 def documents(con):
@@ -69,11 +69,14 @@ def add(tar, name, data):
     tar.addfile(info, BytesIO(data))
 
 
-def page_lines(tar, doc, work, page, layer, runs, img, stats):
+def page_lines(tar, doc, work, page, layer, runs, img, stats, pdf=None):
     """Write one page's usable lines to the tar; returns the gate score. runs are the maths-font runs and
-    display-formula regions, in points."""
+    display-formula regions, in points; with pdf, the page's maths glyphs are named first (linedata.glyphnames)."""
     w, h, lines = layer
     mathfonts.mark(lines, runs)
+    if pdf is not None:
+        fixed, _ = glyphnames.named(pdf, page, lines)
+        stats["glyphs-named"] += fixed
     score = gate.check(lines, img)
     for n, line in enumerate(lines):
         if not line.drop and score < gate.MIN_RECALL:
@@ -110,7 +113,7 @@ def build_document(task):
                 regions = [(x0 * w / 1000, y0 * h / 1000, x1 * w / 1000, y1 * h / 1000)
                            for x0, y0, x1, y1 in formulas.get(page, [])]
                 score = page_lines(tar, doc, work, page, found[page], runs.get(page, []) + regions,
-                                   crop.render(pdf, page, tmp), stats)
+                                   crop.render(pdf, page, tmp), stats, pdf)
                 if score < gate.MIN_RECALL:
                     failed[page] = round(score, 3)
         target.parent.mkdir(parents=True, exist_ok=True)

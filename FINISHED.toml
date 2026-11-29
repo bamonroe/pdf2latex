@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "name-maths-glyphs-in-line-data"
+title = "Use the glyph decoder in the line data"
+description = "glyphs/ names maths glyphs the text layer leaves unnamed or misread (docs/architecture.md#maths-symbols). linedata/ still flags those lines as unmapped (46,000 lines); decoding them on a rebuild turns many into labelled maths lines with exact Unicode, and fixes misread symbols (k for ‖) in lines now counted as plain text."
+status = "finished"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "feature"
+created = 2026-11-19
+completed = 2026-11-29
+tags = []
+
+[[task]]
 id = "ink-snap"
 title = "Snap fused scan regions to ink"
 description = "On scans, fused regions take top and bottom edges from DocLayout-YOLO. Tried 2026-11-29: snapping them to the despeckled ink, with the ink-to-font-box reach as a share of the line's inked height, scored worse than the detector's edges (the reach varies by a third of a line with the lines' letters), and the detector's own offset changes sign between papers, so no fixed correction either. The reconstruction compares against font boxes; the detector's tops and bottoms stand (docs/architecture.md, layout benchmark findings)."
