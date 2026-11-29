@@ -128,3 +128,36 @@ def test_a_padded_subscript_is_sized_by_its_box_and_lowered():
     place = paragraphs.placements([line])
     assert place[id(v)][0] is None and place[id(zero)][0] == "sub"
     assert paragraphs.word_baseline(v) == pytest.approx(207.84, abs=0.5)
+
+
+def test_graphics_go_under_the_text_masked_where_a_figure_sits():
+    from typeset import graphics
+    page = source.Page(1, 300, 400)
+    under = graphics.layer(page, "d.pdf", [("f.pdf", (10, 20, 110, 70))], [(10, 20, 110, 70)])
+    assert under[0] == r"\put(0.00,0.00){\includegraphics{d.pdf}}"
+    assert under[1].startswith(r"\put(10.00,330.00){\textcolor{white}{\rule{100.00bp}{50.00bp}")
+    assert under[2] == r"\put(10.00,330.00){\includegraphics{f.pdf}}"
+    assert graphics.layer(page, None, [], []) == []
+
+
+@pytest.mark.skipif(not (shutil.which("lualatex") and shutil.which("gs")), reason="needs LuaLaTeX and Ghostscript")
+def test_a_page_keeps_its_rules_and_its_figure_with_the_figure_text_once(tmp_path):
+    (tmp_path / "in.tex").write_text(r"""\documentclass{article}
+\usepackage[paperwidth=300bp,paperheight=400bp,margin=20bp]{geometry}\usepackage{fontspec}\setmainfont{Nimbus Roman}
+\pagestyle{empty}\begin{document}Body text above the rule.\par\rule{200bp}{2bp}\par\vspace{20bp}
+\fbox{\parbox{150bp}{Inside the figure}}\par\vspace{20bp}Body text below.\end{document}""")
+    subprocess.run(["lualatex", "-interaction=nonstopmode", "in.tex"], cwd=tmp_path, capture_output=True, timeout=300)
+    pg = source.read(tmp_path / "in.pdf", 1)
+    inside = next(b for b in pg.blocks if "Inside" in " ".join(w.text for l in b.lines for w in l.words))
+    x0, y0, x1, y1 = inside.box
+    box = tuple(v * 1000 / s for v, s in ((x0 - 8, 300), (y0 - 8, 400), (x1 + 8, 300), (y1 + 8, 400)))
+    made, _, _, _ = build.typeset_page(tmp_path / "in.pdf", 1, tmp_path / "out", figures=[box])
+    tex = made.with_suffix(".tex").read_text()
+    assert made and r"\includegraphics{page-001-drawings.pdf}" in tex and "page-001-figure-1.pdf" in tex
+    assert "Inside" not in tex and "Body text below" in tex
+    figure = tmp_path / "out" / "page-001-figure-1.pdf"
+    info = subprocess.run(["pdfinfo", "-box", str(figure)], capture_output=True, text=True).stdout
+    assert "CropBox:             0.00     0.00" in info          # its own box, not the page's shifted
+    assert "Inside the" in subprocess.run(["pdftotext", str(figure), "-"], capture_output=True, text=True).stdout
+    drawn = subprocess.run(["pdftotext", str(tmp_path / "out" / "page-001-drawings.pdf"), "-"], capture_output=True, text=True).stdout
+    assert not drawn.strip()                                    # the drawings have no text

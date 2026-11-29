@@ -26,12 +26,16 @@ from corpus import db  # noqa: E402
 from typeset import bench, build, compare, readings  # noqa: E402
 
 
-def page_formulas(pdf):
-    """{page: display-formula boxes} for a corpus PDF, from the corpus database (by its path)."""
+def page_regions(pdf):
+    """({page: display-formula boxes}, {page: figure boxes}) for a corpus PDF, from the corpus database (by its
+    path); empty for a PDF outside the corpus."""
+    try:
+        rel = str(Path(pdf).resolve().relative_to(db.ROOT))
+    except ValueError:
+        return {}, {}
     con = db.connect()
-    rel = str(Path(pdf).resolve().relative_to(db.ROOT))
     row = con.execute("SELECT document_id FROM files WHERE path = ?", (rel,)).fetchone()
-    return bench.formulas(con, row[0]) if row else {}
+    return (bench.formulas(con, row[0]), bench.figures(con, row[0])) if row else ({}, {})
 
 
 def main(argv):
@@ -51,10 +55,12 @@ def main(argv):
     s.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
     args = p.parse_args(argv)
     if args.command == "page":
-        boxes = page_formulas(args.pdf) if args.equations else {}
+        found, figs = page_regions(args.pdf)
+        boxes = found if args.equations else {}
         read = readings.reader(args.equations) if args.equations else None
         for page in (int(x) for x in args.pages.split(",")):
-            made, fits, log, equations = build.typeset_page(args.pdf, page, args.out, boxes.get(page, []), read)
+            made, fits, log, equations = build.typeset_page(args.pdf, page, args.out, boxes.get(page, []), read,
+                                                               figs.get(page, []))
             if not made:
                 print(f"page {page}: did not compile:", *[l for l in log.splitlines() if l.startswith("!")][:3])
                 continue

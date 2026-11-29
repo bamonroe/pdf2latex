@@ -11,21 +11,31 @@ from linedata.build import documents
 from typeset import build, compare, readings
 
 
-FORMULAS = """SELECT r.page, r.x0, r.y0, r.x1, r.y1 FROM regions r JOIN runs u ON u.id = r.run_id
-               WHERE u.stage = 'layout:doclayout-yolo' AND r.label = 'isolate_formula' AND r.document_id = ?"""
+REGIONS = """SELECT r.page, r.x0, r.y0, r.x1, r.y1 FROM regions r JOIN runs u ON u.id = r.run_id
+              WHERE u.stage = 'layout:doclayout-yolo' AND r.label = ? AND r.document_id = ?"""
 
 
-def formulas(con, doc):
-    """{page: [display-formula boxes, 0-1000 units]} from DocLayout-YOLO's regions."""
+def regions(con, doc, label):
+    """{page: [boxes, 0-1000 units]} of DocLayout-YOLO's regions with this label."""
     out = {}
-    for page, *box in con.execute(FORMULAS, (doc,)):
+    for page, *box in con.execute(REGIONS, (label, doc)):
         out.setdefault(page, []).append(tuple(box))
     return out
 
 
+def formulas(con, doc):
+    """{page: [display-formula boxes]} (regions)."""
+    return regions(con, doc, "isolate_formula")
+
+
+def figures(con, doc):
+    """{page: [figure boxes]} (regions)."""
+    return regions(con, doc, "figure")
+
+
 def sample(con, n, seed=0, maths=0):
-    """[(document, pdf path, page, formula boxes)]: n pages, one per document; with maths, pages with at
-    least that many display formulas."""
+    """[(document, pdf path, page, formula boxes, figure boxes)]: n pages, one per document; with maths, pages
+    with at least that many display formulas."""
     docs = documents(con)
     rng = random.Random(seed)
     rng.shuffle(docs)
@@ -35,19 +45,19 @@ def sample(con, n, seed=0, maths=0):
         choices = [p for p in pages if len(boxes.get(p, [])) >= maths] if maths else pages
         if choices:
             page = rng.choice(choices)
-            out.append((d, str(ROOT / path), page, boxes.get(page, [])))
+            out.append((d, str(ROOT / path), page, boxes.get(page, []), figures(con, d).get(page, [])))
         if len(out) == n:
             break
     return out
 
 
 def one(task):
-    doc, pdf, page, maths, out, model = task
+    doc, pdf, page, maths, figs, out, model = task
     t = time.time()
     row = {"document": doc, "page": page}
     try:
         read = readings.reader(model) if model else None
-        made, fits, log, equations = build.typeset_page(pdf, page, Path(out) / str(doc), maths, read)
+        made, fits, log, equations = build.typeset_page(pdf, page, Path(out) / str(doc), maths, read, figs)
         row.update({f"equations_{k}": v for k, v in equations.items()})
         row["missing"] = "".join(build.missing(log))
         row["compiled"] = made is not None

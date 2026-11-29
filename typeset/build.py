@@ -12,11 +12,12 @@ import re
 import shutil
 import subprocess
 import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from corpus.db import ROOT
 from typeset import formulas as formula_blocks
-from typeset import compare, latex, paragraphs, readings, source
+from typeset import compare, graphics, latex, paragraphs, readings, source
 
 CACHE = ROOT / "state" / "cache" / "texmf-var"
 FIT = re.compile(r"FIT (\d+) (\d+) (\d+) (\d+) (\d+) ([\d.]+)pt")
@@ -29,13 +30,23 @@ def points_boxes(page, formulas):
             for x0, y0, x1, y1 in formulas]
 
 
-def split(page, formulas=()):
+def outside(blocks, boxes):
+    """The blocks without their lines inside any of boxes (points): a figure's own text comes with its crop."""
+    out = []
+    for b in blocks:
+        rest, _ = formula_blocks.lines_in(b, boxes)
+        out += [rest] if rest else []
+    return out
+
+
+def split(page, formulas=(), figures=()):
     """(paragraphs, loose formula pieces, {region index: its pieces}) for a page; formulas are display-formula
-    boxes in 0-1000 units. A block of mostly maths fonts outside every region gives loose pieces; a text block's
-    lines inside a region go with the region (formula_blocks.lines_in)."""
+    boxes and figures figure boxes, in 0-1000 units. Lines inside a figure are left out (its crop has them). A
+    block of mostly maths fonts outside every region gives loose pieces; a text block's lines inside a region go
+    with the region (formula_blocks.lines_in)."""
     regions = points_boxes(page, formulas)
     paras, loose, groups = [], [], {}
-    for b in page.blocks:
+    for b in outside(page.blocks, points_boxes(page, figures)):
         if formula_blocks.is_formula(b, regions):
             k = formula_blocks.region_of(b.box, regions)
             (loose if k is None else groups.setdefault(k, [])).extend(formula_blocks.pieces(b))
@@ -47,30 +58,43 @@ def split(page, formulas=()):
     return paras, loose, groups
 
 
-def page_tex(page, paras, loose, groups, shown, places):
+@dataclass
+class Art:
+    """A page's graphics (typeset.graphics): its drawings' file name (or None), its figures [(file name, box in
+    points)] and its display-formula boxes in points (masked where a reading is set)."""
+    drawn: str = None
+    figures: list = field(default_factory=list)
+    formulas: list = field(default_factory=list)
+
+
+def page_tex(page, paras, loose, groups, shown, places, art=None):
     """The page's LaTeX with the regions in shown ({index: reading}) set as displays on their places ({index:
-    ink box in points}), the rest as pieces."""
+    ink box in points}), the rest as pieces, over the page's graphics (art)."""
+    art = art or Art()
     pieces = loose + [q for k, g in sorted(groups.items()) if k not in shown for q in g]
     displays = [readings.display(shown[k], places[k], readings.points(groups[k]), page.height) for k in sorted(shown)]
-    return latex.document(page, paras, pieces, displays)
+    masks = [box for _, box in art.figures] + [art.formulas[k] for k in sorted(shown) if k < len(art.formulas)]
+    under = graphics.layer(page, art.drawn, art.figures, masks)
+    return latex.document(page, paras, pieces, displays, under)
 
 
-def compiles(tex, out):
-    compile_tex(tex, out)
+def compiles(tex, out, inputs=None):
+    compile_tex(tex, out, inputs)
     return Path(out).exists()
 
 
-def compilable(shown, tex_of, tmp):
-    """The readings of shown that compile together, found by halving when they do not."""
+def compilable(shown, tex_of, tmp, inputs=None):
+    """The readings of shown that compile together, found by halving when they do not; inputs is where the
+    page's graphics are."""
     out = Path(tmp) / f"try-{len(list(Path(tmp).glob('try-*')))}.pdf"
-    if not shown or compiles(tex_of(shown), out):
+    if not shown or compiles(tex_of(shown), out, inputs):
         return shown
     if len(shown) == 1:
         return {}
     keys = sorted(shown)
     half = len(keys) // 2
-    return {**compilable({k: shown[k] for k in keys[:half]}, tex_of, tmp),
-            **compilable({k: shown[k] for k in keys[half:]}, tex_of, tmp)}
+    return {**compilable({k: shown[k] for k in keys[:half]}, tex_of, tmp, inputs),
+            **compilable({k: shown[k] for k in keys[half:]}, tex_of, tmp, inputs)}
 
 
 def region_ink(pdf, page, ours, formulas):
@@ -81,21 +105,21 @@ def region_ink(pdf, page, ours, formulas):
     return [compare.overlap(ma, mb, compare.area(ma.shape, [box]))[2] for box in formulas]
 
 
-def choose(pdf, page, pg, paras, loose, groups, formulas, read):
+def choose(pdf, page, pg, paras, loose, groups, formulas, read, art=None, inputs=None):
     """({region index: reading} to set as displays, {their ink boxes}, {regions, read, ink, readings, review}): every region's
     reading where the region stands alone (readings.alone) and the reading is balanced and compiles. The
     maths being right matters more than its ink matching the original's (our maths font is not the
     paper's), so ink only flags readings to review ({index: overlap}); the placed pieces are kept only for
-    a region with no usable reading."""
+    a region with no usable reading. art is the page's graphics, in the folder inputs."""
     keys = [k for k in readings.alone(formulas) if k in groups]
     cut = readings.crops(pdf, page, [formulas[k] for k in keys])
     got = read([(img, readings.points(groups[k])) for k, (img, _) in zip(keys, cut)])
     places = dict(zip(keys, points_boxes(pg, [ink for _, ink in cut])))
     tried = {k: r for k, r in zip(keys, got) if r and readings.balanced(r)}
     with tempfile.TemporaryDirectory(prefix="choose-") as tmp:
-        shown = compilable(tried, lambda shown: page_tex(pg, paras, loose, groups, shown, places), tmp)
+        shown = compilable(tried, lambda shown: page_tex(pg, paras, loose, groups, shown, places, art), tmp, inputs)
         made = Path(tmp) / "read.pdf"
-        if shown and compiles(page_tex(pg, paras, loose, groups, shown, places), made):
+        if shown and compiles(page_tex(pg, paras, loose, groups, shown, places, art), made, inputs):
             after = region_ink(pdf, page, made, formulas)
             ink = {k: round(after[k], 3) for k in shown}
         else:
@@ -105,10 +129,12 @@ def choose(pdf, page, pg, paras, loose, groups, formulas, read):
                            "review": {k: shown[k] for k in shown if ink.get(k, 1) < REVIEW}}
 
 
-def compile_tex(tex, out):
-    """Compile tex to out (a .pdf path); returns the log."""
+def compile_tex(tex, out, inputs=None):
+    """Compile tex to out (a .pdf path), finding its graphics in the folder inputs; returns the log."""
     CACHE.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "TEXMFVAR": str(CACHE)}
+    if inputs:
+        env["TEXINPUTS"] = f"{Path(inputs).resolve()}//:"
     with tempfile.TemporaryDirectory(prefix="typeset-") as tmp:
         (Path(tmp) / "page.tex").write_text(tex)
         subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error", "page.tex"], cwd=tmp, env=env,
@@ -143,21 +169,35 @@ def missing(log):
     return sorted(set(MISSING.findall(log)))
 
 
-def typeset_page(pdf, page, out_dir, formulas=(), read=None):
-    """Typeset one page into out_dir (page-NNN.tex and .pdf); returns (pdf path or None, fits, log, equations).
-    formulas are the page's display-formula boxes (0-1000 units), when the layout detector found them; read
-    (typeset.readings.reader) reads them as LaTeX, and equations counts {regions, read, ink, readings, review} (build.choose)."""
+def page_art(pdf, page, pg, out_dir, formulas, figures):
+    """The page's graphics (Art), written into out_dir: page-NNN-drawings.pdf and page-NNN-figure-K.pdf."""
+    stem = f"page-{page:03d}"
+    drawn = graphics.drawings(pdf, page, Path(out_dir) / f"{stem}-drawings.pdf")
+    crops = []
+    for k, box in enumerate(points_boxes(pg, figures), 1):
+        made = graphics.figure(pdf, page, box, pg.height, Path(out_dir) / f"{stem}-figure-{k}.pdf")
+        crops += [(made.name, box)] if made else []
+    return Art(drawn.name if drawn else None, crops, points_boxes(pg, formulas))
+
+
+def typeset_page(pdf, page, out_dir, formulas=(), read=None, figures=()):
+    """Typeset one page into out_dir (page-NNN.tex and .pdf, with its graphics beside them); returns (pdf path
+    or None, fits, log, equations). formulas and figures are the page's display-formula and figure boxes (0-1000
+    units), when the layout detector found them; read (typeset.readings.reader) reads the formulas as LaTeX, and
+    equations counts {regions, read, ink, readings, review} (build.choose)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pg = source.read(pdf, page)
     formulas = formula_blocks.distinct(formulas)
-    ps, loose, groups = split(pg, formulas)
-    shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read) if read and groups \
-        else ({}, {}, {})
-    tex = page_tex(pg, ps, loose, groups, shown, places)
+    figures = [f for f in formula_blocks.distinct(figures) if f != formula_blocks.EMPTY]
+    art = page_art(pdf, page, pg, out_dir, formulas, figures)
+    ps, loose, groups = split(pg, formulas, figures)
+    shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read, art, out_dir) \
+        if read and groups else ({}, {}, {})
+    tex = page_tex(pg, ps, loose, groups, shown, places, art)
     stem = out_dir / f"page-{page:03d}"
     stem.with_suffix(".tex").write_text(tex)
     stem.with_suffix(".pdf").unlink(missing_ok=True)       # a failed compile must not leave the last one's
-    log = compile_tex(tex, stem.with_suffix(".pdf"))
+    log = compile_tex(tex, stem.with_suffix(".pdf"), out_dir)
     made = stem.with_suffix(".pdf")
     return (made if made.exists() else None), fits(log, ps), log, equations

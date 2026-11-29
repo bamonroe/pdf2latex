@@ -221,6 +221,11 @@ scripts/dev.sh run python3 scripts/typeset.py sample --maths 3 --equations   # f
 `page` writes `page-NNN.tex` and `page-NNN.pdf` for each page (1-based) into
 `--out` (default `scratch/typeset`), prints the scores, and writes
 `overlay-NNN.png`: the original's ink in red, ours in blue, both in black.
+Beside them are the graphics the `.tex` includes, cut from the original:
+`page-NNN-drawings.pdf` (rules, lines and images; everything but the text)
+and `page-NNN-figure-K.pdf` (each figure, with its text). Figures come from the
+layout detector's regions in the corpus database, so a PDF outside the corpus
+gets the drawings only. To compile a `.tex` yourself, keep it beside its graphics.
 `sample` typesets `--pages` random born-digital corpus pages, one per
 document (`--seed`, `--jobs`), into `scratch/typeset/sample` and summarizes
 them; it needs the corpus database. `--maths K` takes only pages with at least

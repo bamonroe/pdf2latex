@@ -175,13 +175,13 @@ def place(piece, page_height):
             rf"\fontsize{{{piece.size:.2f}bp}}{{{piece.size:.2f}bp}}\selectfont {run(piece.run)}}}}}")
 
 
-def document(page, paras, pieces=(), displays=()):
+def document(page, paras, pieces=(), displays=(), under=()):
     r"""LaTeX for one page: its paragraphs (in reading order), its formulas' pieces and displays (each a
-    finished \put, typeset.readings.display)."""
+    finished \put, typeset.readings.display), over its graphics (under, finished \puts: typeset.graphics.layer)."""
     used = sorted({p.family for p in [*paras, *pieces]} - {"times"})
     families = "\n".join(rf"\newfontfamily{family_command(k)}{{{fonts.FAMILIES[k][1]}}}[RawFeature={{fallback=fallback}}]"
                          for k in used)
-    body = "\n".join([put(i, p, page.height) for i, p in enumerate(paras)] + [place(q, page.height) for q in pieces]
+    body = "\n".join(list(under) + [put(i, p, page.height) for i, p in enumerate(paras)] + [place(q, page.height) for q in pieces]
                      + list(displays))
     return (PREAMBLE % {"w": page.width, "h": page.height, "families": families, "tries": FIT_TRIES,
                           "step": STEP, "narrowest": 1000 - SQUEEZE, "widest": 1000 + SQUEEZE,

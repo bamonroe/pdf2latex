@@ -682,6 +682,31 @@ from it by rule. So far it works on born-digital pages, from their text layer.
   set its words a second time under the reading). Both were found on the
   review desk, 2026-11-21: on the 40 pages, 152 of 160 formulas are now set
   as read LaTeX and maths_ink is 0.900 (from 0.860).
+- **Graphics** (`typeset/graphics.py`, from 2026-11-29) are taken from the
+  original rather than redrawn, and set under the text:
+  - **Drawings:** the page with its text filtered out by Ghostscript
+    (`-dFILTERTEXT`): rules, table lines, boxes, vector drawings and
+    images, as `page-NNN-drawings.pdf` at full page size.
+  - **Figures:** each region DocLayout-YOLO calls a figure is cut from the
+    original, text and all, into `page-NNN-figure-K.pdf` (Ghostscript with
+    a page offset) and set at its place. The text layer's lines inside it
+    are not typeset again, so axis labels and the like keep their own
+    fonts and places.
+  - **Masks:** a white box covers each figure, and each display formula
+    set from a reading, so the drawings' copy of a figure or the
+    original's fraction bars don't show under them. A formula left as
+    placed pieces keeps the original's bars, which its pieces lack.
+  - **Crop boxes:** Ghostscript runs with `-dModifiesPageSize`, so it
+    doesn't carry over the original's crop box. LuaTeX places a graphic
+    by its crop box, and the text layer uses the media box, so a carried
+    over (or shifted) crop box moved the graphics off their places.
+  - **Why not redraw them:** a figure in LaTeX is an included graphic
+    anyway. Rules as `\hline` and the like belong to a reflowing mode that
+    knows tables, not to this one, which matches the page.
+  - **Effect** (`sample`, 40 pages): ink rose from 0.839 to 0.909 at the
+    median and from 0.581 to 0.824 in the worst tenth; words read back
+    were unchanged. On the 40 maths pages with read formulas, ink rose from
+    0.887 to 0.898 and maths_ink from 0.895 to 0.910. No page scored worse.
 - **Scores** (`typeset/compare.py`): both pages are rendered at 100 dpi.
   - **ink** is the harmonic mean of the share of our ink within 2 pixels of
     the original's, and the reverse.
@@ -1227,8 +1252,9 @@ across hardware or runtime versions without verifying it.
   lists.
 - `typeset/` typesets pages as LaTeX: the text layer's words and fonts,
   font mapping, paragraphs, display formulas, maths characters as LaTeX
-  commands (`maths_commands.tsv`, generated), the fitted LaTeX, compiling,
-  and scoring against the original.
+  commands (`maths_commands.tsv`, generated), the original's drawings and
+  figures (`graphics.py`), the fitted LaTeX, compiling, and scoring against
+  the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
   drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,
