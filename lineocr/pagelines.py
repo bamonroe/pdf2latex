@@ -41,15 +41,19 @@ def ink(img):
 
 
 def tilt(img):
-    """The page's tilt in degrees (as Image.rotate takes it): the angle whose rotation straightens it, negated."""
-    small = img.convert("L").reduce(4)
-    best, angle = -1.0, 0.0
-    for a in np.arange(-MAX_TILT, MAX_TILT + 1e-9, TILT_STEP):
-        rows = (np.asarray(small.rotate(-a, resample=Image.BILINEAR, fillcolor=255)) < INK).sum(1)
-        score = float(np.var(rows))
-        if score > best:
-            best, angle = score, float(a)
-    return round(angle, 2)
+    """The page's tilt in degrees (as Image.rotate takes it): the angle whose rotation straightens it, negated.
+    The ink mask is turned with NEAREST at every angle: a blurring resample left the unturned page (0°, not
+    resampled) sharpest, so 0° won on pages tilted 0.3° (2026-11-29, Lau & Yoo 2021 light scans). Angles that
+    move no pixel of the reduced page score alike; the middle of the best run of them is taken."""
+    small = img.convert("L").reduce(4).point(lambda v: 255 if v < INK else 0)    # ink white, as a mask
+    angles = np.arange(-MAX_TILT, MAX_TILT + 1e-9, TILT_STEP)
+    scores = [float(np.var((np.asarray(small.rotate(-a, resample=Image.NEAREST, fillcolor=0)) > 127).sum(1)))
+              for a in angles]
+    k = int(np.argmax(scores))
+    end = k
+    while end + 1 < len(scores) and scores[end + 1] == scores[k]:
+        end += 1
+    return round(float(angles[(k + end) // 2]), 2) + 0.0
 
 
 def straighten(img, angle):

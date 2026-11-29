@@ -488,21 +488,48 @@ memory, usable on the CPU).
 A 600-step smoke run reached 10% character error on validation, at about 600
 lines a second on the GPU.
 
-On the benchmark (2026-11-19, the step-75,000 checkpoint of run 1, partly
-trained), the share of the page's words recovered in order:
+run1 trained the full 600,000 steps (2026-11-19/20); its best checkpoint (step
+570,000) reads the test lines at 0.12% character error and 97.6% exact clean,
+0.15% and 96.0% heavy, against Tesseract's 12.3% and 72%, 14.3% and 33% on the
+same damaged crops (`state/logs/lineocr-run1-score.log`).
 
-| scans | found lines | true lines | Tesseract | PaddleOCR-VL |
+On the benchmark (rerun 2026-11-29 with run1's best checkpoint and today's line
+finder), the share of the page's words recovered in order:
+
+| scans | found lines | true lines | Tesseract | PaddleOCR-VL (11-19) |
 |-------|-------------|------------|-----------|--------------|
-| clean | 99.0%       | 98.1%      | 96.5%     | 97.8%        |
-| light | 96.7%       | 98.1%      | 96.4%     | 97.8%        |
-| heavy | 91.0%       | 95.7%      | 91.3%     | 97.4%        |
+| clean | 99.4%       | 99.4%      | 96.5%     | 97.8%        |
+| light | 98.9%       | 99.4%      | 96.4%     | 97.8%        |
+| heavy | 97.6%       | 99.1%      | 91.3%     | 97.4%        |
 
-Its characters recovered are 99.5%, 98.9% and 98.0%, against Tesseract's
-99.2%, 99.1% and 97.9%. Its extra words (12–22%, against Tesseract's 6–15%)
-are mostly from a figure page, where it reads labels and marks the page's
-text does not hold. On heavy scans the gap between found and true lines is
-specks read as dots and lines framed too large. Six pages per profile is
-too few to tune the finder's constants on further.
+(the step-75,000 checkpoint had 99.0%, 96.7% and 91.0% from found lines.) Its
+extra words (12–19%) are mostly from a figure page, where it reads labels and
+marks the page's text does not hold.
+
+Six pages of one paper per profile was too few to tune the finder on, so
+2026-11-29 added three pages each of two more papers in other looks
+(`scratch/bench/scans2`: Harrison et al. 2018, Word and Times, pages 5, 9 and
+22; `scratch/bench/scans2-lau`: Lau & Yoo 2021, LaTeX and Computer Modern, pages
+4, 8 and 20; built by `synth-scan.py` and `layout-baseline.py` as above):
+
+| scans | Harrison found | true | Tesseract | Lau & Yoo found | true | Tesseract |
+|-------|------|------|------|------|------|------|
+| clean | 97.7% | 97.6% | 85.3% | 96.9% | 99.6% | 93.9% |
+| light | 98.2% | 97.5% | 89.9% | 97.0% | 99.7% | 95.4% |
+| heavy | 95.6% | 97.5% | 87.4% | 93.2% | 99.6% | 87.2% |
+
+They showed the tilt finder wrong: it said 0° for Lau & Yoo's pages tilted
+0.3°, which cut their lines across (88.7% of words from found lines). The
+unturned page, not being resampled, stayed sharper than every turned one and
+won; the tilt is now measured on the ink mask turned with NEAREST at every
+angle, the middle of a run of equal scores taken (at a quarter of the
+resolution, ±0.1° moves no pixel). Every one of the 30 benchmark pages now gets
+its exact tilt (the first paper's had been off by 0.1° at times). On the 20
+real scans of `sample --scanned` the words read back rose on the pages with a
+text layer to check against (0.672 to 0.686, 0.888 to 0.909) and the median ink
+held (0.828), while the worst tenth's ink fell from 0.747 to 0.723: ink compares
+level typeset lines with the tilted original, so it does not judge a tilt.
+Lau & Yoo's heavy scans still lose 6% of words to line finding.
 
 ## Maths symbols
 
