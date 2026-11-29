@@ -228,19 +228,6 @@ created = 2026-11-21
 tags = []
 
 [[task]]
-id = "equation-review-notes"
-title = "Fold the owner's review-desk notes on equation readings into training"
-description = "Read state/review/eq-40 notes (scripts/review.py notes eq-40); corrected LaTeX becomes test or training labels, tags pick the next targeted synthetic data (long displays, words in equations, bold Greek so far)."
-status = "active"
-level = "task"
-parent = "read-equations"
-category = "feature"
-urgency = "normal"
-order = 290
-created = 2026-11-21
-tags = []
-
-[[task]]
 id = "equation-typewriter-conventions"
 title = "Teach the reader 1950s typewriter conventions"
 description = "From the owner's review of davidson-marschak-1958-models (2026-11-23): typed papers underline each word for emphasis (if and only if), type footnote marks inline after an equation (*/, not maths), type small circles for product operators, and their scans add specks read as periods. Add these to the typewriter renderer's synthetic data (footnote marks with a label that leaves them out). Low priority: most papers the tool will read are newer; the 1958 set is a check, not the deciding score between models."

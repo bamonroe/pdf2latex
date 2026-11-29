@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-review-notes"
+title = "Fold the owner's review-desk notes on equation readings into training"
+description = "Read state/review/eq-40 notes (scripts/review.py notes eq-40). Done 2026-11-29: the owner left verdicts and tags, no corrected LaTeX; the 28 right readings and 10 wrong ones transcribed by hand are the corpus-reviewed test set (docs/architecture.md#equation-test-set). Tags: words read as maths (3), wrong symbol (3), extra or missing term (2), dropped line (2); the doubled displays were the typesetter's (fixed in 5e039e7). Words in displays carried to equation-real-latex-more."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "feature"
+created = 2026-11-21
+completed = 2026-11-29
+tags = []
+
+[[task]]
 id = "line-finder-show-through"
 title = "Keep the line finder from cutting heavy type in two and dropping lines beside another column's"
 description = "Logged as show-through on document 193 page 6 (ink 0.46), but the cause was the line finder: heavy, close type fills 70% of some pixel rows, which lineocr.pagelines took for rules and blanked, cutting each line in two; and the two columns' padded line boxes touched, so overlaps() dropped lines side by side as one line found twice. A rule is now one unbroken stroke, and a duplicate must share more width than its height. The page gives 0.77; sample --scanned (20 pages) 0.816 -> 0.830 median, 0.640 -> 0.747 worst tenth."

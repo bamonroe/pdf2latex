@@ -1144,8 +1144,8 @@ multi-line equations (6.0% vs 5.8%) and on 1982 (4.9% vs 5.0%), 1970 2.7% vs 2.4
 
 ## Equation test set
 
-The equation reader is judged on scanned old papers, never on rendered
-LaTeX, and never trains on them. A set is `eqbench/sets/<name>.jsonl`, one
+The equation reader is judged on scanned old papers and on the corpus's own
+born-digital displays, never on rendered LaTeX, and never trains on them. A set is `eqbench/sets/<name>.jsonl`, one
 display equation per line: its id (page and place in reading order, `p03-2`),
 the PDF, the page, its box in 0–1000 page units and its LaTeX, with a note
 where the print looks like a misprint (labels follow the print, misprints
@@ -1195,6 +1195,14 @@ entry gives its own `points`.
   transcriptions (48 of 53 agreed; the rest settled by looking, 2026-11-20)
   then rendered beside the crops and compared by eye. Misprints are kept and
   noted (an unbalanced bracket, j for i three times, 1 for i once).
+- **corpus-reviewed**: 38 display equations of 23 born-digital corpus papers
+  (2000s–2020s, Word and LaTeX), the owner's review-desk set `eq-40`
+  (2026-11-21): the 28 readings they judged right, as read (ids
+  `d<document>-p<page>-<k>`, k the formula's place in `typeset.bench.formulas`),
+  and 10 they judged wrong, transcribed by hand from the crop (2026-11-29; one
+  more was the same display boxed twice). Each entry's note says which. The
+  readings were run3's, so the set favours readers like it a little; even so
+  run6 reads it better (2026-11-29: token error 4.1% against run3's 8.8%, 53% and 55% exact).
 
 ## Equation reader
 
