@@ -297,7 +297,11 @@ Findings on six pages of one paper:
   it: footer; the rest below it: footnote) brings clean and light scans to
   100% and heavy scans to 90%, where the remaining errors are footnotes the
   detector calls body text. The rule was tuned on these six pages of one
-  paper, so the figure is optimistic until more pages are labelled.
+  paper; on six pages of two more papers labelled 2026-11-29 (Harrison et
+  al. 2018 and Lau & Yoo 2021, 213 lines, `harrison-2018.toml` and
+  `lau-yoo-2021.toml`) it holds: DocLayout-YOLO 77% strict on every
+  profile, fusion 100% clean and light and 95% heavy (7 footnote lines the
+  detector calls body text, 3 footer lines).
 - Asking the vision model (`default:labeller`, no thinking) which class a
   fused region is (`layoutbench/adjudicate.py`, `scripts/adjudicate-bench.py`):
   with every box numbered on one page, it called every box "header" on 7

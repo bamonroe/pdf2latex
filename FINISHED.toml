@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "detector-baselines"
+title = "Score layout detector baselines"
+description = "Tesseract (raw, after unpaper, after despeckle), DocLayout-YOLO, their fusion and PaddleOCR 3.7 (PP-StructureV3 and PaddleOCR-VL) are scored in layoutbench, with per-line label scores against layoutbench/labels and text scores (layoutbench/textscore.py). Surya was set aside (tag archive/surya-wip). Done 2026-11-29: pages from two more papers labelled (Harrison et al. 2018, Lau & Yoo 2021); the fusion label rule holds on them (100% clean and light, 95% heavy)."
+status = "finished"
+level = "task"
+parent = "scope-layout-benchmark"
+category = "test"
+created = 2026-11-18
+completed = 2026-11-29
+tags = []
+
+[[task]]
 id = "name-maths-glyphs-in-line-data"
 title = "Use the glyph decoder in the line data"
 description = "glyphs/ names maths glyphs the text layer leaves unnamed or misread (docs/architecture.md#maths-symbols). linedata/ still flags those lines as unmapped (46,000 lines); decoding them on a rebuild turns many into labelled maths lines with exact Unicode, and fixes misread symbols (k for ‖) in lines now counted as plain text."

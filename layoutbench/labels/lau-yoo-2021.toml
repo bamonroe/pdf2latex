@@ -1,0 +1,15 @@
+# Region class of every pdftotext block (layoutbench.truth Line.block) on the benchmark pages, labelled by
+# eye from renders with the blocks drawn and numbered (2026-11-29). Classes: body, heading, header, footer,
+# footnote, caption, table. A footnote's raised mark is a block of its own, labelled footnote.
+pdf = "data/2021 - Lau & Yoo = Structural Estiamtion of Higher Order Risk Attitudes.pdf"
+
+[pages]
+4 = ["body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "body",
+     "body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "body",
+     "body", "body", "body", "footer"]
+8 = ["body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "body",
+     "body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "footnote",
+     "footnote", "footer"]
+20 = ["body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "body", "body",
+     "body", "body", "body", "body", "body", "body", "heading", "body", "body", "body", "footnote",
+     "footnote", "footer"]
