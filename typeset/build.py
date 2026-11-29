@@ -194,6 +194,51 @@ def page_art(pdf, page, pg, out_dir, formulas, figures, drawings=True):
     return Art(drawn.name if drawn else None, crops, points_boxes(pg, formulas))
 
 
+@dataclass
+class Prepared:
+    """A page made ready to set: its source (pg), paragraphs (ps), loose formula pieces, {region: pieces}
+    (groups), the readings set ({region: LaTeX}, shown) on their ink boxes (places), its graphics (art), the
+    equations' counts (build.choose), the display-formula boxes (0-1000 units, distinct) and its tables cut out
+    ([(file name, box in points)]; only when asked for, by the reflowing mode)."""
+    pg: object
+    ps: list
+    loose: list
+    groups: dict
+    shown: dict
+    places: dict
+    art: Art
+    equations: dict
+    formulas: list
+    tables: list = field(default_factory=list)
+
+
+def prepare(pdf, page, out_dir, formulas=(), read=None, figures=(), taught=(), scan=None, tables=None):
+    """Read one page and choose its formulas' readings (Prepared), writing its graphics into out_dir; see
+    typeset_page. tables (0-1000 boxes), when given, are cut out as figures are (page-NNN-table-K.pdf) and their
+    text left out, for the reflowing mode, which sets them as graphics."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pg = scanned.read(pdf, page, scan) if scan is not None else source.read(pdf, page)
+    formulas = formula_blocks.distinct(formulas)
+    figures = [f for f in formula_blocks.distinct(figures) if f != formula_blocks.EMPTY]
+    art = page_art(pdf, page, pg, out_dir, formulas, figures, drawings=scan is None)
+    cut = cut_tables(pdf, page, pg, out_dir, tables) if tables else []
+    ps, loose, groups = split(pg, formulas, figures + list(tables or ()))
+    teacher = taught_readings.matched(formulas, taught) if taught else {}
+    shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read, art, out_dir, teacher) \
+        if (read or teacher) and groups else ({}, {}, {})
+    return Prepared(pg, ps, loose, groups, shown, places, art, equations, formulas, cut)
+
+
+def cut_tables(pdf, page, pg, out_dir, tables):
+    """[(file name, box in points)] of the tables cut from the page (page-NNN-table-K.pdf)."""
+    out = []
+    for k, box in enumerate(points_boxes(pg, [t for t in formula_blocks.distinct(tables) if t != formula_blocks.EMPTY]), 1):
+        made = graphics.figure(pdf, page, box, pg.height, Path(out_dir) / f"page-{page:03d}-table-{k}.pdf")
+        out += [(made.name, box)] if made else []
+    return out
+
+
 def typeset_page(pdf, page, out_dir, formulas=(), read=None, figures=(), taught=(), scan=None):
     """Typeset one page into out_dir (page-NNN.tex and .pdf, with its graphics beside them); returns (pdf path
     or None, fits, log, equations). formulas and figures are the page's display-formula and figure boxes (0-1000
@@ -203,19 +248,11 @@ def typeset_page(pdf, page, out_dir, formulas=(), read=None, figures=(), taught=
     page's layout regions ([(label, 0-1000 box)]), reads its text with the line recognizer (typeset.scanned)
     instead of the text layer, and sets no drawings."""
     out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    pg = scanned.read(pdf, page, scan) if scan is not None else source.read(pdf, page)
-    formulas = formula_blocks.distinct(formulas)
-    figures = [f for f in formula_blocks.distinct(figures) if f != formula_blocks.EMPTY]
-    art = page_art(pdf, page, pg, out_dir, formulas, figures, drawings=scan is None)
-    ps, loose, groups = split(pg, formulas, figures)
-    teacher = taught_readings.matched(formulas, taught) if taught else {}
-    shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read, art, out_dir, teacher) \
-        if (read or teacher) and groups else ({}, {}, {})
-    tex = page_tex(pg, ps, loose, groups, shown, places, art)
+    got = prepare(pdf, page, out_dir, formulas, read, figures, taught, scan)
+    tex = page_tex(got.pg, got.ps, got.loose, got.groups, got.shown, got.places, got.art)
     stem = out_dir / f"page-{page:03d}"
     stem.with_suffix(".tex").write_text(tex)
     stem.with_suffix(".pdf").unlink(missing_ok=True)       # a failed compile must not leave the last one's
     log = compile_tex(tex, stem.with_suffix(".pdf"), out_dir)
     made = stem.with_suffix(".pdf")
-    return (made if made.exists() else None), fits(log, ps), log, equations
+    return (made if made.exists() else None), fits(log, got.ps), log, got.equations

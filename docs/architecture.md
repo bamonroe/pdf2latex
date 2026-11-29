@@ -716,6 +716,49 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       The finder takes its faint rows for lines, which halves the blocks'
       median height, so the text is set far too small.
     - Its table is also read as running text.
+- **Reflowing mode** (`typeset/reflow.py`, `typeset.py reflow`, from
+  2026-11-29): the same reading as the placed mode (`build.prepare`)
+  written as an ordinary article over a page range.
+  - **Labels:** each paragraph takes the label of the detector region that
+    holds half of it.
+    - `title` becomes `\section*`, and `abandon` is left out. That covers
+      running heads, page numbers and, for now, footnotes, which the
+      detector labels so.
+    - Figure and table captions go to the nearest float of their kind,
+      within three line spacings.
+    - An equation number (`formula_caption`) becomes the `\tag` of the
+      display on its row.
+  - **Formulas and floats:**
+    - Displays are their readings in `equation*`. An unread one is a cut
+      of the original.
+    - Figures and tables are cuts of the original in `[H]` floats, so the
+      reading order holds.
+    - A float or display goes before the first paragraph of its column that
+      starts below its top.
+  - **Joining paragraphs:** the text layer gives each line of a
+    double-spaced manuscript as a block of its own, so paragraphs are
+    joined at page level.
+    - **Within a page:** a paragraph is joined to the next when that one
+      starts flush with the column's left edge, within two line spacings
+      below, and either the first one's last line is full or the page's
+      paragraphs start indented. A ragged-right manuscript's lines are
+      never full.
+    - **Across a page break:** a page's first paragraph, flush left on an
+      indented page, goes on with the last page's last paragraph, past any
+      float in between.
+    - **Displays:** text after a display that starts flush left stays in
+      the display's paragraph.
+  - **Fonts and measure:** the article's size (10, 11 or 12 pt), line
+    spacing, family and margins come from the commonest paragraph and the
+    content's extent.
+  - **Results:**
+    - On five pages of a double-spaced manuscript (Harrison et al. 2018,
+      pages 12–16), 0.942 of the words came back in order, against the
+      original's text with its running heads and footnotes.
+    - On three maths pages (Lau & Yoo 2021, pages 12–14, with
+      `--equations --teacher`), the numbered displays came out as
+      `equation*` with `\tag`s, and 0.808 of the words came back in order:
+      displays are now LaTeX, which reads back differently.
 - **Teacher formulas** (`typeset/teacher.py`, `--teacher`, from
   2026-11-29): PaddleOCR-VL's `display_formula` blocks (stage
   `layout:paddle-vl`), matched to the detector's regions.
@@ -1312,8 +1355,9 @@ across hardware or runtime versions without verifying it.
 - `typeset/` typesets pages as LaTeX: the text layer's words and fonts,
   font mapping, paragraphs, display formulas, maths characters as LaTeX
   commands (`maths_commands.tsv`, generated), the original's drawings and
-  figures (`graphics.py`), the fitted LaTeX, compiling, and scoring against
-  the original.
+  figures (`graphics.py`), the teacher's formulas (`teacher.py`), scanned
+  pages from the line recognizer (`scanned.py`), the fitted LaTeX, the
+  reflowing mode (`reflow.py`), compiling, and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
   drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,

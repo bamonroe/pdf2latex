@@ -189,3 +189,32 @@ def test_a_scans_lines_become_words_at_their_place_and_size():
     page = scanned.to_page(3, 500, 1000, got)
     assert page.number == 3 and len(page.blocks) == 1                              # a block of empty lines is gone
     assert page.blocks[0].lines[0].box == pytest.approx((5, 2.5, 495, 12.5))       # half a point per pixel
+
+
+def _item(text, x, top, width=400, lines=1, indent=0.0, runs_on=False, kind="para"):
+    from typeset import reflow
+    p = paragraphs.Paragraph(x, top + 12, width, lines, 12.0, 24.0, "times", indent=indent, runs_on=runs_on)
+    return reflow.Item(kind, reflow.para_box(p), text, para=p)
+
+
+def test_reflow_joins_a_manuscripts_lines_and_starts_paragraphs_where_they_are_indented():
+    from typeset import reflow
+    texts = [_item("New paragraph", 108, 100, 360), _item("goes on.", 72, 124, 200),
+             _item("Second one", 108, 148, 360), _item("ends.", 72, 172, 100)]
+    out = reflow.joined(texts)
+    assert [t.body for t in out] == ["New paragraph goes on.", "Second one ends."]
+    nxt = reflow.joined([_item("over the break", 72, 80, 400), _item("Then new", 108, 104, 360)])
+    assert nxt[0].continues and not nxt[1].continues
+
+
+def test_reflow_puts_floats_in_their_column_and_displays_in_their_paragraph():
+    from typeset import reflow
+    left, right = _item("left text", 72, 100, 200), _item("right text", 300, 100, 200)
+    later = _item("left below", 72, 400, 200)
+    fig = reflow.Item("figure", (80, 200, 260, 380), "f.pdf", caption="Figure 1")
+    assert [i.body for i in reflow.ordered([left, later, right], [fig])] == ["left text", "f.pdf", "left below", "right text"]
+    eq = reflow.Item("display", (100, 140, 400, 160), "x = 1", tag="2")
+    tex = reflow.body([_item("where", 72, 100), eq, _item("and so", 72, 170)], 400)
+    assert tex == "where\n\\begin{equation*}\nx = 1 \\tag{2}\n\\end{equation*}\nand so"
+    assert reflow.label_of((0, 0, 10, 10), [("title", (0, 0, 20, 20))]) == "title"
+    assert reflow.label_of((0, 0, 10, 10), [("title", (5, 5, 20, 20))]) == "plain text"

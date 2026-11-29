@@ -252,6 +252,28 @@ read LaTeX and how many are flagged to review (their ink matches the
 original's poorly; listed in `results.jsonl` as `equations_review`). `page` takes the
 formula boxes from the corpus database, so its PDF must be a corpus file.
 
+To reflow pages into one ordinary LaTeX document instead (not placed where
+they were):
+
+```sh
+scripts/dev.sh run python3 scripts/typeset.py reflow paper.pdf 12-16 --out scratch/reflow
+scripts/dev.sh run python3 scripts/typeset.py reflow paper.pdf 3,5-7 --equations --teacher
+```
+
+`reflow` writes `document.tex` and `document.pdf` into `--out` (default
+`scratch/reflow`), with the figure, table and unread-formula cuts beside them.
+It prints how many of the original's words came back in order. It needs the
+layout detector's regions from the corpus database, so its PDF must be a corpus
+file.
+- **Structure:** headings become `\section*`, paragraphs come in reading
+  order, and display formulas become `equation*` with their number as a
+  `\tag`.
+- **Floats:** figures and tables are cuts of the original, with their
+  captions, pinned where they were. Tables aren't yet LaTeX tabulars.
+- **Dropped:** running heads, page numbers and footnotes (the detector's
+  `abandon` regions) are left out.
+- **Options:** `--equations`, `--teacher` and `--scanned` work as for `page`.
+
 `--scanned` (either command) typesets scanned pages. Their text is read by
 our line recognizer (`state/models/lineocr/run1/best.pt`, on the CPU) in the
 layout detector's regions from the corpus database. For `sample`, it picks
