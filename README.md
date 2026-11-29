@@ -121,6 +121,9 @@ each degradation profile (`clean`, `light`, `heavy`):
 
 ```sh
 scripts/dev.sh run python3 scripts/synth-scan.py 'data/2020 - Monroe = The statistical power of individual-level risk preference estimation.pdf' --pages 6,8,9,11,14,19 --profile heavy --out scratch/bench/scans/heavy
+# two more papers in other looks (labelled too, layoutbench/labels/):
+scripts/dev.sh run python3 scripts/synth-scan.py 'data/2018 - Harrison, Hofmeyr, Kincaid, Ross & Swarthout = Addiction and Intertemporal Risk Attitudes.pdf' --pages 5,9,22 --profile heavy --out scratch/bench/scans2/heavy
+scripts/dev.sh run python3 scripts/synth-scan.py 'data/2021 - Lau & Yoo = Structural Estiamtion of Higher Order Risk Attitudes.pdf' --pages 4,8,20 --profile heavy --out scratch/bench/scans2-lau/heavy
 ```
 
 Then score layout tools on one or more of those directories:
