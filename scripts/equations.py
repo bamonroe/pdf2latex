@@ -21,6 +21,10 @@ usage: scripts/dev.sh run python3 scripts/equations.py COMMAND ...
                     labelled with the true LaTeX of the displays inside it, as tars under ROOT/<split>/ until
                     N crops are written (resuming after the chunks already there); ROOT defaults to
                     state/equations/pages-v1. Run with DEV_GPU=1 for --device cuda (the default)
+  taught [--out ROOT]
+                    the teacher's (PaddleOCR-VL's) readings of the corpus's scanned display formulas, cut at
+                    300 dpi and kept when their drawing matches the crop (equations/taught.py), as tars under
+                    ROOT/<split>/ (state/equations/taught-v1); test-set documents are left out
   pages-long [--source ROOT] [--out ROOT] [--least N]
                     copy a page set's crops whose label has N lines or more (default 2) to their own set,
                     state/equations/pages-long-v1 by default, so the long mix can weight them up
@@ -85,6 +89,8 @@ def main(argv):
     g.add_argument("--jobs", type=int, default=6)
     g.add_argument("--device", default="cuda")
     g.add_argument("--out", default="state/equations/pages-v1")
+    tg = sub.add_parser("taught")
+    tg.add_argument("--out", default="state/equations/taught-v1")
     lg = sub.add_parser("pages-long")
     lg.add_argument("--source", default="state/equations/pages-v1")
     lg.add_argument("--out", default="state/equations/pages-long-v1")
@@ -97,6 +103,10 @@ def main(argv):
         totals = pageset.build(args.shard, args.out, args.split, args.count, args.jobs, args.device,
                                say=lambda m: print(m, flush=True))
         print(json.dumps(totals))
+    elif args.command == "taught":
+        from corpus import db
+        from equations import taught
+        print(json.dumps(taught.build(db.connect(), args.out)))
     elif args.command == "pages-long":
         from equations import pageset
         print(json.dumps(pageset.longer(args.source, args.out, args.least)))

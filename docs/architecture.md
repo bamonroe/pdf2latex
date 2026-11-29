@@ -1245,6 +1245,18 @@ of three lines or more (TER 1.8% at one line, 2.8% at two, 5.4% at three, 9.8% a
 multi-line equations (6.0% vs 5.8%) and on 1982 (4.9% vs 5.0%), 1970 2.7% vs 2.4%, 1958 5.3% vs 4.0%
 (typewriter conventions, see the `equation-typewriter-conventions` task).
 
+**Teacher-labelled corpus crops** (`equations/taught.py`, `equations.py taught`,
+2026-11-29, waiting on the teacher's run over the scanned pages): each of the
+teacher's display formulas on a scanned page, cut as a test crop is, labelled
+with its LaTeX made canonical (when the grammar can say it), and kept only when
+that LaTeX, drawn in Computer Modern and in Times and scaled to the crop's ink
+box, overlaps the crop's ink at F1 0.7 or more (within 4% of the box's height).
+On the test sets, whose labels are known, that keeps half the true labels and
+3% of other equations' (0.6 would keep 70% and 14%); it cannot catch a reading
+one symbol off. A crop's size is the page's median Tesseract line height over
+1.15; test-set documents are left out, and 2% of documents (by a hash) go to
+validation.
+
 ## Equation test set
 
 The equation reader is judged on scanned old papers and on the corpus's own

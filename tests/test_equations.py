@@ -187,3 +187,10 @@ def test_a_typist_underlines_words_types_circles_and_marks_without_labelling_the
     marked = typewriter.render([tree], "courier", 12, 300)[0]
     assert marked.width > plain.width                           # the mark typed after it
     assert typewriter.write(tree) is tree                       # the label is the tree's own, mark and all left out
+
+
+def test_a_teacher_reading_matches_its_own_drawing_better_than_another():
+    from equations import render, taught
+    a, b = render.render([r"x^{2} + y^{2} = 1", r"\int_{0}^{1} f ( t ) d t"], "cm", 12, 300)
+    a_times = render.render([r"x^{2} + y^{2} = 1"], "times", 11, 300)[0]
+    assert taught.match(a, a_times) > taught.THRESHOLD > taught.match(a, b)
