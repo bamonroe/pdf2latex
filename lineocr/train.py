@@ -24,7 +24,8 @@ from lineocr.model import LineOCR
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # batch widths vary; less waste
 DEFAULTS = {"budget": 20000, "lr": 1e-3, "warmup": 2000, "steps": 600000, "eval_every": 5000,
-            "eval_lines": 1500, "workers": 10, "gpu_mib": 1024, "seed": 0}
+            "eval_lines": 1500, "workers": 10, "gpu_mib": 1024, "seed": 0,
+            "dim": 256, "layers": 4}           # the transformer's width and depth (a new run only; variants side by side)
 
 
 class Stream(IterableDataset):
@@ -87,7 +88,7 @@ def setup(out, root, cfg):
         return model, ckpt, charset
     charset = charsets.Charset.from_counts(charsets.count(root))
     torch.manual_seed(cfg["seed"])
-    return LineOCR(len(charset)), None, charset
+    return LineOCR(len(charset), dim=cfg.get("dim", 256), layers=cfg.get("layers", 4)), None, charset
 
 
 def save(path, model, opt, charset, cfg, state):

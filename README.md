@@ -202,7 +202,7 @@ DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-ocr.py 
 `log.jsonl` with validation error rates every 5,000 steps, `last.pt`, and
 `best.pt`. It resumes from `last.pt` when run again, and stops after
 `--steps` (600,000) or at `--until` (a time with its UTC offset). `--gpu-mib`
-caps its GPU memory (1024), `--workers` sets the data processes (10), and
+caps its GPU memory (1024), `--workers` sets the data processes (10), `--dim` and `--layers` the transformer's width and depth for a new run (256, 4), and
 `--budget` sets the pixel columns per batch (20,000). `score` reads
 `best.pt` (`--model FILE`) on 1,500 test lines per damage profile
 (`--split`, `--lines`). `--tesseract` adds Tesseract's rates on the same crops,
