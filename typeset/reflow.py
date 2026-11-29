@@ -2,7 +2,8 @@ r"""Reflowing mode: the pages' content as an ordinary LaTeX document, not placed
 
 The same reading as the placed mode (typeset.build.prepare: paragraphs, formula readings, figures), with each
 paragraph labelled by the layout detector's region holding it:
-- **title** becomes a heading (\section*), **abandon** (running heads, page numbers, margins) is left out;
+- **title** becomes a heading (\section*), **abandon** (running heads, page numbers, margins) is left out but
+  for its footnotes, set at their marks (typeset.footnotes);
 - **figure_caption** and **table_caption** go to the nearest figure or table below or above them, and
   **formula_caption** (an equation number) to the display on its row, as its \tag;
 - everything else is a paragraph, set as text with its inline maths (typeset.latex.text), no fitting.
@@ -19,7 +20,7 @@ import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
-from typeset import fonts, graphics, latex
+from typeset import fonts, footnotes, graphics, latex
 from typeset import formulas as formula_blocks
 
 DROP = {"abandon"}
@@ -37,6 +38,7 @@ class Item:
     caption: str = ""   # a float's caption, as LaTeX text
     para: object = None  # the Paragraph, for text
     continues: bool = False   # the page's first paragraph, going on with the last page's last one
+    page: int = 0
 
 
 def para_box(p):
@@ -83,8 +85,8 @@ def tag_text(text):
 
 
 def page_items(got, regions, page, out_dir, pdf):
-    """[Item] for one prepared page (build.Prepared), in reading order; regions are its layout regions
-    [(label, box in points)]."""
+    """([Item] in reading order, [footnotes.Note]) for one prepared page (build.Prepared); regions are its
+    layout regions [(label, box in points)]."""
     displays = []
     for k, box in enumerate(got.art.formulas):
         if k in got.shown:
@@ -94,12 +96,13 @@ def page_items(got, regions, page, out_dir, pdf):
             displays += [Item("figure", box, made.name)] if made else []
     floats = ([Item("figure", box, name) for name, box in got.art.figures]
               + [Item("table", box, name) for name, box in got.tables])
-    texts = []
+    texts, dropped = [], []
     for p in got.ps:
         box = para_box(p)
         label = label_of(box, regions)
-        item = Item("para", box, latex.text(p), para=p)
+        item = Item("para", box, latex.text(p), para=p, page=page)
         if label in DROP:
+            dropped.append(item)
             continue
         if label in CAPTIONS and (f := nearest(item, floats, CAPTIONS[label])):
             f.caption = item.body
@@ -109,7 +112,7 @@ def page_items(got, regions, page, out_dir, pdf):
             continue
         item.kind = "heading" if label == "title" else "para"
         texts.append(item)
-    return ordered(joined(texts), displays + floats)
+    return ordered(joined(texts), displays + floats), footnotes.notes(page, dropped, texts, got.pg.height)
 
 
 def full(p, right):
@@ -223,7 +226,7 @@ PREAMBLE = r"""\RequirePackage{fix-cm}
 \setmainfont{%(font)s}[RawFeature={fallback=fallback}]
 \linespread{%(spread).2f}
 \pagestyle{plain}
-\begin{document}
+%(macros)s\begin{document}
 """
 
 
@@ -246,7 +249,7 @@ def document(pages, items):
     return (PREAMBLE % {"size": min(SIZES, key=lambda s: abs(s - size)), "w": pg.width, "h": pg.height,
                         "left": max(left, 18), "right": max(right, 18), "top": max(top, 18),
                         "bottom": max(bottom, 18), "font": fonts.FAMILIES.get(family, fonts.FAMILIES["times"])[1],
-                        "spread": max(0.8, min(spread, 1.6))}
+                        "spread": max(0.8, min(spread, 1.6)), "macros": footnotes.MACROS}
             + body(items, width) + "\n\\end{document}\n")
 
 
@@ -256,7 +259,7 @@ def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False):
     formulas}; read the equation reader; scanned reads the pages' text with the line recognizer."""
     from typeset import build
     out_dir = Path(out_dir)
-    got, items = [], []
+    got, items, notes = [], [], []
     for page in pages:
         rs = regions.get(page, [])
         boxes = lambda label: [b for l, b in rs if l == label]  # noqa: E731
@@ -264,7 +267,10 @@ def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False):
                           (taught or {}).get(page, []), rs if scanned else None, tables=boxes("table"))
         pts = [(l, b) for (l, _), b in zip(rs, build.points_boxes(g.pg, [b for _, b in rs]))]
         got.append(g)
-        items += page_items(g, pts, page, out_dir, pdf)
+        made, found = page_items(g, pts, page, out_dir, pdf)
+        items += made
+        notes += found
+    footnotes.place(items, notes)
     tex = document(got, items)
     (out_dir / "document.tex").write_text(tex)
     made = out_dir / "document.pdf"

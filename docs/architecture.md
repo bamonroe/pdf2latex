@@ -722,8 +722,22 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
   - **Labels:** each paragraph takes the label of the detector region that
     holds half of it.
     - `title` becomes `\section*`, and `abandon` is left out. That covers
-      running heads, page numbers and, for now, footnotes, which the
-      detector labels so.
+      running heads and page numbers, but not footnotes, which the detector
+      labels `abandon` too.
+    - **Footnotes** (`typeset/footnotes.py`): an `abandon` paragraph is a
+      footnote when it starts in the lower half of the page, is set smaller
+      than the page's commonest size, and starts with its mark. The mark is
+      a raised number or note symbol, one typed before the first word, or a
+      block of just the mark before it (the text layer often splits a raised
+      mark off). An unmarked paragraph like it goes on with the footnote
+      before it.
+      - It is set as `\fn{mark}{text}` at the raised mark in the text, on its
+        page or the pages before. This keeps the original's numbers.
+      - If no mark is found, for instance because it was read into a
+        formula, the footnote goes at the end of its page's last paragraph
+        with `\fntext`.
+      - On Smith's "Theory and experiment" (pages 6–8), all six footnotes
+        went to their marks, and words read back rose from 0.856 to 0.879.
     - Figure and table captions go to the nearest float of their kind,
       within three line spacings.
     - An equation number (`formula_caption`) becomes the `\tag` of the
@@ -1357,7 +1371,7 @@ across hardware or runtime versions without verifying it.
   commands (`maths_commands.tsv`, generated), the original's drawings and
   figures (`graphics.py`), the teacher's formulas (`teacher.py`), scanned
   pages from the line recognizer (`scanned.py`), the fitted LaTeX, the
-  reflowing mode (`reflow.py`), compiling, and scoring against the original.
+  reflowing mode (`reflow.py`, with `footnotes.py`), compiling, and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools,
   drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,

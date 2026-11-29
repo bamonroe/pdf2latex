@@ -218,3 +218,36 @@ def test_reflow_puts_floats_in_their_column_and_displays_in_their_paragraph():
     assert tex == "where\n\\begin{equation*}\nx = 1 \\tag{2}\n\\end{equation*}\nand so"
     assert reflow.label_of((0, 0, 10, 10), [("title", (0, 0, 20, 20))]) == "title"
     assert reflow.label_of((0, 0, 10, 10), [("title", (5, 5, 20, 20))]) == "plain text"
+
+
+def _note_item(runs, top, size, page=1):
+    from typeset import reflow
+    p = paragraphs.Paragraph(72, top + size, 400, 1, size, size * 1.2, "times", runs=runs)
+    return reflow.Item("para", reflow.para_box(p), " ".join(r.text for r in runs), para=p, page=page)
+
+
+def test_footnotes_are_told_from_running_feet_by_place_size_and_mark():
+    from typeset import footnotes
+    R = paragraphs.Run
+    body = [_note_item([R("Body text")], 100, 10)]
+    dropped = [_note_item([R("Running head of the journal")], 20, 8),            # too high on the page
+               _note_item([R("3", sup=True), R("A raised mark.")], 600, 8),
+               _note_item([R("4 A typed mark.")], 620, 8),
+               _note_item([R("goes on here")], 630, 8),                           # the one before going on
+               _note_item([R("5")], 640, 5), _note_item([R("A mark on its own.")], 641, 8),
+               _note_item([R("12")], 760, 8)]                                     # a page number: no text
+    got = footnotes.notes(1, dropped, body, 792)
+    assert [(n.mark, n.body) for n in got] == [("3", "A raised mark."), ("4", "A typed mark."), ("", "goes on here"),
+                                                ("5", "A mark on its own.")]
+
+
+def test_footnotes_go_at_their_marks_or_at_the_end_of_their_page():
+    from typeset import footnotes
+    first = _note_item([], 100, 10, page=1)
+    first.body = r"Before.\textcolor[HTML]{0000FF}{\textsuperscript{7}} After."
+    second = _note_item([], 100, 10, page=2)
+    second.body = "No mark here."
+    found = [footnotes.Note(2, "7", "Seven."), footnotes.Note(2, "", "and more."), footnotes.Note(2, "8", "Eight.")]
+    assert footnotes.place([first, second], found) == []
+    assert first.body == r"Before.\fn{7}{Seven. and more.} After."           # on the page before, mark kept
+    assert second.body == r"No mark here.\fntext{8}{Eight.}"

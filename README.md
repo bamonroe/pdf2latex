@@ -270,7 +270,9 @@ file.
   `\tag`.
 - **Floats:** figures and tables are cuts of the original, with their
   captions, pinned where they were. Tables aren't yet LaTeX tabulars.
-- **Dropped:** running heads, page numbers and footnotes (the detector's
+- **Footnotes:** set as `\footnote`s at their marks, keeping the original's
+  numbers (a page range rarely starts at footnote 1).
+- **Dropped:** running heads and page numbers (the rest of the detector's
   `abandon` regions) are left out.
 - **Options:** `--equations`, `--teacher` and `--scanned` work as for `page`.
 
