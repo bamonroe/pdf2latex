@@ -286,3 +286,11 @@ def test_the_teachers_html_tables_become_tabulars():
     assert got == ("\\begin{tabular}{lcc}\n\\toprule\nModel & \\multicolumn{2}{c}{$\\hat{p}$ and q} \\\\\n\\midrule\n"
                    "A \\& B & 0.5 &  \\\\\n\\bottomrule\n\\end{tabular}")
     assert tables.from_html("<table><tr><td>one cell</td></tr></table>") is None
+
+
+def test_maths_takes_the_papers_own_maths_fonts_before_its_text_family():
+    assert fonts.maths_family([("ABCDEF+CMMI10", 40), ("NimbusRomNo9L-Regu", 900)], "times") == "lm-roman"
+    assert fonts.maths_family([("RMTMI", 30), ("t1-gul-regular", 800)], "times") == "times"
+    assert fonts.maths_family([("TimesNewRomanPSMT", 900)], "times") == "times"
+    assert fonts.maths_package("times") == r"\usepackage{txfonts}"
+    assert fonts.maths_package("lm-roman") == ""

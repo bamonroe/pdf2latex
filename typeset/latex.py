@@ -24,6 +24,7 @@ PREAMBLE = r"""\RequirePackage{fix-cm}
 \documentclass{article}
 \usepackage[paperwidth=%(w).3fbp,paperheight=%(h).3fbp,margin=0pt]{geometry}
 \usepackage{amsmath,amssymb,upgreek}
+%(maths)s
 \usepackage{luatex85}
 \input glyphtounicode
 \pdfgentounicode=1
@@ -183,7 +184,10 @@ def document(page, paras, pieces=(), displays=(), under=()):
                          for k in used)
     body = "\n".join(list(under) + [put(i, p, page.height) for i, p in enumerate(paras)] + [place(q, page.height) for q in pieces]
                      + list(displays))
+    main = fonts.commonest((p.family, sum(len(r.text) for r in p.runs)) for p in paras)
+    maths = fonts.maths_family(fonts.page_fonts(page), main)
     return (PREAMBLE % {"w": page.width, "h": page.height, "families": families, "tries": FIT_TRIES,
+                          "maths": fonts.maths_package(maths),
                           "step": STEP, "narrowest": 1000 - SQUEEZE, "widest": 1000 + SQUEEZE,
                           "least": SCALE[0], "most": SCALE[1]}
             + "\\AddToShipoutPictureFG*{\\setlength\\unitlength{1bp}%\n" + body + "}\n\\null\n\\end{document}\n")

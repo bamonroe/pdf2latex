@@ -2,7 +2,8 @@
 the image with the same metrics where there is one (the URW twins of Times, Helvetica, Courier, Palatino
 and Century Schoolbook; Latin Modern for TeX's Computer Modern), and whether it is bold or italic.
 Maths fonts take the surrounding text's family; their letters are Unicode maths characters, set from the
-Latin Modern Math fallback.
+Latin Modern Math fallback. A page's maths ($...$, read displays) is set like its own maths fonts' family, or failing those its
+commonest text family's (MATHS: txfonts for Times, pxfonts for Palatino), Computer Modern otherwise.
 """
 import re
 
@@ -41,6 +42,45 @@ def family(name):
         return None
     n = bare(name)
     return next(k for k, (pattern, _) in FAMILIES.items() if not pattern or re.search(pattern, n, re.I))
+
+
+MATHS = {"times": "txfonts", "palatino": "pxfonts"}     # maths fonts like the text's; others keep Computer Modern
+MATHS_LOOKS = (("lm-roman", re.compile(r"CMMI|CMSY|CMEX|CMBSY|LMMath", re.I)),           # the paper's own maths fonts
+               ("times", re.compile(r"txmi|txsy|txex|rtxmi|rtxsy|ntx|MTMI|MTSY|MTEX|^Symbol|STIX", re.I)),
+               ("palatino", re.compile(r"pxmi|pxsy|zplm|pplmi", re.I)))
+
+
+def maths_family(fonts_used, text_family):
+    """The family whose maths a page's maths should look like: that of most letters in maths fonts that say
+    (Computer Modern's CMMI, Times-like txfonts, MathTime and Symbol, Palatino-like pxfonts), else the
+    page's text family's. fonts_used: [(font name, letters)]. A Times paper may set its maths in Computer
+    Modern (pdfTeX with times.sty), so the text family alone would misjudge it."""
+    looks = []
+    for name, n in fonts_used:
+        key = next((k for k, pat in MATHS_LOOKS if pat.search(bare(name))), None)
+        if key and math(name):
+            looks.append((key, n))
+    return commonest(looks) if looks else text_family
+
+
+def maths_package(family):
+    r"""The \usepackage line that sets the maths like the family's (maths_family): Times-like maths for a Times
+    paper, "" for Computer Modern. Loaded before fontspec, whose \setmainfont then sets the text."""
+    return rf"\usepackage{{{MATHS[family]}}}" if family in MATHS else ""
+
+
+def page_fonts(pg):
+    """[(font name, letters)] of a page's words (none for a page without a text layer)."""
+    return [(w.font.name, len(w.text)) for b in getattr(pg, "blocks", ()) for line in b.lines for w in line.words
+            if w.font is not None]
+
+
+def commonest(families):
+    """The family of most letters: families is [(family, letters)]."""
+    count = {}
+    for f, n in families:
+        count[f] = count.get(f, 0) + n
+    return max(count, key=count.get, default="times")
 
 
 MATH_ITALIC = re.compile(r"Italic|CMMI|LMMathItalic|txmi|pxmi|rtxmi|MTMI|Euclid.*Italic", re.I)

@@ -202,19 +202,6 @@ created = 2026-11-20
 tags = []
 
 [[task]]
-id = "equation-display-match"
-title = "Set read formulas in a maths font matching the original's"
-description = "Readings are set in TeX's Computer Modern maths, thinner and wider than the Times-like maths of most corpus pages, so they score 0.8-0.97 ink against the placed pieces' 0.95-0.99 and 29 of 133 compiled readings are refused (typeset.build.MATCH 0.85). Pick the maths font by the page's text family (newtxmath for Times, etc.), then recheck sample --maths 3 --equations."
-status = "active"
-level = "task"
-parent = "read-equations"
-category = "feature"
-urgency = "normal"
-order = 270
-created = 2026-11-21
-tags = []
-
-[[task]]
 id = "equation-reader-teacher"
 title = "Train the equation reader on corpus formula crops labelled by a teacher"
 description = "Carried over from equation-reader-model: teacher LaTeX for corpus display-formula crops, kept only when compiling it matches the crop (typeset.build.region_ink-style ink check), as more real training data in the corpus's own looks."
@@ -238,17 +225,4 @@ category = "feature"
 urgency = "low"
 order = 320
 created = 2026-11-23
-tags = []
-
-[[task]]
-id = "typeset-maths-font"
-title = "Set maths in a font that matches the page's text"
-description = "Inline and display maths are set in Computer Modern while prose takes a metric twin of the paper's font (Nimbus Roman for Times), so a Times paper's maths looks and overlaps unlike the original (2026-11-25, typeset/inline.py: two of 40 pages lost 0.03 ink overlap). Pick the maths font from the text family (newtxmath or TeX Gyre Termes Math for Times, Computer Modern for CM papers), checking amssymb and upgreek still work under LuaLaTeX."
-status = "active"
-level = "task"
-parent = "reconstruct-academic-papers"
-category = "feature"
-urgency = "low"
-order = 330
-created = 2026-11-25
 tags = []

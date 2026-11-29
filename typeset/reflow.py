@@ -228,6 +228,7 @@ PREAMBLE = r"""\RequirePackage{fix-cm}
 \documentclass[%(size)dpt]{article}
 \usepackage[paperwidth=%(w).1fbp,paperheight=%(h).1fbp,left=%(left).1fbp,right=%(right).1fbp,top=%(top).1fbp,bottom=%(bottom).1fbp]{geometry}
 \usepackage{amsmath,amssymb,upgreek}
+%(maths)s
 \usepackage{fontspec}
 \usepackage{xcolor,graphicx,float,booktabs,adjustbox}
 \directlua{luaotfload.add_fallback("fallback", {"Latin Modern Math:mode=node;"})}
@@ -257,7 +258,8 @@ def document(pages, items):
     return (PREAMBLE % {"size": min(SIZES, key=lambda s: abs(s - size)), "w": pg.width, "h": pg.height,
                         "left": max(left, 18), "right": max(right, 18), "top": max(top, 18),
                         "bottom": max(bottom, 18), "font": fonts.FAMILIES.get(family, fonts.FAMILIES["times"])[1],
-                        "spread": max(0.8, min(spread, 1.6)), "macros": footnotes.MACROS}
+                        "spread": max(0.8, min(spread, 1.6)), "macros": footnotes.MACROS,
+                        "maths": fonts.maths_package(fonts.maths_family([f for g in pages for f in fonts.page_fonts(g.pg)], family))}
             + body(items, width) + "\n\\end{document}\n")
 
 

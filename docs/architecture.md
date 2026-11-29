@@ -574,8 +574,9 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
   (Nimbus Roman for Times, Nimbus Sans for Helvetica and other sans faces,
   Nimbus Mono, P052 for Palatino, C059 for Century Schoolbook), and Latin
   Modern for TeX's Computer Modern. Any other face is set in Nimbus Roman.
-  Maths fonts take the text's family, but a maths italic font sets its
-  letters in italic. Greek and maths characters come from the Latin Modern
+  Maths fonts' letters take the text's family, but a maths italic font sets its
+  letters in italic; `$...$` maths is set in maths fonts like the page's own
+  (`txfonts`, `pxfonts` or Computer Modern, see Fonts under maths below). Greek and maths characters come from the Latin Modern
   Math fallback.
 - **Paragraphs** (`typeset/paragraphs.py`): a block splits into paragraphs
   where a line starts in from, or out from, the block's commonest left
@@ -639,7 +640,15 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
     text.
   - **Tests** check the table is current and that every command typesets
     alone.
-  - **Fonts:** maths renders in TeX's own maths fonts. Their glyphs get
+  - **Fonts:** maths renders in TeX's maths fonts, chosen per page to look
+    like the paper's (`fonts.maths_family`): by the maths fonts it uses
+    (CMMI and kin: Computer Modern; txfonts, MathTime, Symbol, STIX: Times-like
+    `txfonts`; pxfonts: Palatino-like `pxfonts`), else by its commonest text
+    family, so a Times paper set by pdfTeX with Computer Modern maths keeps it.
+    On the 40 maths pages (2026-11-29, `--equations`) this lifted the median
+    formula ink from 0.910 to 0.925 and cut readings flagged to review from 41
+    to 33 of 151; whole-page ink is unchanged and words read back fell 0.0035
+    on average (wider inline maths fits some lines differently). Their glyphs get
     Unicode maps (`glyphtounicode` through `luatex85`), so the symbols can
     be copied back out of the PDF.
   - The `mathrsfs` script fonts aren't in the image, so script capitals are
@@ -656,10 +665,10 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
   - **Inside the formula:** scripts in a row are one group, a symbol with
     both gets each once (a second subscript gets an empty base), commas
     between maths stay inside (V(S, R)), and a full stop goes after it.
-  - **Cost:** maths is set in Computer Modern beside a Times-like text
-    font, so a Times paper's inline maths overlaps its ink a little less
-    (40 maths pages: mean ink overlap unchanged at 0.882; two pages lose
-    0.03). The LaTeX is right as maths, which comes first.
+  - **Cost:** until 2026-11-29 maths was set in Computer Modern beside a
+    Times-like text font, so a Times paper's inline maths overlapped its ink a
+    little less (40 maths pages: two lost 0.03); it now takes the page's maths
+    look (see Fonts above). The LaTeX is right as maths, which comes first.
 - **Display formulas** (`typeset/formulas.py`) are not reflowed. A block
   counts as one when it lies mostly inside one of DocLayout-YOLO's
   display-formula regions (when the corpus database has them), or when most

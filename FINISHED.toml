@@ -17,6 +17,30 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-display-match"
+title = "Set read formulas in a maths font matching the original's"
+description = "Readings were set in TeX's Computer Modern maths, thinner and wider than the Times-like maths of most corpus pages. Done 2026-11-29 with typeset-maths-font: maths takes the page's own maths look (typeset.fonts.maths_family: txfonts, pxfonts or Computer Modern); on sample --maths 3 --equations the median formula ink rose 0.910 to 0.925 and flagged readings fell 41 to 33."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "feature"
+created = 2026-11-21
+completed = 2026-11-29
+tags = []
+
+[[task]]
+id = "typeset-maths-font"
+title = "Set maths in a font that matches the page's text"
+description = "Inline and display maths are set in Computer Modern while prose takes a metric twin of the paper's font (Nimbus Roman for Times), so a Times paper's maths looks and overlaps unlike the original (2026-11-25, typeset/inline.py: two of 40 pages lost 0.03 ink overlap). Pick the maths font from the text family (newtxmath or TeX Gyre Termes Math for Times, Computer Modern for CM papers), checking amssymb and upgreek still work under LuaLaTeX."
+status = "finished"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+created = 2026-11-25
+completed = 2026-11-29
+tags = []
+
+[[task]]
 id = "equation-review-notes"
 title = "Fold the owner's review-desk notes on equation readings into training"
 description = "Read state/review/eq-40 notes (scripts/review.py notes eq-40). Done 2026-11-29: the owner left verdicts and tags, no corrected LaTeX; the 28 right readings and 10 wrong ones transcribed by hand are the corpus-reviewed test set (docs/architecture.md#equation-test-set). Tags: words read as maths (3), wrong symbol (3), extra or missing term (2), dropped line (2); the doubled displays were the typesetter's (fixed in 5e039e7). Words in displays carried to equation-real-latex-more."
