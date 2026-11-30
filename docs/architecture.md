@@ -1261,7 +1261,14 @@ On the test sets, whose labels are known, that keeps half the true labels and
 3% of other equations' (0.6 would keep 70% and 14%); it cannot catch a reading
 one symbol off. A crop's size is the page's median Tesseract line height over
 1.15; test-set documents are left out, and 2% of documents (by a hash) go to
-validation.
+validation. Built 2026-11-30 from the 4,208 scanned pages the teacher had read
+(`taught-v1`): 3,229 kept, 2,112 unlike their crops. Ten kept ones checked by
+eye: six or seven right, one with a Σ the print does not have, one with its
+words run together in `\mathrm` ("isadditive"), and bold letters or a
+citation mark that are doubtful. Errors that small pass any ink check, so the
+set is not in a training mix: labels wrong a third of the time would teach
+wrong maths. It could serve where a human checks them (the review desk) or
+once the teacher's errors can be caught another way.
 
 run7 (2026-11-29/30: `--mix wide`, the real equations of `equations-v4` with the newer constructs and the
 typewriter's 1958 habits, warm-started from run6, lr 1.25e-4, warm-up 500, 50k steps, about 0.9 s a step

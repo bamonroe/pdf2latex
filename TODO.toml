@@ -152,7 +152,7 @@ tags = []
 [[task]]
 id = "equation-reader-teacher"
 title = "Train the equation reader on corpus formula crops labelled by a teacher"
-description = "Teacher LaTeX for corpus display-formula crops, kept only when it matches the crop, as more real training data in the corpus's own looks. Built 2026-11-29: equations/taught.py (scripts/equations.py taught) cuts the teacher's scanned-page formulas and keeps those whose drawing matches the crop (F1 >= 0.7, calibrated on the test sets). Remaining: run it once the teacher has read the scanned pages (corpus.py layout --tool paddle-vl, overnight from 2026-11-29), add taught-v1 to a mix and train a reader on it."
+description = "Teacher LaTeX for corpus display-formula crops as more real training data. Built 2026-11-29/30: equations/taught.py keeps the teacher's scanned-page readings whose drawing matches the crop; taught-v1 (4,208 pages read) has 3,229. A check of ten found two or three wrong in small ways (an inserted Σ, words run together as \\mathrm, doubtful bold), which ink cannot catch, so it is not trained on. Next: a way to catch the teacher's small errors (agreement with our own reader, or owner review of a sample on the review desk) before any training on it; rebuild after the teacher finishes the scanned pages."
 status = "active"
 level = "task"
 parent = "read-equations"
