@@ -87,7 +87,7 @@ tags = []
 [[task]]
 id = "train-a-lean-line-recognizer-from-scratch"
 title = "Train a lean line recognizer from scratch"
-description = "A small text-and-maths line recognizer of our own, trained from random initialization, within the resident budget: at most 1 GB of GPU memory and usable on the CPU (docs/architecture.md#model-strategy-and-repeatability). lineocr/ (scripts/line-ocr.py) trains a 4.4M-parameter CTC model on the plain lines, finds the lines of scanned pages, and scores itself on the benchmark beside Tesseract and PaddleOCR-VL (docs/architecture.md#line-recognizer). run1 finished and is scored; with the tilt and crop-framing fixes of 2026-11-29 found lines read 98.5-99.6% of words on all three benchmark papers and profiles. Remaining: compare model variants (taller input, wider transformer) side by side on the rebuilt state/lines/v1; an autoregressive LaTeX decoder for maths lines."
+description = "A small text-and-maths line recognizer of our own, trained from random initialization, within the resident budget (docs/architecture.md#line-recognizer). run1 finished and is scored; with the tilt and crop-framing fixes of 2026-11-29 found lines read 98.5-99.6% of words on the benchmark's three papers; a wider transformer (384) was no better than 256 at 100k steps (2026-11-30). Remaining: a taller-input variant (HEIGHT is a module constant in lineocr/data.py and model.py: make it a config first); an autoregressive LaTeX decoder for maths lines."
 status = "in-progress"
 level = "task"
 parent = "scope-layout-benchmark"

@@ -581,6 +581,12 @@ a line's size (2026-11-29). Words from found lines:
 ones. On the 20 real scans the words read back rose from a median of 0.670 to
 0.729, and the worst tenth's ink from 0.723 to 0.750.
 
+Variants side by side (2026-11-30, the rebuilt line data, 100,000 steps each on one schedule): a 384-wide
+transformer (8.4 million parameters, `--dim 384`) against the 256-wide one (4.4 million) reads no better:
+validation character error 0.27% clean and 0.66% heavy for both, exact lines 94.6% and 95.2% clean; on the
+benchmark's three papers their words from found lines are within 0.2 points everywhere. The width stays 256.
+(`state/models/lineocr/base256` and `wide384`; run1, 600,000 steps on the old data, remains the reader.)
+
 ## Maths symbols
 
 `glyphs/` names the maths symbols a born-digital page's text layer leaves
