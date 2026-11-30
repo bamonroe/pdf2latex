@@ -21,8 +21,55 @@
     <p class="buddy-quiet">Project folder <code>/side_hustle/pdf2latex</code> · page started 2026-11-28</p>
 
     <h2>About</h2>
-    <p>Nothing written here yet. Ask this project's session to describe the project,
-      or to put a document, report or summary on this page.</p>
+    <p>Rebuilds editable LaTeX from academic PDFs, born-digital and scanned: text set where it was on the page,
+      equations read as LaTeX by our own small models, figures and tables kept. How it works:
+      <a href="docs/architecture.md">architecture</a>; how to run it: <a href="README.md">README</a>;
+      what's next: <a href="TODO.toml">TODO</a>, what's done: <a href="FINISHED.toml">FINISHED</a>.</p>
+
+    <h2>Review desk</h2>
+    <p>Open these directly (each opens the review desk at <a href="http://review.bam/">review.bam</a> on that set).
+      Waiting on you, most useful first:</p>
+    <ul class="buddy-list">
+      <li><a href="http://review.bam/#teacher-vs-reader">Teacher vs our reader: equations on the same pages</a>
+        · 82 items, none judged · decides whether the teacher becomes the default</li>
+      <li><a href="http://review.bam/#graphics-40">Recreated pages with their figures and rules</a> · 40 items, none judged</li>
+      <li><a href="http://review.bam/#eq-40-pages">Recreated pages with inline maths</a> · 40 items, none judged</li>
+      <li><a href="http://review.bam/#eq-40-readers">Two equation readers compared</a> · 52 items, 1 judged</li>
+      <li><a href="http://review.bam/#davidson-marschak-1958-models">Models on the typed 1958 paper</a> · 38 items, 10 judged</li>
+      <li class="buddy-quiet"><a href="http://review.bam/#eq-40">Equation readings (eq-40)</a> · all 39 judged, turned into a test set</li>
+    </ul>
+
+    <h2>Latest work · 2026-11-29/30</h2>
+    <ul class="buddy-list">
+      <li><b>Scanned pages read better:</b> the page's tilt is found exactly and each line is cut at the scale the
+        recognizer reads best. Lines it finds itself now read 98.5–99.6% of words on three test papers (93% before
+        on the worst); on 20 real scans, words read back rose from 0.67 to 0.73.</li>
+      <li><b>Maths in the paper's own font:</b> Times-like or Computer Modern, per page; readings flagged for review
+        fell from 41 to 33 of 160.</li>
+      <li><b>Equation test sets:</b> your eq-40 verdicts became a test set of 38, and two new scanned papers were
+        transcribed twice and checked against the print:
+        Tian (Word era) <a href="scratch/report-2026-11-30/sheet-tian-word-0.png">1</a>
+        <a href="scratch/report-2026-11-30/sheet-tian-word-1.png">2</a>
+        <a href="scratch/report-2026-11-30/sheet-tian-word-2.png">3</a>
+        <a href="scratch/report-2026-11-30/sheet-tian-word-3.png">4</a>,
+        Geman &amp; Geman 1984 <a href="scratch/report-2026-11-30/sheet-geman-geman-1984-0.png">1</a>
+        <a href="scratch/report-2026-11-30/sheet-geman-geman-1984-1.png">2</a>
+        <a href="scratch/report-2026-11-30/sheet-geman-geman-1984-2.png">3</a>
+        <a href="scratch/report-2026-11-30/sheet-geman-geman-1984-3.png">4</a>
+        (the print on the left, our labels drawn on the right).</li>
+      <li><b>Wider equation training data:</b> 3.2 million real lines, with binomials, braces, stacked limits,
+        fraktur and words in maths (<a href="scratch/report-2026-11-30/new-constructs.png">drawn in all four looks</a>),
+        and typists' 1950s habits from your review (<a href="scratch/report-2026-11-30/tw.png">example</a>).
+        A new reader (run7) trained on it was better on old typed and Word-era scans but less often exactly right
+        elsewhere, so the current reader stays.</li>
+      <li><b>Not adopted:</b> a wider line recognizer (no better), snapping scan regions to the ink (worse), and the
+        teacher's readings as training data (<a href="scratch/report-2026-11-30/taught-sheet.png">two or three of ten
+        wrong in small ways</a>: an extra Σ, words run together).</li>
+      <li><b>Doubtful layout regions:</b> the vision model can now be asked about the ~13,000 doubtful scan regions;
+        a <a href="scratch/report-2026-11-30/pilot2-sheet.png">pilot</a> found real footnotes the layout had called
+        body text. The full pass needs about 15 hours of the shared Ollama.</li>
+      <li><b>Overnight:</b> the teacher has read 4,208 of 9,190 scanned pages; the rest runs from 22:00.</li>
+    </ul>
 
     <h2>Pages and documents</h2>
     <!-- Link each page or document a session adds, newest first. -->
