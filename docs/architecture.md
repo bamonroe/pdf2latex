@@ -1257,6 +1257,23 @@ one symbol off. A crop's size is the page's median Tesseract line height over
 1.15; test-set documents are left out, and 2% of documents (by a hash) go to
 validation.
 
+run7 (2026-11-29/30: `--mix wide`, the real equations of `equations-v4` with the newer constructs and the
+typewriter's 1958 habits, warm-started from run6, lr 1.25e-4, warm-up 500, 50k steps, about 0.9 s a step
+beside the line recognizer and the teacher) against run6, token error and share exact on the test sets:
+
+| set | run6 | run7 |
+|-----|------|------|
+| corpus-reviewed | 4.1%, 53% | 4.5%, 47% |
+| cox-roberson-smith-1982 | 4.9%, 44% | 5.9%, 35% |
+| davidson-marschak-1958 | 5.4%, 47% | 4.7%, 45% |
+| geman-geman-1984 | 8.8%, 40% | 8.3%, 43% |
+| hastings-1970 | 2.7%, 48% | 3.3%, 40% |
+| tian-word | 12.6%, 47% | 8.7%, 45% |
+
+Its mean token error is lower (5.9% against 6.4%), mostly from the Word-era scan, but it reads fewer
+equations exactly on five sets of six and is worse on the hot-metal and born-digital ones, so run6 stays the
+default; its test scores swung by up to 4 points between checkpoints 5,000 steps apart.
+
 ## Equation test set
 
 The equation reader is judged on scanned old papers and on the corpus's own
