@@ -39,6 +39,14 @@ SEVERAL2 = {f"several-{r}": f"state/equations/several-{r}-v2" for r in ROOTS}  #
 MIXES["wide"] = {**{name: (root, 1) for name, root in ROOTS.items()}, **{name: (root, 2) for name, root in REAL4.items()},
                  **{name: (root, 1) for name, root in SEVERAL2.items()}, **{name: (root, 8) for name, root in PAGES.items()},
                  **{name: (root, 4) for name, root in LONG.items()}}           # long's mix on the wider real sets
+# both real generations at weight 1 each (the same real share as long and wide), so the wider constructs come
+# without losing the older sets' hot-metal and born-digital strengths (run7, on wide alone, lost them)
+MIXES["both"] = {**{name: (root, 1) for name, root in ROOTS.items()},
+                 **{f"{name}-v3": (root, 1) for name, root in REAL.items()},
+                 **{f"{name}-v4": (root, 1) for name, root in REAL4.items()},
+                 **{f"{name}-v1": (root, 1) for name, root in SEVERAL.items()},
+                 **{f"{name}-v2": (root, 1) for name, root in SEVERAL2.items()},
+                 **{name: (root, 8) for name, root in PAGES.items()}, **{name: (root, 4) for name, root in LONG.items()}}
 EM = 28                    # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,
