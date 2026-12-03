@@ -161,3 +161,16 @@ urgency = "normal"
 order = 280
 created = 2026-11-21
 tags = []
+
+[[task]]
+id = "equation-judge"
+title = "Find a big model that judges equation readings as the owner does"
+description = "To catch the teacher's small errors without the owner checking every crop. One-item test 2026-12-03 (scratch/judge-test/results.md): GPT-6.2 Sol (high) and Claude Opus 5.5 found every error, GPT-6 Luna guessed. scripts/judge-readings.py scores judges on all 75 readings the owner has judged (state/judges/). Next: OpenCode Zen vision models once the owner renews the Zen key; if a judge passes almost no wrong readings, use it to filter taught-v1 for equation-reader-teacher, sending only doubtful ones to the review desk."
+status = "in-progress"
+level = "task"
+parent = "read-equations"
+category = "test"
+urgency = "normal"
+order = 290
+created = 2026-12-03
+tags = []

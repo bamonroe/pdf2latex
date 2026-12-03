@@ -65,6 +65,7 @@ from its random grammar or from real display lines it pulls out of arXiv papers'
 and crops of those papers set as pages and cut where the layout detector boxes their equations (`scripts/datasets/*.sh` rebuild the sets the reader trains on);
 `scripts/equation-bench.py` cuts the crops of its test sets of scanned old papers (`eqbench/sets/`), and
 `scripts/equation-reader.py` trains and scores the lean equation reader on them (in `/opt/doclayout-yolo`'s Python).
+`scripts/judge-readings.py` (on the host) scores big vision models (Codex, Claude) as judges of equation readings against the owner's review-desk verdicts.
 `scripts/review.py` makes review sets for the owner's review desk (`reviewdesk/`, a Rust server at
 http://review.bam) and reads back the notes they leave; ask for judgements there, not with images on disk.
 See `README.md` for usage.

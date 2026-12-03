@@ -439,6 +439,21 @@ scripts/dev.sh run python3 scripts/review.py notes eq-40
 Caddy (`/etc/caddy/Caddyfile`) proxies `review.bam` to the server, and the
 tailnet's DNS (`/services/headscale/headscale_data/extra-records.json`) names it.
 
+## Model judges
+
+`scripts/judge-readings.py` (run on the host: it calls the `codex` and `claude` CLIs) scores
+big vision models as judges of equation readings against your review-desk verdicts, to learn
+whether one can catch a reading's errors in your place:
+
+```sh
+scripts/judge-readings.py cases                                  # every judged reading, to state/judges/cases.jsonl
+scripts/judge-readings.py run --judge gpt-6.2-sol-high --jobs 4  # ask a judge about each (answers cached)
+scripts/judge-readings.py score                                  # each judge's agreement with you, per set
+```
+
+A judge sees the crop and one reading, never your call or the other reading. `score`
+counts the wrong readings it passed (the costly miss) and the right ones it failed.
+
 ## Project task tracker
 
 ```sh
