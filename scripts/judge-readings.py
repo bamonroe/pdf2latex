@@ -15,6 +15,7 @@ Judges: see JUDGES. Each sees the crop and the reading alone, never the owner's 
 """
 import argparse
 import concurrent.futures as cf
+import itertools
 import json
 import re
 import subprocess
@@ -48,6 +49,10 @@ JUDGES = {
                          "-c", "model_reasoning_effort=high", "-s", "read-only", "-i", "{image}", "-"],
     "gpt-6-luna": ["codex", "exec", "--skip-git-repo-check", "-m", "gpt-6-luna", "-s", "read-only",
                    "-i", "{image}", "-"],
+    "gpt-6.2-astra-high": ["codex", "exec", "--skip-git-repo-check", "-m", "gpt-6.2-astra",
+                           "-c", "model_reasoning_effort=high", "-s", "read-only", "-i", "{image}", "-"],
+    "gpt-6.1-terra-high": ["codex", "exec", "--skip-git-repo-check", "-m", "gpt-6.1-terra",
+                           "-c", "model_reasoning_effort=high", "-s", "read-only", "-i", "{image}", "-"],
     "claude-opus-5-5": ["claude", "-p", "--model", "claude-opus-5-5", "--allowedTools", "Read"],
 }
 for _m in ("qwen3.6-plus", "kimi-k3", "gemini-3.8-flash"):            # OpenCode Zen's vision models, called
@@ -133,13 +138,46 @@ def zen_answer(model, image, prompt):
         return f"error: {e}"
 
 
-def run(judge, jobs, limit):
-    rows = [json.loads(line) for line in (OUT / "cases.jsonl").read_text().splitlines()][:limit or None]
+def taught(root, limit):
+    """The teacher's kept readings (taught-v1) as cases with no owner call: crops to state/judges/taught/,
+    cases to state/judges/taught.jsonl, spread over the documents (one per document in turn) so a pilot
+    of the first N sees many papers."""
+    sys.path.insert(0, str(ROOT))
+    from common.shards import samples, shards
+    by_doc = {}
+    for split in ("train", "val"):
+        for tar in shards(ROOT / root, split):
+            for key, png, meta in samples(tar):
+                by_doc.setdefault(meta["document"], []).append((split, key, png, meta))
+    rows, crops = [], OUT / "taught"
+    crops.mkdir(parents=True, exist_ok=True)
+    for group in itertools.zip_longest(*by_doc.values()):
+        for split, key, png, meta in filter(None, group):
+            (crops / f"{key}.png").write_bytes(png)
+            rows.append({"id": f"taught/{key}", "set": f"taught-{split}", "image": str(crops / f"{key}.png"),
+                         "latex": meta["latex"], "owner": None, "note": ""})
+    (OUT / "taught.jsonl").write_text("".join(json.dumps(c) + "\n" for c in rows[:limit or None]))
+    print(f"{len(rows[:limit or None])} cases from {len(by_doc)} documents")
+
+
+def run(judge, jobs, limit, cases="cases"):
+    rows = [json.loads(line) for line in (OUT / f"{cases}.jsonl").read_text().splitlines()][:limit or None]
     with cf.ThreadPoolExecutor(jobs) as ex:
         futures = {ex.submit(ask, judge, c): c for c in rows}
         for i, f in enumerate(cf.as_completed(futures), 1):
             c, a = futures[f], f.result()
             print(f"{i}/{len(rows)} {c['id']} owner {c['owner']} judge {a['verdict']}", flush=True)
+
+
+def passed(judge):
+    """The teacher's readings a judge passed and failed, of those it has answered."""
+    rows = [json.loads(line) for line in (OUT / "taught.jsonl").read_text().splitlines()]
+    got = {c["id"]: json.loads(p.read_text())["verdict"] for c in rows
+           if (p := OUT / judge / (c["id"].replace("/", "__") + ".json")).exists()}
+    ok = sorted(k.split("/", 1)[1] for k, v in got.items() if v == "right")
+    (OUT / f"taught-passed-{judge}.txt").write_text("".join(k + "\n" for k in ok))
+    print(f"{judge}: {len(got)} of {len(rows)} answered, {len(ok)} passed "
+          f"(keys in state/judges/taught-passed-{judge}.txt)")
 
 
 def score():
@@ -170,16 +208,25 @@ def main(argv):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("cases")
+    t = sub.add_parser("taught")
+    t.add_argument("--root", default="state/equations/taught-v1")
+    t.add_argument("--limit", type=int, default=0)
+    sub.add_parser("passed").add_argument("--judge", required=True, choices=list(JUDGES))
     r = sub.add_parser("run")
     r.add_argument("--judge", required=True, choices=list(JUDGES))
     r.add_argument("--jobs", type=int, default=4)
     r.add_argument("--limit", type=int, default=0)
+    r.add_argument("--cases", default="cases", help="cases (the owner-judged ones) or taught")
     sub.add_parser("score")
     a = p.parse_args(argv)
-    if a.command == "cases":
+    if a.command == "taught":
+        taught(a.root, a.limit)
+    elif a.command == "passed":
+        passed(a.judge)
+    elif a.command == "cases":
         cases()
     elif a.command == "run":
-        run(a.judge, a.jobs, a.limit)
+        run(a.judge, a.jobs, a.limit, a.cases)
     else:
         score()
 

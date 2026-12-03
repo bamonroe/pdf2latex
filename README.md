@@ -451,7 +451,7 @@ scripts/judge-readings.py run --judge gpt-6.2-sol-high --jobs 4  # ask a judge a
 scripts/judge-readings.py score                                  # each judge's agreement with you, per set
 ```
 
-Judges: `gpt-6.2-sol-high`, `gpt-6-luna` (Codex), `claude-opus-5-5`, and `zen-qwen3.6-plus`, `zen-kimi-k3`, `zen-gemini-3.8-flash` (Zen). A judge sees the crop and one reading, never your call or the other reading. `score`
+Judges: `gpt-6.2-sol-high`, `gpt-6-luna` (Codex), `claude-opus-5-5`, and `zen-qwen3.6-plus`, `zen-kimi-k3`, `zen-gemini-3.8-flash` (Zen). `taught` unpacks the teacher's kept readings (`taught-v1`) into `state/judges/taught.jsonl`, spread over papers; `run --cases taught` judges them and `passed --judge NAME` lists what a judge passed. Codex judges also include `gpt-6.2-astra-high` and `gpt-6.1-terra-high`. A judge sees the crop and one reading, never your call or the other reading. `score`
 counts the wrong readings it passed (the costly miss) and the right ones it failed.
 
 ## Project task tracker
