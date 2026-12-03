@@ -167,8 +167,9 @@ def mixed(roots, split, vocab, epoch, part, weights=None):
     """The roots' equations interleaved, weight from each root per round (one each by default), each root
     endlessly (new damage per pass)."""
     def endless(root):
-        for e in itertools.count(epoch):
-            yield from examples(root, split, vocab, e, part)
+        own = part if shards(root, split)[part[0]::part[1]] else (0, 1)   # a set of fewer shards than workers:
+        for e in itertools.count(epoch):                                  # read whole (or a worker spins forever)
+            yield from examples(root, split, vocab, e, own)
     streams = [endless(r) for r in roots]
     for k in itertools.cycle(rounds(weights or [1] * len(roots))):
         yield next(streams[k])

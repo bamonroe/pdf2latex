@@ -62,6 +62,7 @@ for _m in ("qwen3.6-plus", "kimi-k3", "gemini-3.8-flash"):            # OpenCode
     JUDGES["zen-" + _m] = _m                                            # on its API directly (zen_answer)
 ZEN = "https://opencode.ai/zen/v1/chat/completions"
 ZEN_AUTH = Path.home() / ".local/share/opencode/auth.json"             # the key opencode stores
+SHARDS = 16                 # train tars of a kept set (the reader reads each worker its own)
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -194,16 +195,20 @@ def keep(judge, root, out):
     counts = {}
     for split in ("train", "val"):
         (ROOT / out / split).mkdir(parents=True, exist_ok=True)
-        with tarfile.open(ROOT / out / split / "0.tar", "w") as dst:
-            for tar in shards(ROOT / root, split):
-                for key, png, meta in samples(tar):
-                    if key not in ok:
-                        continue
-                    for name, data in ((f"{key}.png", png), (f"{key}.json", json.dumps({**meta, "judge": judge}).encode())):
-                        info = tarfile.TarInfo(name)
-                        info.size = len(data)
-                        dst.addfile(info, io.BytesIO(data))
-                    counts[split] = counts.get(split, 0) + 1
+        n = SHARDS if split == "train" else 1          # train: enough shards that each reader worker has some
+        dst = [tarfile.open(ROOT / out / split / f"{i}.tar", "w") for i in range(n)]
+        for tar in shards(ROOT / root, split):
+            for key, png, meta in samples(tar):
+                if key not in ok:
+                    continue
+                d = dst[counts.get(split, 0) % n]
+                for name, data in ((f"{key}.png", png), (f"{key}.json", json.dumps({**meta, "judge": judge}).encode())):
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    d.addfile(info, io.BytesIO(data))
+                counts[split] = counts.get(split, 0) + 1
+        for d in dst:
+            d.close()
     print(f"{out}: {counts}")
 
 
