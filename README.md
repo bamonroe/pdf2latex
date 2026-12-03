@@ -441,7 +441,7 @@ tailnet's DNS (`/services/headscale/headscale_data/extra-records.json`) names it
 
 ## Model judges
 
-`scripts/judge-readings.py` (run on the host: it calls the `codex` and `claude` CLIs) scores
+`scripts/judge-readings.py` (run on the host: it calls the `codex` and `claude` CLIs, and OpenCode Zen's API with the key in `~/.local/share/opencode/auth.json`) scores
 big vision models as judges of equation readings against your review-desk verdicts, to learn
 whether one can catch a reading's errors in your place:
 
@@ -451,7 +451,7 @@ scripts/judge-readings.py run --judge gpt-6.2-sol-high --jobs 4  # ask a judge a
 scripts/judge-readings.py score                                  # each judge's agreement with you, per set
 ```
 
-A judge sees the crop and one reading, never your call or the other reading. `score`
+Judges: `gpt-6.2-sol-high`, `gpt-6-luna` (Codex), `claude-opus-5-5`, and `zen-qwen3.6-plus`, `zen-kimi-k3`, `zen-gemini-3.8-flash` (Zen). A judge sees the crop and one reading, never your call or the other reading. `score`
 counts the wrong readings it passed (the costly miss) and the right ones it failed.
 
 ## Project task tracker

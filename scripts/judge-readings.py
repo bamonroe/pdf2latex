@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score big vision models as judges of equation readings against the owner's review-desk verdicts.
 
-Run on the host (it calls the codex and claude CLIs, which are not in the dev container):
+Run on the host (it calls the codex, claude and opencode CLIs, which are not in the dev container):
 
   scripts/judge-readings.py cases                  every judged reading as a case, to state/judges/cases.jsonl
   scripts/judge-readings.py run --judge NAME [--jobs N] [--limit N]
@@ -50,6 +50,11 @@ JUDGES = {
                    "-i", "{image}", "-"],
     "claude-opus-5-5": ["claude", "-p", "--model", "claude-opus-5-5", "--allowedTools", "Read"],
 }
+for _m in ("qwen3.6-plus", "kimi-k3", "gemini-3.8-flash"):            # OpenCode Zen's vision models, called
+    JUDGES["zen-" + _m] = _m                                            # on its API directly (zen_answer)
+ZEN = "https://opencode.ai/zen/v1/chat/completions"
+ZEN_AUTH = Path.home() / ".local/share/opencode/auth.json"             # the key opencode stores
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def reading_key(label):
@@ -94,17 +99,38 @@ def ask(judge, case):
     if path.exists():
         return json.loads(path.read_text())
     prompt = PROMPT.format(latex=case["latex"])
-    cmd = [a.replace("{image}", case["image"]) for a in JUDGES[judge]]
+    cmd = [a.replace("{image}", case["image"]) for a in JUDGES[judge]] if isinstance(JUDGES[judge], list) else []
     if judge.startswith("claude"):
         prompt = f"Read the image at {case['image']}.\n\n" + prompt
-    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
-    text = r.stdout + r.stderr
+    if judge.startswith("zen-"):
+        text = zen_answer(JUDGES[judge], case["image"], prompt)
+    else:
+        r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
+        text = ANSI.sub("", r.stdout + r.stderr)
     found = re.findall(r"^[\s*#>]*VERDICT:\s*\**\s*(right|wrong)\W*$", text, re.I | re.M)  # its own line
     ans = {"verdict": found[-1].lower() if found else None, "answer": text[-4000:]}
     if ans["verdict"]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(ans))
     return ans
+
+
+def zen_answer(model, image, prompt):
+    """A Zen model's answer to the prompt about the image (OpenAI-style chat, the image inline)."""
+    import base64
+    import urllib.request
+    key = json.loads(ZEN_AUTH.read_text())["opencode"]["key"]
+    data = base64.b64encode(Path(image).read_bytes()).decode()
+    body = {"model": model, "messages": [{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64," + data}},
+        {"type": "text", "text": prompt}]}]}
+    req = urllib.request.Request(ZEN, json.dumps(body).encode(), {
+        "Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "judge-readings/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.load(r)["choices"][0]["message"]["content"] or ""
+    except Exception as e:                       # an error is no verdict, so it is not cached
+        return f"error: {e}"
 
 
 def run(judge, jobs, limit):
