@@ -1287,6 +1287,13 @@ Its mean token error is lower (5.9% against 6.4%), mostly from the Word-era scan
 equations exactly on five sets of six and is worse on the hot-metal and born-digital ones, so run6 stays the
 default; its test scores swung by up to 4 points between checkpoints 5,000 steps apart.
 
+run8 (2026-12-02/03: `--mix both`, the older and the `equations-v4` real equations side by side, warm-started
+from run6 at lr 6e-5, warm-up 500, 60k steps) did not keep run6's strengths either: at 60k steps token error
+and share exact were corpus-reviewed 4.3%, 47%; 1982 5.4%, 38%; 1958 4.6%, 45%; 1984 8.9%, 34%;
+1970 3.6%, 45%; Word-era 10.7%, 45% (mean token error 6.2% against run6's 6.4%, fewer exact on five sets of
+six). Neither run7 nor run8 beat run6, so more synthetic real-LaTeX data is not what the reader lacks; run6 stays
+the default, and the next lever is real scanned crops (the teacher's, filtered by a judge: `equation-judge`).
+
 ## Equation test set
 
 The equation reader is judged on scanned old papers and on the corpus's own

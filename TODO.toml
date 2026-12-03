@@ -139,8 +139,8 @@ tags = []
 [[task]]
 id = "equation-real-latex-more"
 title = "Widen the real equations: more files, more constructs"
-description = "Done 2026-11-29/30: six RedPajama files (equations-v4: 3,212,127 training lines), the parser widened (binomials, over/under-sets, braces, substacks, fraktur, sans, mono, words with maths), drawn as arxiv-<renderer>-v4 and several-<renderer>-v2, with the typewriter's 1958 habits, and run7 trained on them (--mix wide). run7 is better on the Word-era, typed and IEEE sets but worse and less often exact on hot metal and born-digital (docs/architecture.md#equation-reader), so run6 stays the default. Running 2026-12-02: run8, --mix both (the older and the v4 real sets side by side), warm-started from run6 at lr 6e-5, 60k steps. Next: score run8 against run6 and run7; if it keeps run6's strengths make it the default, then delete the real sets no longer trained on."
-status = "in-progress"
+description = "Done 2026-11-29/30: six RedPajama files (equations-v4), the parser widened, drawn as arxiv-<renderer>-v4 and several-<renderer>-v2; run7 (--mix wide) and run8 (--mix both, 2026-12-03) trained on them, and neither beat run6 on the test sets (docs/architecture.md#equation-reader), so run6 stays. More synthetic real LaTeX is not what the reader lacks. Remaining: decide which real sets to keep and delete the others (run6 trained on v3)."
+status = "active"
 level = "task"
 parent = "read-equations"
 category = "feature"
