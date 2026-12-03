@@ -47,7 +47,11 @@ MIXES["both"] = {**{name: (root, 1) for name, root in ROOTS.items()},
                  **{f"{name}-v1": (root, 1) for name, root in SEVERAL.items()},
                  **{f"{name}-v2": (root, 1) for name, root in SEVERAL2.items()},
                  **{name: (root, 8) for name, root in PAGES.items()}, **{name: (root, 4) for name, root in LONG.items()}}
-EM = 28                    # pixels to the body text's em
+# long's mix and the corpus's own scanned crops read by the teacher (PaddleOCR-VL) and passed by a big judge
+# (scripts/judge-readings.py keep: gpt-6.1-terra, 2,800 of 3,229), a fifteenth of the crops (2026-12-03)
+TAUGHT = {"taught": "state/equations/taught-terra-v1"}
+MIXES["taught"] = {**MIXES["long"], **{name: (root, 2) for name, root in TAUGHT.items()}}
+EM = 28                   # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,
                            # four, until detector-cut page crops brought longer displays, 2026-11-21)

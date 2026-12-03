@@ -1294,6 +1294,13 @@ and share exact were corpus-reviewed 4.3%, 47%; 1982 5.4%, 38%; 1958 4.6%, 45%; 
 six). Neither run7 nor run8 beat run6, so more synthetic real-LaTeX data is not what the reader lacks; run6 stays
 the default, and the next lever is real scanned crops (the teacher's, filtered by a judge: `equation-judge`).
 
+run9 (2026-12-03, running: `--mix taught`, long's mix plus `taught-terra-v1` at weight 2, a fifteenth of the
+crops, warm-started from run6 at lr 6e-5, warm-up 500, 30k steps) trains on the teacher's readings that
+Codex's gpt-6.1-terra (high effort) passed as exactly the crop: 2,800 of `taught-v1`'s 3,229 (87%; it let
+through one wrong reading of the owner's 23 and failed 19 of 52 right ones, the strictest of the judges tried:
+`README.md#model-judges`). These crops are real scans, so they are damaged a second time like every crop;
+a fifteenth over 30k steps is about fourteen passes over them.
+
 ## Equation test set
 
 The equation reader is judged on scanned old papers and on the corpus's own

@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "equation-judge"
+title = "Find a big model that judges equation readings as the owner does"
+description = "To catch the teacher's small errors without the owner checking every crop. On the 75 owner-judged readings (scratch/judge-test/results.md): Kimi K3 (Zen) agrees on 59, Claude 58, GPT-6.1 Terra 55 (lets through 1 wrong of 23, the fewest), Sol 54. Codex is the judge of choice (owner's subscription, not per call). Terra pilot 2026-12-03: 250 of the first 300 taught-v1 readings passed; 10 passed ones checked by eye all had right maths; about 13 min per 300 at 2 at a time. Running the rest. Next: a taught set of what Terra passes and a reader run on it (equation-reader-teacher)."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "test"
+created = 2026-12-03
+completed = 2026-12-03
+tags = []
+
+[[task]]
 id = "equation-typewriter-conventions"
 title = "Teach the reader 1950s typewriter conventions"
 description = "From the owner's review of davidson-marschak-1958-models (2026-11-23): typed papers underline each word for emphasis (if and only if), type footnote marks inline after an equation (*/, not maths), type small circles for product operators, and their scans add specks read as periods. Add these to the typewriter renderer's synthetic data (footnote marks with a label that leaves them out). Low priority: most papers the tool will read are newer; the 1958 set is a check, not the deciding score between models."

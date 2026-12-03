@@ -7,6 +7,9 @@ Run on the host (it calls the codex, claude and opencode CLIs, which are not in 
   scripts/judge-readings.py run --judge NAME [--jobs N] [--limit N]
                                                    ask a judge about every case (answers cached per case)
   scripts/judge-readings.py score                  each judge's agreement with the owner, per set
+  scripts/judge-readings.py taught | passed --judge NAME | keep --judge NAME [--out ROOT]
+                                                   the teacher's readings as cases, those a judge passed,
+                                                   and a training set of them (state/equations/taught-terra-v1)
 
 A case is one reading of one crop with the owner's call on it: right or wrong. Sets that compare two
 readings (teacher-vs-reader, eq-40-readers) or two models (davidson-marschak-1958-models) give one case
@@ -180,6 +183,30 @@ def passed(judge):
           f"(keys in state/judges/taught-passed-{judge}.txt)")
 
 
+def keep(judge, root, out):
+    """A copy of the teacher's set (root) with only the readings the judge passed, in the same layout
+    (out/<split>/<n>.tar), for the reader to train on (eqreader.data.MIXES["taught"])."""
+    import tarfile
+    import io
+    sys.path.insert(0, str(ROOT))
+    from common.shards import samples, shards
+    ok = set((OUT / f"taught-passed-{judge}.txt").read_text().split())
+    counts = {}
+    for split in ("train", "val"):
+        (ROOT / out / split).mkdir(parents=True, exist_ok=True)
+        with tarfile.open(ROOT / out / split / "0.tar", "w") as dst:
+            for tar in shards(ROOT / root, split):
+                for key, png, meta in samples(tar):
+                    if key not in ok:
+                        continue
+                    for name, data in ((f"{key}.png", png), (f"{key}.json", json.dumps({**meta, "judge": judge}).encode())):
+                        info = tarfile.TarInfo(name)
+                        info.size = len(data)
+                        dst.addfile(info, io.BytesIO(data))
+                    counts[split] = counts.get(split, 0) + 1
+    print(f"{out}: {counts}")
+
+
 def score():
     rows = [json.loads(line) for line in (OUT / "cases.jsonl").read_text().splitlines()]
     for judge in JUDGES:
@@ -212,6 +239,10 @@ def main(argv):
     t.add_argument("--root", default="state/equations/taught-v1")
     t.add_argument("--limit", type=int, default=0)
     sub.add_parser("passed").add_argument("--judge", required=True, choices=list(JUDGES))
+    k = sub.add_parser("keep")
+    k.add_argument("--judge", required=True, choices=list(JUDGES))
+    k.add_argument("--root", default="state/equations/taught-v1")
+    k.add_argument("--out", default="state/equations/taught-terra-v1")
     r = sub.add_parser("run")
     r.add_argument("--judge", required=True, choices=list(JUDGES))
     r.add_argument("--jobs", type=int, default=4)
@@ -221,6 +252,8 @@ def main(argv):
     a = p.parse_args(argv)
     if a.command == "taught":
         taught(a.root, a.limit)
+    elif a.command == "keep":
+        keep(a.judge, a.root, a.out)
     elif a.command == "passed":
         passed(a.judge)
     elif a.command == "cases":

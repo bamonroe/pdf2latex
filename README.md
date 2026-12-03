@@ -412,7 +412,7 @@ scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py rea
 `train` resumes `last.pt` when it is there and stops at `--steps` or
 `--until TIME`; `--mix real` (the default) trains on the grammar's and the real
 equations, `--mix grammar` on the grammar's only (a resumed run keeps its own);
-`--mix lines` on those and on whole several-line displays (`several-<renderer>-v1`); `--mix pages` on those and, for a third of its crops, the detector-cut page crops (`pages-v1`); `--mix long` on those and, weighted up, their crops of two lines or more (`pages-long-v1`); `--mix wide` as `long` with the real equations of `equations-v4` (`arxiv-<renderer>-v4`, `several-<renderer>-v2`, built by `scripts/datasets/arxiv-v4.sh`) in place of the older ones; `--mix both` as `long` with the older and the `equations-v4` real equations side by side, each at half the real share; `--init FILE` starts a new run from another run's checkpoint
+`--mix lines` on those and on whole several-line displays (`several-<renderer>-v1`); `--mix pages` on those and, for a third of its crops, the detector-cut page crops (`pages-v1`); `--mix long` on those and, weighted up, their crops of two lines or more (`pages-long-v1`); `--mix wide` as `long` with the real equations of `equations-v4` (`arxiv-<renderer>-v4`, `several-<renderer>-v2`, built by `scripts/datasets/arxiv-v4.sh`) in place of the older ones; `--mix both` as `long` with the older and the `equations-v4` real equations side by side, each at half the real share; `--mix taught` as `long` with the judge-passed teacher readings of the corpus's own scanned crops (`taught-terra-v1`) for a fifteenth of its crops; `--init FILE` starts a new run from another run's checkpoint
 (its weights carried over token by token, new tokens learned from scratch);
 `--budget` (pixels) and `--token-budget` (padded tokens) size its batches; `read` takes crops cut from 300 dpi pages of 10 point text.
 
@@ -451,7 +451,7 @@ scripts/judge-readings.py run --judge gpt-6.2-sol-high --jobs 4  # ask a judge a
 scripts/judge-readings.py score                                  # each judge's agreement with you, per set
 ```
 
-Judges: `gpt-6.2-sol-high`, `gpt-6-luna` (Codex), `claude-opus-5-5`, and `zen-qwen3.6-plus`, `zen-kimi-k3`, `zen-gemini-3.8-flash` (Zen). `taught` unpacks the teacher's kept readings (`taught-v1`) into `state/judges/taught.jsonl`, spread over papers; `run --cases taught` judges them and `passed --judge NAME` lists what a judge passed. Codex judges also include `gpt-6.2-astra-high` and `gpt-6.1-terra-high`. A judge sees the crop and one reading, never your call or the other reading. `score`
+Judges: `gpt-6.2-sol-high`, `gpt-6-luna` (Codex), `claude-opus-5-5`, and `zen-qwen3.6-plus`, `zen-kimi-k3`, `zen-gemini-3.8-flash` (Zen). `taught` unpacks the teacher's kept readings (`taught-v1`) into `state/judges/taught.jsonl`, spread over papers; `run --cases taught` judges them and `passed --judge NAME` lists what a judge passed. `keep --judge NAME` copies the readings it passed into a training set (`state/equations/taught-terra-v1`), which `equation-reader.py train --mix taught` adds to `long`'s mix. Codex judges also include `gpt-6.2-astra-high` and `gpt-6.1-terra-high`. A judge sees the crop and one reading, never your call or the other reading. `score`
 counts the wrong readings it passed (the costly miss) and the right ones it failed.
 
 ## Project task tracker

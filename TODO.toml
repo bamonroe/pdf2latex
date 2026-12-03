@@ -152,27 +152,14 @@ tags = []
 [[task]]
 id = "equation-reader-teacher"
 title = "Train the equation reader on corpus formula crops labelled by a teacher"
-description = "Teacher LaTeX for corpus display-formula crops as more real training data. Built 2026-11-29/30: equations/taught.py keeps the teacher's scanned-page readings whose drawing matches the crop; taught-v1 (4,208 pages read) has 3,229. A check of ten found two or three wrong in small ways (an inserted Σ, words run together as \\mathrm, doubtful bold), which ink cannot catch, so it is not trained on. Next: a way to catch the teacher's small errors (agreement with our own reader, or owner review of a sample on the review desk) before any training on it; rebuild after the teacher finishes the scanned pages."
-status = "active"
+description = "Teacher LaTeX (PaddleOCR-VL) for the corpus's own scanned display-formula crops as real training data. taught-v1 (equations/taught.py, 2026-11-30): 3,229 readings whose drawing matches the crop. Ink cannot catch one-symbol errors, so a big judge checked each: Codex gpt-6.1-terra (high) passed 2,800 (2026-12-03; scripts/judge-readings.py keep -> state/equations/taught-terra-v1). run9 (--mix taught, from run6, lr 6e-5, 30k steps) started 2026-12-03 14:12. Next: compare run9 with run6 on the test sets; rebuild taught when the teacher has read more scanned pages."
+status = "in-progress"
 level = "task"
 parent = "read-equations"
 category = "feature"
 urgency = "normal"
 order = 280
 created = 2026-11-21
-tags = []
-
-[[task]]
-id = "equation-judge"
-title = "Find a big model that judges equation readings as the owner does"
-description = "To catch the teacher's small errors without the owner checking every crop. On the 75 owner-judged readings (scratch/judge-test/results.md): Kimi K3 (Zen) agrees on 59, Claude 58, GPT-6.1 Terra 55 (lets through 1 wrong of 23, the fewest), Sol 54. Codex is the judge of choice (owner's subscription, not per call). Terra pilot 2026-12-03: 250 of the first 300 taught-v1 readings passed; 10 passed ones checked by eye all had right maths; about 13 min per 300 at 2 at a time. Running the rest. Next: a taught set of what Terra passes and a reader run on it (equation-reader-teacher)."
-status = "in-progress"
-level = "task"
-parent = "read-equations"
-category = "test"
-urgency = "normal"
-order = 290
-created = 2026-12-03
 tags = []
 
 [[task]]
