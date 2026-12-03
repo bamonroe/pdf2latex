@@ -106,7 +106,9 @@ def ask(judge, case):
     """One judge's answer on one case: its text and verdict (cached in state/judges/<judge>/)."""
     path = OUT / judge / (case["id"].replace("/", "__") + ".json")
     if path.exists():
-        return json.loads(path.read_text())
+        ans = json.loads(path.read_text())
+        if ans.get("latex", case["latex"]) == case["latex"]:      # a rebuilt set may read a crop anew
+            return ans
     prompt = PROMPT.format(latex=case["latex"])
     cmd = [a.replace("{image}", case["image"]) for a in JUDGES[judge]] if isinstance(JUDGES[judge], list) else []
     if judge.startswith("claude"):
@@ -117,7 +119,7 @@ def ask(judge, case):
         r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
         text = ANSI.sub("", r.stdout + r.stderr)
     found = re.findall(r"^[\s*#>]*VERDICT:\s*\**\s*(right|wrong)\W*$", text, re.I | re.M)  # its own line
-    ans = {"verdict": found[-1].lower() if found else None, "answer": text[-4000:]}
+    ans = {"verdict": found[-1].lower() if found else None, "answer": text[-4000:], "latex": case["latex"]}
     if ans["verdict"]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(ans))
