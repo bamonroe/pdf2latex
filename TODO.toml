@@ -165,7 +165,7 @@ tags = []
 [[task]]
 id = "equation-judge"
 title = "Find a big model that judges equation readings as the owner does"
-description = "To catch the teacher's small errors without the owner checking every crop. On all 75 owner-judged readings (scratch/judge-test/results.md, 2026-12-03): GPT-6.2 Sol (high) agrees on 54, Claude Opus 5.5 on 58, GPT-6 Luna on 47; requiring Sol and Claude both to pass lets through no reading with wrong maths outside the 1958 typed set's underlining, keeping about 70% of right ones. Judges are stricter than the owner (bold, upright, dots). Next: with the owner's go-ahead, run both over taught-v1 (3,229 crops) and train on what both pass; add Zen vision judges when the key is renewed."
+description = "To catch the teacher's small errors without the owner checking every crop. On the 75 owner-judged readings (scratch/judge-test/results.md, 2026-12-03), Kimi K3 (Zen) agrees on 59, Claude Opus 5.5 58, GPT-6.2 Sol 54, Gemini 3.8 Flash 52, GPT-6 Luna 47, Qwen 3.6 Plus 44; besides the review drawings that were garbled, the good judges let through only the 1958 underlining, and Kimi K3 alone keeps 39 of 52 right readings. Next, with the owner's go-ahead: Kimi K3 (perhaps with Claude) over taught-v1 (3,229 crops), a pilot of 300 first, and train on what passes."
 status = "in-progress"
 level = "task"
 parent = "read-equations"
