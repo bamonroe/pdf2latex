@@ -1314,8 +1314,10 @@ on the synthetic validation). Token error and share exact at 10k against run6: c
 (2.7%, 48%); Word-era 7.2%, 53% (12.6%, 47%); mean token error 5.1% against 6.4%. Real scanned crops,
 judge-checked, did what more synthetic data could not. Next: Terra's 1,416 failed readings corrected by Sol
 (`judge-readings.py fix`) and judged again, for a larger set.
-run11 (2026-12-04, running) is run10 with the judge-passed crops at a fifth of the mix (`--mix taught2x`) rather than an
-eighth, about five passes over them: whether more of the real share helps.
+run11 (2026-12-04) is run10 with the judge-passed crops at a fifth of the mix (`--mix taught2x`) rather than an
+eighth, about five passes over them. It does not help: mean token error over the six test sets 6.3% against run10's
+5.2%, nearly all from the Word-era set (13.5% from 7.2%; exact 50% from 53%) and the 1982 one (5.5% from 4.8%);
+corpus papers 4.1% (exact 58% from 55%), the rest within a point. An eighth stays the weight, and run10 the default.
 
 ## Equation test set
 
