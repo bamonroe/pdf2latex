@@ -152,7 +152,7 @@ tags = []
 [[task]]
 id = "equation-reader-teacher"
 title = "Train the equation reader on corpus formula crops labelled by a teacher"
-description = "Teacher LaTeX (PaddleOCR-VL) for the corpus's own scanned display-formula crops as real training data. taught-v1 (equations/taught.py, 2026-11-30): 3,229 readings whose drawing matches the crop. Ink cannot catch one-symbol errors, so a big judge checked each: Codex gpt-6.1-terra (high) passed 2,800 (2026-12-03; scripts/judge-readings.py keep -> state/equations/taught-terra-v1). run9 (--mix taught, from run6, lr 6e-5, 30k steps) started 2026-12-03 14:12. Next: compare run9 with run6 on the test sets; rebuild taught when the teacher has read more scanned pages."
+description = "Teacher LaTeX (PaddleOCR-VL) for the corpus's own scanned display-formula crops as real training data, each reading checked by a big judge (Codex gpt-6.1-terra, high). run9 (taught-terra-v1, 2,800 crops, 30k steps) beat run6 everywhere at 5k steps but drifted by 30k (1982 set 44% -> 31% exact), so run6 stays (docs/architecture.md#equation-reader). taught-v2 rebuilt 2026-12-03 from all scanned pages (9,314 readings, 256 papers); scripts/judge-taught.sh (unit terra-judge-v2b) judges the rest once Codex resets (11:53 pm), keeps the passes as taught-terra-v2 and trains run10 (--mix taught2, 10k steps). Next: compare run10 with run6; consider choosing checkpoints on the test sets too."
 status = "in-progress"
 level = "task"
 parent = "read-equations"

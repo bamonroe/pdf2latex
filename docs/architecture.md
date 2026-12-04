@@ -1294,12 +1294,19 @@ and share exact were corpus-reviewed 4.3%, 47%; 1982 5.4%, 38%; 1958 4.6%, 45%; 
 six). Neither run7 nor run8 beat run6, so more synthetic real-LaTeX data is not what the reader lacks; run6 stays
 the default, and the next lever is real scanned crops (the teacher's, filtered by a judge: `equation-judge`).
 
-run9 (2026-12-03, running: `--mix taught`, long's mix plus `taught-terra-v1` at weight 2, a fifteenth of the
+run9 (2026-12-03: `--mix taught`, long's mix plus `taught-terra-v1` at weight 2, a fifteenth of the
 crops, warm-started from run6 at lr 6e-5, warm-up 500, 30k steps) trains on the teacher's readings that
 Codex's gpt-6.1-terra (high effort) passed as exactly the crop: 2,800 of `taught-v1`'s 3,229 (87%; it let
 through one wrong reading of the owner's 23 and failed 19 of 52 right ones, the strictest of the judges tried:
 `README.md#model-judges`). These crops are real scans, so they are damaged a second time like every crop;
 a fifteenth over 30k steps is about fourteen passes over them.
+At 5k steps it beat run6 on every test set (token error and share exact: corpus-reviewed 3.8%, 53%; 1982
+4.3%, 50%; 1958 4.1%, 61%; 1984 8.9%, 40%; 1970 2.1%, 60%; Word-era 5.9%, 55%), but by 30k it had drifted:
+corpus-reviewed 4.7%, 53%; 1982 7.4%, 31%; 1958 5.5%, 63%; 1984 8.5%, 43%; 1970 2.5%, 62%; Word-era 7.2%, 47%
+(mean token error 6.0% against 6.4%, the 1982 set much worse). Too many passes over too few crops; best.pt is
+chosen on the synthetic validation, which kept improving, so the good 5k weights were not kept. run6 stays.
+The teacher's set was rebuilt from all 9,184 scanned pages (`taught-v2`, 2026-12-03: 9,314 kept of 14,442,
+from 256 papers) for run10 (`--mix taught2`, an eighth of crops, 10k steps: about three passes).
 
 ## Equation test set
 

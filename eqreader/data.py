@@ -51,6 +51,8 @@ MIXES["both"] = {**{name: (root, 1) for name, root in ROOTS.items()},
 # (scripts/judge-readings.py keep: gpt-6.1-terra, 2,800 of 3,229), a fifteenth of the crops (2026-12-03)
 TAUGHT = {"taught": "state/equations/taught-terra-v1"}
 MIXES["taught"] = {**MIXES["long"], **{name: (root, 2) for name, root in TAUGHT.items()}}
+TAUGHT2 = {"taught": "state/equations/taught-terra-v2"}   # the same from taught-v2 (9,314 readings, 256 papers),
+MIXES["taught2"] = {**MIXES["long"], **{name: (root, 4) for name, root in TAUGHT2.items()}}  # an eighth of crops
 EM = 28                   # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,
