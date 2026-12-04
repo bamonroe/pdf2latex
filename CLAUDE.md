@@ -67,6 +67,7 @@ and crops of those papers set as pages and cut where the layout detector boxes t
 `scripts/equation-reader.py` trains and scores the lean equation reader on them (in `/opt/doclayout-yolo`'s Python).
 `scripts/judge-readings.py` (on the host) scores big vision models (Codex, Claude, OpenCode Zen) as judges of equation readings against the owner's review-desk verdicts;
 `scripts/judge-taught.sh` runs a judge over the teacher's readings unattended (waiting out Codex's usage limit) and trains a reader on what it passes.
+`scripts/fetch-pjm.py` fetches a sample of the Pacific Journal of Mathematics' free scanned back issues into `data/pjm/` for the corpus.
 `scripts/review.py` makes review sets for the owner's review desk (`reviewdesk/`, a Rust server at
 http://review.bam) and reads back the notes they leave; ask for judgements there, not with images on disk.
 See `README.md` for usage.
@@ -77,6 +78,12 @@ pdf2latex is a **non-commercial** personal project (owner, 2026-12-04: "I'm not 
 non-commercial or research-use terms (Elsevier's open-archive user licence, RedPajama's arXiv copy, Cowles and
 NBER papers) may be trained on, but never redistributed; scripted fetching still follows each site's robots.txt
 and access rules.
+
+Sources checked 2026-12-04: `scripts/fetch-pjm.py` fetches Pacific Journal of Mathematics scans (1951–1996) from
+MSP, whose robots.txt and pages set no limit. **Project Euclid** (policies page: no "systematic, automatic, or bulk
+downloads", open access included), **NUMDAM** (no "volume substantiel" without explicit authorisation) and
+**dml.cz** (no copying "a significant part of the database") must not be bulk-fetched without the site's written
+permission.
 
 ## External tools & build pipelines — see `docs/tools.md`
 

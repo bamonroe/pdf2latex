@@ -174,3 +174,15 @@ urgency = "normal"
 order = 300
 created = 2026-12-03
 tags = []
+
+[[task]]
+id = "pjm-scans"
+title = "Teacher-label Pacific J. Math scans"
+description = "scripts/fetch-pjm.py pilot (184 papers, 1951-1996) into data/pjm/: corpus scan, classify, layout, paddle-vl teacher, taught set, Terra judge; if the yield of clean display equations is good, fetch more (--per-year 20) and train a reader on them."
+status = "in-progress"
+level = "task"
+category = "feature"
+urgency = "normal"
+order = 310
+created = 2026-12-04
+tags = ["equations"]

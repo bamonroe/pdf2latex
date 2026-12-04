@@ -45,6 +45,17 @@ python3 scripts/layout-grid.py scratch/layout/statistical-power-2020/page-001
 It saves the 10 mm cell pass and selected 2 mm edge refinements under
 `grid-pilot/page-001/`, leaving the first-pass reviews unchanged.
 
+## Fetching scanned papers
+
+`scripts/fetch-pjm.py` downloads a year-stratified sample of the Pacific Journal of Mathematics' scanned
+back issues (1951–1996, free from MSP) into `data/pjm/YEAR/`, one request every 6 seconds; then register them
+with `corpus.py scan` below. Non-commercial use only; never redistribute them.
+
+```sh
+python3 scripts/fetch-pjm.py --per-year 4             # the pilot: 4 papers a year, 184 in all
+python3 scripts/fetch-pjm.py --per-year 20 --seed 1    # more; files already fetched are skipped
+```
+
 ## Corpus database
 
 `state/corpus.sqlite` records every PDF in `data/`, what is known about it, and
