@@ -175,25 +175,34 @@ def run(judge, jobs, limit, cases="cases"):
             print(f"{i}/{len(rows)} {c['id']} owner {c['owner']} judge {a['verdict']}", flush=True)
 
 
-def passed(judge):
-    """The teacher's readings a judge passed and failed, of those it has answered."""
-    rows = [json.loads(line) for line in (OUT / "taught.jsonl").read_text().splitlines()]
+def passed(judge, cases="taught"):
+    """The readings of a case file (taught, or a fixer's fixed-<fixer>) a judge passed, of those it answered."""
+    rows = [json.loads(line) for line in (OUT / f"{cases}.jsonl").read_text().splitlines()]
     got = {c["id"]: json.loads(p.read_text())["verdict"] for c in rows
            if (p := OUT / judge / (c["id"].replace("/", "__") + ".json")).exists()}
     ok = sorted(k.split("/", 1)[1] for k, v in got.items() if v == "right")
-    (OUT / f"taught-passed-{judge}.txt").write_text("".join(k + "\n" for k in ok))
+    (OUT / f"{cases}-passed-{judge}.txt").write_text("".join(k + "\n" for k in ok))
     print(f"{judge}: {len(got)} of {len(rows)} answered, {len(ok)} passed "
-          f"(keys in state/judges/taught-passed-{judge}.txt)")
+          f"(keys in state/judges/{cases}-passed-{judge}.txt)")
 
 
-def keep(judge, root, out):
+def keep(judge, root, out, fixed=()):
     """A copy of the teacher's set (root) with only the readings the judge passed, in the same layout
-    (out/<split>/<n>.tar), for the reader to train on (eqreader.data.MIXES["taught"])."""
+    (out/<split>/<n>.tar), for the reader to train on (eqreader.data.MIXES["taught"]); with fixed (case files
+    of fixers' corrections), also the failed readings whose correction the judge passed, as corrected."""
     import tarfile
     import io
     sys.path.insert(0, str(ROOT))
     from common.shards import samples, shards
     ok = set((OUT / f"taught-passed-{judge}.txt").read_text().split())
+    better = {}                                          # key: (corrected LaTeX, fixer)
+    for name in fixed:
+        good = set((OUT / f"{name}-passed-{judge}.txt").read_text().split())
+        for line in (OUT / f"{name}.jsonl").read_text().splitlines():
+            c = json.loads(line)
+            key = c["id"].split("/", 1)[1]
+            if key in good and key not in ok:
+                better.setdefault(key, (c["latex"], name.removeprefix("fixed-")))
     counts = {}
     for split in ("train", "val"):
         (ROOT / out / split).mkdir(parents=True, exist_ok=True)
@@ -201,7 +210,9 @@ def keep(judge, root, out):
         dst = [tarfile.open(ROOT / out / split / f"{i}.tar", "w") for i in range(n)]
         for tar in shards(ROOT / root, split):
             for key, png, meta in samples(tar):
-                if key not in ok:
+                if key in better:
+                    meta = {**meta, "latex": better[key][0], "fixed_by": better[key][1]}
+                elif key not in ok:
                     continue
                 d = dst[counts.get(split, 0) % n]
                 for name, data in ((f"{key}.png", png), (f"{key}.json", json.dumps({**meta, "judge": judge}).encode())):
@@ -212,6 +223,57 @@ def keep(judge, root, out):
         for d in dst:
             d.close()
     print(f"{out}: {counts}")
+
+
+FIX = """The attached image is a display equation cut from a scanned paper. An OCR system read it as this LaTeX:
+
+{latex}
+
+A reviewer compared the reading with the image and found these problems:
+
+{critique}
+
+Write the LaTeX that is exactly the mathematics in the image. Check each problem against the image yourself
+and change only what the image shows to be wrong; keep the rest of the reading as it is. Use plain LaTeX maths
+(no $ signs, no \\begin{{equation}}); several lines go in \\begin{{aligned}} ... \\end{{aligned}} with \\\\ between them.
+End with the corrected LaTeX alone in one ```latex fenced block.
+Answer from the image only; do not run any tools."""
+
+
+def fixes(fixer, judge, limit, jobs):
+    """The teacher's readings the judge failed, corrected by fixer (a Codex judge's command) from the crop and
+    the judge's critique: cases state/judges/fixed-<fixer>.jsonl, ids fixed-<fixer>/<key>, canonical LaTeX."""
+    rows = [json.loads(line) for line in (OUT / "taught.jsonl").read_text().splitlines()]
+    failed = [(c, a) for c in rows if (p := OUT / judge / (c["id"].replace("/", "__") + ".json")).exists()
+              and (a := json.loads(p.read_text()))["verdict"] == "wrong"][:limit or None]
+    with cf.ThreadPoolExecutor(jobs) as ex:
+        got = list(ex.map(lambda ca: fix(fixer, *ca), failed))
+    out = [{**c, "id": f"fixed-{fixer}/{c['id'].split('/', 1)[1]}", "latex": latex, "teacher_latex": c["latex"]}
+           for (c, _), latex in zip(failed, got) if latex]
+    (OUT / f"fixed-{fixer}.jsonl").write_text("".join(json.dumps(c) + "\n" for c in out))
+    print(f"{fixer}: {len(out)} of {len(failed)} failed readings corrected to LaTeX the grammar can say")
+
+
+def fix(fixer, case, verdict):
+    """fixer's canonical correction of one reading (cached in state/judges/<fixer>-fix/), or None."""
+    sys.path.insert(0, str(ROOT))
+    from equations.papers import canonical
+    path = OUT / f"{fixer}-fix" / (case["id"].replace("/", "__") + ".json")
+    if path.exists():
+        return json.loads(path.read_text())["latex"]
+    critique = verdict["answer"].split("\ncodex\n")[-1].strip()[-2500:]      # the judge's reply, not its header
+    prompt = FIX.format(latex=case["latex"], critique=critique)
+    cmd = [a.replace("{image}", case["image"]) for a in JUDGES[fixer]]
+    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
+    text = ANSI.sub("", r.stdout + r.stderr)
+    blocks = re.findall(r"```latex\s*\n(.*?)```", text, re.S)
+    if not blocks:
+        return None                                  # refused or rate-limited: not cached, asked again later
+    raw = blocks[-1].strip()
+    latex = canonical(raw, 3, 200)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"latex": latex, "raw": raw, "answer": text[-4000:]}))
+    return latex
 
 
 def score():
@@ -245,11 +307,19 @@ def main(argv):
     t = sub.add_parser("taught")
     t.add_argument("--root", default="state/equations/taught-v1")
     t.add_argument("--limit", type=int, default=0)
-    sub.add_parser("passed").add_argument("--judge", required=True, choices=list(JUDGES))
+    pa = sub.add_parser("passed")
+    pa.add_argument("--judge", required=True, choices=list(JUDGES))
+    pa.add_argument("--cases", default="taught", help="taught or fixed-<fixer>")
+    f = sub.add_parser("fix", help="correct the readings a judge failed")
+    f.add_argument("--fixer", required=True, choices=[j for j, c in JUDGES.items() if isinstance(c, list)])
+    f.add_argument("--judge", required=True, choices=list(JUDGES))
+    f.add_argument("--limit", type=int, default=0)
+    f.add_argument("--jobs", type=int, default=2)
     k = sub.add_parser("keep")
     k.add_argument("--judge", required=True, choices=list(JUDGES))
     k.add_argument("--root", default="state/equations/taught-v1")
     k.add_argument("--out", default="state/equations/taught-terra-v1")
+    k.add_argument("--fixed", nargs="*", default=[], help="fixers' case files, e.g. fixed-gpt-6.2-sol-high")
     r = sub.add_parser("run")
     r.add_argument("--judge", required=True, choices=list(JUDGES))
     r.add_argument("--jobs", type=int, default=4)
@@ -260,9 +330,11 @@ def main(argv):
     if a.command == "taught":
         taught(a.root, a.limit)
     elif a.command == "keep":
-        keep(a.judge, a.root, a.out)
+        keep(a.judge, a.root, a.out, a.fixed)
     elif a.command == "passed":
-        passed(a.judge)
+        passed(a.judge, a.cases)
+    elif a.command == "fix":
+        fixes(a.fixer, a.judge, a.limit, a.jobs)
     elif a.command == "cases":
         cases()
     elif a.command == "run":
