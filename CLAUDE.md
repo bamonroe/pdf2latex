@@ -71,6 +71,13 @@ and crops of those papers set as pages and cut where the layout detector boxes t
 http://review.bam) and reads back the notes they leave; ask for judgements there, not with images on disk.
 See `README.md` for usage.
 
+## Licensing of training data
+
+pdf2latex is a **non-commercial** personal project (owner, 2026-12-04: "I'm not selling this"). Data under
+non-commercial or research-use terms (Elsevier's open-archive user licence, RedPajama's arXiv copy, Cowles and
+NBER papers) may be trained on, but never redistributed; scripted fetching still follows each site's robots.txt
+and access rules.
+
 ## External tools & build pipelines — see `docs/tools.md`
 
 Tooling that isn't part of this repo's own build — external build pipelines, deploy scripts,
