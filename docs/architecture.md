@@ -762,7 +762,7 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
   italic text fonts have no Greek.
 - **Read formulas** (`typeset/readings.py`, `--equations`, from
   2026-11-21): each display-formula region is cut from the page at 300 dpi
-  and read by the equation reader (run6 since 2026-11-23) at its pieces' median size. A
+  and read by the equation reader (run10 since 2026-12-04; run6 before) at its pieces' median size. A
   reading is set as a display, scaled to the width of the region's ink
   (0.6–1.6 times, since the original's maths font and spacing are not ours)
   and centred on it. A region is read only if no other region covers more
@@ -1307,6 +1307,13 @@ corpus-reviewed 4.7%, 53%; 1982 7.4%, 31%; 1958 5.5%, 63%; 1984 8.5%, 43%; 1970 
 chosen on the synthetic validation, which kept improving, so the good 5k weights were not kept. run6 stays.
 The teacher's set was rebuilt from all 9,184 scanned pages (`taught-v2`, 2026-12-03: 9,314 kept of 14,442,
 from 256 papers) for run10 (`--mix taught2`, an eighth of crops, 10k steps: about three passes).
+run10 (2026-12-04, warm-started from run6 at lr 6e-5, warm-up 500, 10k steps, on Terra's 7,874 passes of
+`taught-v2`) is the default since 2026-12-04 (`run10/last.pt`, the 10k weights; its best.pt is the 5k ones, chosen
+on the synthetic validation). Token error and share exact at 10k against run6: corpus-reviewed 4.2%, 55% (4.1%,
+53%); 1982 4.8%, 46% (4.9%, 44%); 1958 3.5%, 74% (5.4%, 47%); 1984 9.1%, 40% (8.8%, 40%); 1970 2.1%, 62%
+(2.7%, 48%); Word-era 7.2%, 53% (12.6%, 47%); mean token error 5.1% against 6.4%. Real scanned crops,
+judge-checked, did what more synthetic data could not. Next: Terra's 1,416 failed readings corrected by Sol
+(`judge-readings.py fix`) and judged again, for a larger set.
 
 ## Equation test set
 
