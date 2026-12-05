@@ -42,7 +42,9 @@ class Stream(IterableDataset):
         rng = np.random.default_rng([self.start, i])
         items = data.mixed(self.roots, "train", self.vocab, self.start, (i, n), self.weights)
         for batch in data.batches(items, self.budget, rng=rng, tokens=self.tokens):
-            yield data.collate(batch)
+            images, *rest = data.collate(batch)
+            yield ((images * 255 + 0.5).astype(np.uint8), *rest)   # a quarter of the shared memory between
+                                                                   # processes (a container's /dev/shm is small)
 
 
 def sample(roots, vocab, n):
@@ -184,7 +186,8 @@ def step(model, opt, loss_fn, group, device, cfg, state):
         try:
             tokens = torch.as_tensor(tokens).to(device)
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
-                logits = model(torch.as_tensor(images).to(device), sizes, tokens[:, :-1])
+                x = torch.as_tensor(images).to(device)
+                logits = model(x.float() / 255 if x.dtype == torch.uint8 else x, sizes, tokens[:, :-1])
             loss = loss_fn(logits.float().reshape(-1, logits.shape[-1]), tokens[:, 1:].reshape(-1)) / len(group)
             loss.backward()
         except torch.OutOfMemoryError:                  # a batch too big for the GPU cap: skip it, carry on
@@ -227,7 +230,8 @@ def train(out, cfg, until=None, say=print):
     tests = {p.stem: bench.arrays(*bench.crops(p)) for p in SETS}
     stream = Stream(list(roots.values()), vocab, cfg["budget"], start=1000 * state["resumes"],
                     weights=[w for _, w in mix.values()], tokens=cfg["token_budget"])
-    loader = DataLoader(stream, batch_size=None, num_workers=cfg["workers"], prefetch_factor=4, persistent_workers=True)
+    loader = DataLoader(stream, batch_size=None, num_workers=cfg["workers"], prefetch_factor=4, persistent_workers=True,
+                        timeout=600)            # a worker that died fails the job rather than hanging it
     loss_fn = torch.nn.CrossEntropyLoss(ignore_index=PAD, label_smoothing=cfg["smoothing"])
     log, t0, seen, losses = open(out / "log.jsonl", "a"), time.time(), 0, []
     batches = iter(loader)
