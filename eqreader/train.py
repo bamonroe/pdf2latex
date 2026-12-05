@@ -24,7 +24,8 @@ from common.metrics import distance
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 DEFAULTS = {"budget": 500000, "accumulate": 4, "lr": 5e-4, "warmup": 2000, "steps": 150000, "eval_every": 5000,
             "eval_count": 250, "workers": 8, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real",
-            "token_budget": 6000, "init": ""}
+            "token_budget": 6000, "init": "", "dim": 256, "enc_layers": 4, "dec_layers": 4, "heads": 8}
+SHAPE = ("dim", "enc_layers", "dec_layers", "heads")     # the model's size, for a new model only
 SETS = sorted(Path(__file__).resolve().parents[1].glob("eqbench/sets/*.jsonl"))
 
 
@@ -103,7 +104,7 @@ def setup(out, roots, cfg):
         return model, ckpt, vocabs.Vocab(ckpt["tokens"])
     vocab = vocabs.Vocab.from_counts(vocabs.count(roots.values()))
     torch.manual_seed(cfg["seed"])
-    model = EquationReader(len(vocab))
+    model = EquationReader(len(vocab), **{k: cfg[k] for k in SHAPE})
     if cfg.get("init"):
         warm_start(model, vocab, cfg["init"])
     return model, None, vocab

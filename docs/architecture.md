@@ -1324,6 +1324,13 @@ plus the passed Sol and Astra corrections, 12,133 crops in all against run10's 7
 5.11% against 5.15% (corpus 4.3%, 1982 4.8%, 1958 3.7%, 1984 8.8%, 1970 2.1%, Word-era 7.0%), every set within one
 equation of run10. Half again as many judged real crops did not move the test sets, so run10 stays the default.
 
+run13 (2026-12-05, running) is a bigger reader trained from scratch: 512 wide with 8 encoder and 8 decoder layers,
+60.7M parameters against 8.9M, because run12 suggested the small reader is full (more real crops stopped helping, and
+a bigger real share, run11, cost it other styles). Measured on the GPU with a training-sized batch (8 crops 64×976,
+600 tokens), training needs 4.0 GB against 1.2 GB, and reading 0.6 GB against 0.2 GB. Phase one is `--mix long`
+(synthetic and arXiv equations, no real scans) at lr 3e-4, warm-up 4,000, 100k steps; phase two is to be `--mix
+taught3` from its best checkpoint, as run10 was from run6.
+
 ## Equation test set
 
 The equation reader is judged on scanned old papers and on the corpus's own

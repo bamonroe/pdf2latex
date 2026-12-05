@@ -186,3 +186,15 @@ urgency = "normal"
 order = 310
 created = 2026-12-04
 tags = ["equations"]
+
+[[task]]
+id = "bigger-reader"
+title = "Train a bigger equation reader (run13, 61M)"
+description = "run13: 512 wide, 8+8 layers, from scratch on --mix long (100k steps), then --mix taught3 from its best checkpoint (~10-20k steps, lr ~6e-5); score against run10 and make it the default if it wins."
+status = "in-progress"
+level = "task"
+category = "feature"
+urgency = "normal"
+order = 320
+created = 2026-12-05
+tags = ["equations"]
