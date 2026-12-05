@@ -62,6 +62,10 @@ instead (an image with the environment, the code and data pushed to a volume).
   `"profile": "NAME"` and give only what differs (usually `name`, `command`, `mounts`);
   your fields win, `env` merges, tags add up. Make or update one with `set_profile`;
   saving it again after a push moves its jobs to the new build.
+- **Sharing a runner:** a job that declares its size (`cpus`, `min_ram_gb`, and
+  `min_vram_gb`, or `"gpu": false` for CPU-only work) may run beside other sized jobs on
+  one machine; one that doesn't runs alone. Take the numbers from `show_job`'s `usage` of
+  a past run, with some headroom. Small jobs declared this way get through much sooner.
 - **Inputs** mount read-only. `verify: true` pins their hash at submission and blocks the
   job if they change before it starts. Reads and pulls never wait for running jobs.
 - **Outputs** replace their volume path when the job ends, even when it fails; what was
