@@ -8,6 +8,7 @@ for other work and pick up on either GPU. Jobs are tagged `personal` and run the
     python3 scripts/queue-train.py stage                       # push code, training data and run6 to the volume
     python3 scripts/queue-train.py submit run13a --chunks 10 --init run6 -- --mix grammar --dim 512 ...
     python3 scripts/queue-train.py submit run13a --chunks 10   # ten more chunks after the last one submitted
+    python3 scripts/queue-train.py submit run13b --chunks 8 --init run13a/2000 -- --lr 1e-4 ...   # from a chunk
     python3 scripts/queue-train.py pull run13a                 # the newest finished chunk to state/models/eqreader/
 """
 import argparse
@@ -88,9 +89,11 @@ def spec(run, end, prev, init, train_args, chunk_args):
     if prev:
         mounts.append({"volume": VOLUME, "path": f"eqreader/{run}/{prev}", "target": "/prev"})
     args = list(train_args) + ["--stop-at", str(end), *chunk_args]
-    if init:
-        mounts.append({"volume": VOLUME, "path": f"eqreader/init/{init}", "target": "/init"})
-        args += ["--init", "/init/best.pt"]
+    if init:                                    # a staged run's best.pt, or RUN/STEP: that chunk's last.pt
+        chunk = "/" in init
+        mounts.append({"volume": VOLUME, "path": f"eqreader/{init}" if chunk else f"eqreader/init/{init}",
+                       "target": "/init"})
+        args += ["--init", "/init/last.pt" if chunk else "/init/best.pt"]
     return {"name": f"pdf2latex {run} to step {end}", "image": IMAGE, "tags": ["personal"],
             "command": ["sh", "-c", RUN, "run", *args], "mounts": mounts, "min_vram_gb": 6, "cpus": 9, "min_ram_gb": 16,
             "retry_on_loss": True, "status": ["sh", "-c", "tail -c 600 /out/log.jsonl; ls -l /out"]}
@@ -134,7 +137,7 @@ def main():
     sb.add_argument("run")
     sb.add_argument("--chunks", type=int, default=10)
     sb.add_argument("--chunk", type=int, default=1000, help="steps per job")
-    sb.add_argument("--init", help="a staged run to start from (first chunk only)")
+    sb.add_argument("--init", help="a staged run, or RUN/STEP (a chunk's last.pt), to start from (first chunk only)")
     sb.add_argument("train_args", nargs="*", help="after --: equation-reader.py train options (first chunk only)")
     sub.add_parser("pull").add_argument("run")
     a = ap.parse_args()

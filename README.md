@@ -431,8 +431,12 @@ python3 scripts/queue-train.py stage                     # again after changing 
 python3 scripts/queue-train.py submit run13a --chunks 10 --init run6 -- --mix grammar --dim 512 \
     --enc-layers 8 --dec-layers 8 --lr 3e-4 --warmup 2000 --steps 10000 --gpu-mib 5000
 python3 scripts/queue-train.py submit run13a --chunks 10  # ten more, same options
+python3 scripts/queue-train.py submit run13b --chunks 10 --init run13a/2000 -- --lr 1e-4 ...  # a new run from a chunk
 python3 scripts/queue-train.py pull run13a                # newest finished chunk to state/models/eqreader/run13a
 ```
+
+`--init` takes a staged run (its `best.pt`) or `RUN/STEP`, a finished chunk (its `last.pt`): the new run gets
+its weights and a fresh optimizer, so its own `--lr` and schedule apply (a resumed run keeps the checkpoint's).
 
 `train` saves `last.pt` every `--save-every` steps (1,000) and stops at `--stop-at` (a chunk's end) without
 changing the learning-rate schedule, which `--steps` sets.
