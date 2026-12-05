@@ -24,7 +24,8 @@ from common.metrics import distance
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 DEFAULTS = {"budget": 500000, "accumulate": 4, "lr": 5e-4, "warmup": 2000, "steps": 150000, "eval_every": 5000,
             "eval_count": 250, "workers": 8, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real",
-            "token_budget": 6000, "init": "", "dim": 256, "enc_layers": 4, "dec_layers": 4, "heads": 8}
+            "token_budget": 6000, "init": "", "dim": 256, "enc_layers": 4, "dec_layers": 4, "heads": 8,
+            "save_every": 1000, "stop_at": 0}
 SHAPE = ("dim", "enc_layers", "dec_layers", "heads")     # the model's size, for a new model only
 SETS = sorted(Path(__file__).resolve().parents[1].glob("eqbench/sets/*.jsonl"))
 
@@ -200,7 +201,8 @@ def step(model, opt, loss_fn, group, device, cfg, state):
 
 
 def train(out, cfg, until=None, say=print):
-    """Train until cfg['steps'] or the time until (a timestamp) on the mix cfg['mix'] names (data.MIXES; a
+    """Train until cfg['steps'] (or cfg['stop_at'], the end of one resumable chunk; last.pt is saved every
+    cfg['save_every'] steps) or the time until (a timestamp) on the mix cfg['mix'] names (data.MIXES; a
     run from before mixes had the grammar's); returns the last state."""
     out = Path(out)
     ckpt_cfg = torch.load(out / "last.pt", map_location="cpu", weights_only=False)["config"] \
@@ -211,7 +213,8 @@ def train(out, cfg, until=None, say=print):
     roots = {name: root for name, (root, _) in mix.items()}
     model, ckpt, vocab = setup(out, roots, cfg)
     cfg = {**cfg, **(ckpt["config"] if ckpt else {}), "mix": cfg["mix"],
-           **{k: cfg[k] for k in ("steps", "workers", "gpu_mib", "budget", "token_budget")}}
+           **{k: cfg[k] for k in ("steps", "workers", "gpu_mib", "budget", "token_budget", "save_every", "stop_at",
+                                  "eval_every")}}
     device = prepare_device(cfg)
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=0.01)
@@ -228,7 +231,8 @@ def train(out, cfg, until=None, say=print):
     loss_fn = torch.nn.CrossEntropyLoss(ignore_index=PAD, label_smoothing=cfg["smoothing"])
     log, t0, seen, losses = open(out / "log.jsonl", "a"), time.time(), 0, []
     batches = iter(loader)
-    while state["step"] < cfg["steps"] and not (until and time.time() >= until):
+    end = min(cfg["steps"], cfg["stop_at"] or cfg["steps"])   # stop_at: where this chunk ends; steps: the schedule's
+    while state["step"] < end and not (until and time.time() >= until):
         loss, n = step(model, opt, loss_fn, [next(batches) for _ in range(cfg["accumulate"])], device, cfg, state)
         losses.append(loss)
         seen += n
@@ -240,6 +244,10 @@ def train(out, cfg, until=None, say=print):
             if state["best"] is None or mean < state["best"]:
                 state["best"] = mean
                 save(out / "best.pt", model, opt, vocab, cfg, state)
+            save(out / "last.pt", model, opt, vocab, cfg, state)
+        elif state["step"] % cfg["save_every"] == 0:
+            say(f"step {state['step']}: loss {sum(losses[-cfg['save_every']:]) / min(len(losses), cfg['save_every']):.4f}, "
+                f"{seen / (time.time() - t0):.0f} eq/s")
             save(out / "last.pt", model, opt, vocab, cfg, state)
     save(out / "last.pt", model, opt, vocab, cfg, state)
     return state

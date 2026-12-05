@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Train the equation reader on the GPU queue (gpu_queue, `gpuq`) in short resumable chunks.
+
+Each chunk is one queue job that resumes the run from the previous chunk's output, trains --chunk steps (saving
+last.pt every 1,000), and leaves the whole run directory as its output, so the queue can stop between chunks
+for other work and pick up on either GPU. Jobs are tagged `personal` and run the public PyTorch image.
+
+    python3 scripts/queue-train.py stage                       # push code, training data and run6 to the volume
+    python3 scripts/queue-train.py submit run13a --chunks 10 --init run6 -- --mix grammar --dim 512 ...
+    python3 scripts/queue-train.py submit run13a --chunks 10   # ten more chunks after the last one submitted
+    python3 scripts/queue-train.py pull run13a                 # the newest finished chunk to state/models/eqreader/
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STAGE = ROOT / "state" / "queue"
+VOLUME = "pdf2latex"
+IMAGE = "docker.io/pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime"
+CODE = ["eqreader", "eqbench", "common", "layoutbench", "lineocr", "scripts/equation-reader.py"]
+MIXES = ["grammar", "long", "taught3"]          # whose training sets stage pushes
+RUN = """set -e
+mkdir -p /w && for f in /code/*; do ln -s "$f" /w/; done && ln -s /data/state /w/state
+[ -d /prev ] && cp -a /prev/. /out/
+cd /w && exec python scripts/equation-reader.py train --out /out "$@"
+"""
+
+
+def gpuq(*args, stdin=None):
+    r = subprocess.run(["gpuq", *args], capture_output=True, text=True, input=stdin)
+    if r.returncode:
+        sys.exit(f"gpuq {' '.join(args[:2])}: {r.stdout}{r.stderr}")
+    return json.loads(r.stdout) if r.stdout.strip() else None
+
+
+def roots():
+    """The training sets of MIXES, as paths relative to the repository."""
+    code = ("from eqreader import data; print(' '.join(sorted({str(r) for m in %r for r, _ in data.MIXES[m].values()})))"
+            % MIXES)                                    # in the dev container, which has eqreader's imports
+    r = subprocess.run([str(ROOT / "scripts/dev.sh"), "run", "python3", "-c", code], capture_output=True, text=True,
+                       check=True, cwd=ROOT)
+    return r.stdout.split("\n")[-2].split()
+
+
+def link_tree(src, dst):
+    """dst as hard links to src's files (no copying; the queue store reads them like any files)."""
+    for path in src.rglob("*"):
+        if path.is_file() and "__pycache__" not in path.parts:
+            to = dst / path.relative_to(src)
+            to.parent.mkdir(parents=True, exist_ok=True)
+            if not to.exists():
+                os.link(path, to)
+
+
+def stage(init):
+    code = STAGE / "code"
+    shutil.rmtree(code, ignore_errors=True)
+    for name in CODE:
+        src = ROOT / name
+        if src.is_dir():
+            shutil.copytree(src, code / name, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            (code / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, code / name)
+    for root in roots() + ["state/eqbench"]:
+        link_tree(ROOT / root, STAGE / "data" / root)
+    print(gpuq("push", str(code), VOLUME, "eqreader/code", "--replace"))
+    print(gpuq("push", str(STAGE / "data"), VOLUME, "eqreader/data"))
+    for run in init:
+        print(gpuq("push", str(ROOT / "state/models/eqreader" / run / "best.pt"), VOLUME, f"eqreader/init/{run}/best.pt"))
+
+
+def submitted(run):
+    """{step: job id} of the chunks submitted for run (kept in state/queue/<run>.json)."""
+    path = STAGE / f"{run}.json"
+    return {int(k): v for k, v in json.loads(path.read_text()).items()} if path.exists() else {}
+
+
+def spec(run, end, prev, init, train_args, chunk_args):
+    mounts = [{"volume": VOLUME, "path": "eqreader/code", "target": "/code"},
+              {"volume": VOLUME, "path": "eqreader/data", "target": "/data"},
+              {"volume": VOLUME, "path": f"eqreader/{run}/{end}", "target": "/out", "output": True}]
+    if prev:
+        mounts.append({"volume": VOLUME, "path": f"eqreader/{run}/{prev}", "target": "/prev"})
+    args = list(train_args) + ["--stop-at", str(end), *chunk_args]
+    if init:
+        mounts.append({"volume": VOLUME, "path": f"eqreader/init/{init}", "target": "/init"})
+        args += ["--init", "/init/best.pt"]
+    return {"name": f"pdf2latex {run} to step {end}", "image": IMAGE, "tags": ["personal"],
+            "command": ["sh", "-c", RUN, "run", *args], "mounts": mounts, "min_vram_gb": 6,
+            "retry_on_loss": True, "status": ["sh", "-c", "tail -c 600 /out/log.jsonl; ls -l /out"]}
+
+
+def submit(run, chunks, chunk, init, train_args):
+    jobs = submitted(run)
+    if jobs and init:
+        sys.exit("init is for a run's first chunk only")
+    args_path = STAGE / f"{run}.args.json"
+    if not jobs:
+        args_path.parent.mkdir(parents=True, exist_ok=True)
+        args_path.write_text(json.dumps(train_args))
+    train_args = train_args or json.loads(args_path.read_text())
+    prev = max(jobs, default=0)
+    for _ in range(chunks):
+        end = prev + chunk
+        job = gpuq("submit", "-", stdin=json.dumps(spec(run, end, prev, None if prev else init, train_args, [])))
+        jobs[end] = job["id"]
+        print(f"{run} to step {end}: job {job['id']}")
+        prev = end
+    (STAGE / f"{run}.json").write_text(json.dumps(jobs, indent=1))
+
+
+def pull(run):
+    for end in sorted(submitted(run), reverse=True):
+        job = gpuq("show", submitted(run)[end])
+        if job.get("state") == "completed":
+            out = ROOT / "state/models/eqreader" / run
+            print(gpuq("pull", VOLUME, f"eqreader/{run}/{end}", str(out), "--overwrite"))
+            return
+    sys.exit(f"no finished chunk of {run} yet")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="command", required=True)
+    st = sub.add_parser("stage")
+    st.add_argument("--init", nargs="*", default=["run6"], help="runs whose best.pt to push for --init")
+    sb = sub.add_parser("submit")
+    sb.add_argument("run")
+    sb.add_argument("--chunks", type=int, default=10)
+    sb.add_argument("--chunk", type=int, default=1000, help="steps per job")
+    sb.add_argument("--init", help="a staged run to start from (first chunk only)")
+    sb.add_argument("train_args", nargs="*", help="after --: equation-reader.py train options (first chunk only)")
+    sub.add_parser("pull").add_argument("run")
+    a = ap.parse_args()
+    if a.command == "stage":
+        stage(a.init)
+    elif a.command == "submit":
+        submit(a.run, a.chunks, a.chunk, a.init, a.train_args)
+    else:
+        pull(a.run)
+
+
+if __name__ == "__main__":
+    main()

@@ -420,6 +420,23 @@ DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-rea
 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py read --cpu crop.png
 ```
 
+Training on the GPU queue (`gpu_queue`, the owner's one queue for both GPUs) goes in short chunks, so the queue
+can stop between them for other work and resume on either GPU. `scripts/queue-train.py` (on the host; needs `gpuq`)
+pushes the code, the training sets of the `grammar`, `long` and `taught3` mixes and run6's checkpoint to the
+`pdf2latex` volume, then submits chained jobs of `--chunk` steps (1,000 by default), each resuming the last one's
+output, in the public PyTorch image and tagged `personal`:
+
+```sh
+python3 scripts/queue-train.py stage                     # again after changing the code or the sets
+python3 scripts/queue-train.py submit run13a --chunks 10 --init run6 -- --mix grammar --dim 512 \
+    --enc-layers 8 --dec-layers 8 --lr 3e-4 --warmup 2000 --steps 10000 --gpu-mib 5000
+python3 scripts/queue-train.py submit run13a --chunks 10  # ten more, same options
+python3 scripts/queue-train.py pull run13a                # newest finished chunk to state/models/eqreader/run13a
+```
+
+`train` saves `last.pt` every `--save-every` steps (1,000) and stops at `--stop-at` (a chunk's end) without
+changing the learning-rate schedule, which `--steps` sets.
+
 `train` resumes `last.pt` when it is there and stops at `--steps` or
 `--until TIME`; `--mix real` (the default) trains on the grammar's and the real
 equations, `--mix grammar` on the grammar's only (a resumed run keeps its own);
