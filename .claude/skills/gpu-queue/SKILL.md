@@ -1,0 +1,80 @@
+---
+name: gpu-queue
+description: Run GPU jobs (training, inference, benchmarks) on Pickle or Potato through the gpu_queue MCP tools (one queue for both GPUs). Use when asked to run, queue, reorder, cancel or inspect GPU jobs; push or pull volume data; restore deleted volume files; or check which GPU is free.
+---
+
+# gpu_queue: one queue for Potato and Pickle
+
+One coordinator on Pickle (`http://pickle:8795`, dashboard `http://queue.bam`) queues jobs
+for every GPU and picks the machine; you don't choose a host URL. Use the
+`mcp__gpu_queue__*` tools (Claude Code and pi both have them registered). The full
+reference is `/services/gpu_queue/README.md` and `/services/gpu_queue/docs/mcp.md`.
+
+| Runner | GPU | Takes |
+| --- | --- | --- |
+| `potato` (work machine) | RTX 4070, 12 GB, faster | `academic` (preferred there) and `personal` jobs; never `consulting` or untagged |
+| `pickle` | RTX 2000 Ada, 16 GB, more RAM | anything |
+
+**pdf2latex is not academic work: don't tag it `academic`.** Untagged jobs run on Pickle
+only; tag a job `personal` to let it use Potato when Pickle is busy, or `consulting` to keep
+it off Potato for good. Which one this project uses is the owner's call: ask once, then
+note it in CLAUDE.md. Pin a host with `"runner": "pickle"` when you must (an image that
+exists only there, more RAM).
+
+**Don't start GPU work outside the queue** (e.g. a training run straight on the host):
+the queue can't see it and would put another job on the same GPU. Wrap it as a job
+instead (an image with the environment, the code and data pushed to a volume).
+
+## The loop
+
+1. `gpu_status`: who is online, free, busy (and with what), and the queue length.
+2. `push` the inputs from local paths into a volume (e.g. `pdf2latex`, path
+   `eqreader/inputs`). Only changed content is sent; don't push `.git`, credentials or caches.
+3. `submit_job` with a spec like the one below.
+4. `show_job` / `job_logs` / `job_status` (runs the spec's `status` hook in the container).
+5. `pull` the outputs to a local directory once the job has `completed`.
+
+```json
+{
+  "name": "eqreader run14",
+  "image": "localhost/pdf2latex-dev:local",
+  "command": ["python", "/in/scripts/equation-reader.py", "train", "--out", "/out"],
+  "mounts": [
+    {"volume": "pdf2latex", "path": "eqreader/inputs", "target": "/in", "verify": true},
+    {"volume": "pdf2latex", "path": "eqreader/run14", "target": "/out", "output": true}
+  ],
+  "pre": "test -s /in/run.py",
+  "post": "echo $GPU_QUEUE_EXIT_CODE > /out/exit.txt",
+  "status": ["ls", "-l", "/out"],
+  "min_vram_gb": 8
+}
+```
+
+- **Images** need `/bin/sh` and must exist on the host that runs the job or be pullable.
+  A `localhost/…` image built on Pickle is not on Potato: build it on both, push it to a
+  registry, or pin the job to the host that has it. Runners use rootless **Podman**, which
+  doesn't see Docker's images: copy one over with
+  `docker save IMAGE | podman load` (and on Potato, over ssh).
+- **Inputs** mount read-only. `verify: true` pins their hash at submission and blocks the
+  job if they change before it starts. Reads and pulls never wait for running jobs.
+- **Outputs** replace their volume path when the job ends, even when it fails; what was
+  there goes to recovery. While a job runs, pushes into its output path are refused.
+- **Chaining:** a job whose input is an earlier unfinished job's output waits for it, so
+  you can submit a pipeline at once.
+- Run a small smoke job before an expensive one. `max_output_gb` caps what a job may
+  write; `retry_on_loss` re-queues it if its host goes offline.
+- Never put secrets in a spec: it is stored and shown on the dashboard.
+
+## Managing the queue
+
+- `list_jobs`; each queued job says why it waits. `reorder_jobs`, `set_job_priority`,
+  `set_job_tags`, `cancel_job`.
+- `list_files`, `list_volumes`, `delete_path` (to recovery), `list_recovery`, `restore`.
+  `purge_recovery` deletes for good: only when the owner asked.
+- Tags and rules (`list_tags`, `list_rules`, `create_tag`, `set_rule`, …) are the owner's
+  placement policy. Don't change them unless asked.
+
+## From a script
+
+`gpuq` is the same client on the command line (`gpuq help`; README.md -> From a script in
+/services/gpu_queue): `gpuq push`, `gpuq submit job.json`, `gpuq wait ID`, `gpuq pull`.
