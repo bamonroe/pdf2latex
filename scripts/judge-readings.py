@@ -195,14 +195,14 @@ def keep(judge, root, out, fixed=()):
     sys.path.insert(0, str(ROOT))
     from common.shards import samples, shards
     ok = set((OUT / f"taught-passed-{judge}.txt").read_text().split())
-    better = {}                                          # key: (corrected LaTeX, fixer)
+    better = {}                                          # key: (corrected LaTeX, fixer, the reading it corrected)
     for name in fixed:
         good = set((OUT / f"{name}-passed-{judge}.txt").read_text().split())
         for line in (OUT / f"{name}.jsonl").read_text().splitlines():
             c = json.loads(line)
             key = c["id"].split("/", 1)[1]
             if key in good and key not in ok:
-                better.setdefault(key, (c["latex"], name.removeprefix("fixed-")))
+                better.setdefault(key, (c["latex"], name.removeprefix("fixed-"), c.get("teacher_latex")))
     counts = {}
     for split in ("train", "val"):
         (ROOT / out / split).mkdir(parents=True, exist_ok=True)
@@ -210,7 +210,7 @@ def keep(judge, root, out, fixed=()):
         dst = [tarfile.open(ROOT / out / split / f"{i}.tar", "w") for i in range(n)]
         for tar in shards(ROOT / root, split):
             for key, png, meta in samples(tar):
-                if key in better:
+                if key in better and better[key][2] in (None, meta["latex"]):   # same crop as was corrected
                     meta = {**meta, "latex": better[key][0], "fixed_by": better[key][1]}
                 elif key not in ok:
                     continue

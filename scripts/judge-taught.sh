@@ -3,6 +3,7 @@
 # waiting out Codex's usage limit (a one-word probe every 15 minutes), then keep the passed ones as a training
 # set and, given a run directory, train the equation reader on it. Run on the host (systemd-run, see README).
 #   scripts/judge-taught.sh JUDGE TAUGHT_ROOT KEPT_ROOT [MIX RUN_DIR]   (TAUGHT_ROOT: the set taught.jsonl came from)
+# FIXED="fixed-gpt-6.2-sol-high ..." in the environment also keeps the judge-passed corrections of those fixers.
 set -u
 judge=$1 taught=$2 kept=$3 mix=${4:-} run=${5:-}
 log=state/logs/judge-taught-terra.log
@@ -19,7 +20,7 @@ while [ "$(answered)" -lt "$total" ]; do
     python3 scripts/judge-readings.py run --judge "$judge" --cases taught --jobs 2 >> $log 2>&1
 done
 python3 scripts/judge-readings.py passed --judge "$judge" >> $log 2>&1
-python3 scripts/judge-readings.py keep --judge "$judge" --root "$taught" --out "$kept" >> $log 2>&1
+python3 scripts/judge-readings.py keep --judge "$judge" --root "$taught" --out "$kept" --fixed ${FIXED:-} >> $log 2>&1
 [ -n "$run" ] && DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py train \
     --out "$run" --init state/models/eqreader/run6/best.pt --mix "$mix" --lr 6e-5 --warmup 500 --steps 10000 \
     > "state/logs/eqreader-$(basename "$run").log" 2>&1
