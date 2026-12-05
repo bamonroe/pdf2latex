@@ -53,7 +53,9 @@ instead (an image with the environment, the code and data pushed to a volume).
   Push your own image to the queue's registry on Pickle, which every host pulls from:
   `podman build -t pickle.bam.net:5000/NAME:TAG . && podman push pickle.bam.net:5000/NAME:TAG`
   (a Docker-built image: `docker save IMAGE | podman load`, tag it, push it). A
-  `localhost/…` image exists only where it was built. Runners use rootless **Podman**,
+  `localhost/…` image exists only where it was built. Or `push` the folder (Containerfile and what it
+  copies) to a volume and call `build_image`: it builds on Pickle, pushes, and can point a
+  profile at the new build (`show_build` follows it). Runners use rootless **Podman**,
   which doesn't see Docker's images.
 - **Profiles** (`list_profiles`) hold the defaults a kind of job shares: the image pinned
   to one build, env, `pre`/`post`, `status`, `min_vram_gb`, tags. Submit with
