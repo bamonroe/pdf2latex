@@ -62,6 +62,10 @@ instead (an image with the environment, the code and data pushed to a volume).
   you can submit a pipeline at once.
 - Run a small smoke job before an expensive one. `max_output_gb` caps what a job may
   write; `retry_on_loss` re-queues it if its host goes offline.
+- **Holding work back:** `"paused": true` queues a job that waits until `resume_job`;
+  `"not_before": "23:00"` starts it tonight; `"window": {"from": "23:00", "until": "07:00"}`
+  lets it start only at night. Held jobs keep their place but never block the jobs behind
+  them. `pause_job` / `schedule_job` change a queued job.
 - Never put secrets in a spec: it is stored and shown on the dashboard.
 
 ## Managing the queue
