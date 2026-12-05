@@ -15,11 +15,9 @@ reference is `/services/gpu_queue/README.md` and `/services/gpu_queue/docs/mcp.m
 | `potato` (work machine) | RTX 4070, 12 GB, faster | `academic` (preferred there) and `personal` jobs; never `consulting` or untagged |
 | `pickle` | RTX 2000 Ada, 16 GB, more RAM | anything |
 
-**pdf2latex is not academic work: don't tag it `academic`.** Untagged jobs run on Pickle
-only; tag a job `personal` to let it use Potato when Pickle is busy, or `consulting` to keep
-it off Potato for good. Which one this project uses is the owner's call: ask once, then
-note it in CLAUDE.md. Pin a host with `"runner": "pickle"` when you must (an image that
-exists only there, more RAM).
+**Tag every pdf2latex job `personal`** (the owner's decision, 2026-12-05). It may then run
+on Potato when Pickle is busy, though it prefers Pickle. Never tag it `academic`. Pin a host
+with `"runner": "pickle"` when you must (an image that exists only there, more RAM).
 
 **Don't start GPU work outside the queue** (e.g. a training run straight on the host):
 the queue can't see it and would put another job on the same GPU. Wrap it as a job
@@ -39,6 +37,7 @@ instead (an image with the environment, the code and data pushed to a volume).
   "name": "eqreader run14",
   "image": "localhost/pdf2latex-dev:local",
   "command": ["python", "/in/scripts/equation-reader.py", "train", "--out", "/out"],
+  "tags": ["personal"],
   "mounts": [
     {"volume": "pdf2latex", "path": "eqreader/inputs", "target": "/in", "verify": true},
     {"volume": "pdf2latex", "path": "eqreader/run14", "target": "/out", "output": true}
