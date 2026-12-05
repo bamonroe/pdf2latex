@@ -1333,6 +1333,9 @@ at lr 3e-4 (warm-up 4,000) it trained at 17 equations a second but did not learn
 25% and 2.5 by step 5,000), so it was stopped. run13a starts again with a head start: the convolutional front end,
 the same shape at any size, copied from run6 (`warm_start` now copies only the tensors whose shapes match), and the
 grammar's simple equations first (`--mix grammar`, 10k steps); then `--mix long` from it, then `--mix taught3`.
+On the GPU queue in 1,000-step chunks its loss fell to 3.51 and 2.94 by step 2,000, the end of the warm-up, then rose
+to 3.92 and 3.99 at the full lr of 3e-4: the 61M reader is unstable at the rate the small one trains at. It was stopped
+at step 4,000, and run13b starts from its step-2,000 weights with a fresh optimizer at lr 1e-4 (warm-up 500).
 
 ## Equation test set
 
