@@ -92,7 +92,7 @@ def spec(run, end, prev, init, train_args, chunk_args):
         mounts.append({"volume": VOLUME, "path": f"eqreader/init/{init}", "target": "/init"})
         args += ["--init", "/init/best.pt"]
     return {"name": f"pdf2latex {run} to step {end}", "image": IMAGE, "tags": ["personal"],
-            "command": ["sh", "-c", RUN, "run", *args], "mounts": mounts, "min_vram_gb": 6,
+            "command": ["sh", "-c", RUN, "run", *args], "mounts": mounts, "min_vram_gb": 6, "cpus": 9, "min_ram_gb": 16,
             "retry_on_loss": True, "status": ["sh", "-c", "tail -c 600 /out/log.jsonl; ls -l /out"]}
 
 
