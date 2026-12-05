@@ -82,7 +82,10 @@ def submitted(run):
     return {int(k): v for k, v in json.loads(path.read_text()).items()} if path.exists() else {}
 
 
-def spec(run, end, prev, init, train_args, chunk_args):
+SIZE = {"min_vram_gb": 6, "cpus": 9, "min_ram_gb": 16}   # declared only with --share: a declared job can share a runner
+
+
+def spec(run, end, prev, init, train_args, chunk_args, share=False):
     mounts = [{"volume": VOLUME, "path": "eqreader/code", "target": "/code"},
               {"volume": VOLUME, "path": "eqreader/data", "target": "/data"},
               {"volume": VOLUME, "path": f"eqreader/{run}/{end}", "target": "/out", "output": True}]
@@ -95,11 +98,11 @@ def spec(run, end, prev, init, train_args, chunk_args):
                        "target": "/init"})
         args += ["--init", "/init/last.pt" if chunk else "/init/best.pt"]
     return {"name": f"pdf2latex {run} to step {end}", "image": IMAGE, "tags": ["personal"],
-            "command": ["sh", "-c", RUN, "run", *args], "mounts": mounts, "min_vram_gb": 6, "cpus": 9, "min_ram_gb": 16,
+            "command": ["sh", "-c", RUN, "run", *args], "mounts": mounts, **(SIZE if share else {}),
             "retry_on_loss": True, "status": ["sh", "-c", "tail -c 600 /out/log.jsonl; ls -l /out"]}
 
 
-def submit(run, chunks, chunk, init, train_args):
+def submit(run, chunks, chunk, init, train_args, share=False):
     jobs = submitted(run)
     if jobs and init:
         sys.exit("init is for a run's first chunk only")
@@ -111,7 +114,7 @@ def submit(run, chunks, chunk, init, train_args):
     prev = max(jobs, default=0)
     for _ in range(chunks):
         end = prev + chunk
-        job = gpuq("submit", "-", stdin=json.dumps(spec(run, end, prev, None if prev else init, train_args, [])))
+        job = gpuq("submit", "-", stdin=json.dumps(spec(run, end, prev, None if prev else init, train_args, [], share)))
         jobs[end] = job["id"]
         print(f"{run} to step {end}: job {job['id']}")
         prev = end
@@ -138,13 +141,14 @@ def main():
     sb.add_argument("--chunks", type=int, default=10)
     sb.add_argument("--chunk", type=int, default=1000, help="steps per job")
     sb.add_argument("--init", help="a staged run, or RUN/STEP (a chunk's last.pt), to start from (first chunk only)")
+    sb.add_argument("--share", action="store_true", help="declare the job's size so it may share a runner's GPU")
     sb.add_argument("train_args", nargs="*", help="after --: equation-reader.py train options (first chunk only)")
     sub.add_parser("pull").add_argument("run")
     a = ap.parse_args()
     if a.command == "stage":
         stage(a.init)
     elif a.command == "submit":
-        submit(a.run, a.chunks, a.chunk, a.init, a.train_args)
+        submit(a.run, a.chunks, a.chunk, a.init, a.train_args, a.share)
     else:
         pull(a.run)
 
