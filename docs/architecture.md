@@ -1324,12 +1324,15 @@ plus the passed Sol and Astra corrections, 12,133 crops in all against run10's 7
 5.11% against 5.15% (corpus 4.3%, 1982 4.8%, 1958 3.7%, 1984 8.8%, 1970 2.1%, Word-era 7.0%), every set within one
 equation of run10. Half again as many judged real crops did not move the test sets, so run10 stays the default.
 
-run13 (2026-12-05, running) is a bigger reader trained from scratch: 512 wide with 8 encoder and 8 decoder layers,
+run13 (2026-12-05) is a bigger reader trained from scratch: 512 wide with 8 encoder and 8 decoder layers,
 60.7M parameters against 8.9M, because run12 suggested the small reader is full (more real crops stopped helping, and
 a bigger real share, run11, cost it other styles). Measured on the GPU with a training-sized batch (8 crops 64×976,
-600 tokens), training needs 4.0 GB against 1.2 GB, and reading 0.6 GB against 0.2 GB. Phase one is `--mix long`
-(synthetic and arXiv equations, no real scans) at lr 3e-4, warm-up 4,000, 100k steps; phase two is to be `--mix
-taught3` from its best checkpoint, as run10 was from run6.
+600 tokens), training needs 4.0 GB against 1.2 GB, and reading 0.6 GB against 0.2 GB. Started from nothing on `--mix long`
+at lr 3e-4 (warm-up 4,000) it trained at 17 equations a second but did not learn to read: token error 98% at step
+5,000 and 89% at 10,000, its loss rising from 3.86 to 4.39 (the small reader from scratch, on the grammar alone, was at
+25% and 2.5 by step 5,000), so it was stopped. run13a starts again with a head start: the convolutional front end,
+the same shape at any size, copied from run6 (`warm_start` now copies only the tensors whose shapes match), and the
+grammar's simple equations first (`--mix grammar`, 10k steps); then `--mix long` from it, then `--mix taught3`.
 
 ## Equation test set
 
