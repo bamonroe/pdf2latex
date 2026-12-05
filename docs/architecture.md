@@ -1318,6 +1318,11 @@ run11 (2026-12-04) is run10 with the judge-passed crops at a fifth of the mix (`
 eighth, about five passes over them. It does not help: mean token error over the six test sets 6.3% against run10's
 5.2%, nearly all from the Word-era set (13.5% from 7.2%; exact 50% from 53%) and the 1982 one (5.5% from 4.8%);
 corpus papers 4.1% (exact 58% from 55%), the rest within a point. An eighth stays the weight, and run10 the default.
+run12 (2026-12-05) is run10 trained on `taught-terra-v3` (`--mix taught3`): Terra's passes over `taught-v3`, which
+adds the teacher's readings of the Pacific Journal of Mathematics pilot (183 papers, 1951–1996, about 3,500 readings),
+plus the passed Sol and Astra corrections, 12,133 crops in all against run10's 7,874. It ties run10: mean token error
+5.11% against 5.15% (corpus 4.3%, 1982 4.8%, 1958 3.7%, 1984 8.8%, 1970 2.1%, Word-era 7.0%), every set within one
+equation of run10. Half again as many judged real crops did not move the test sets, so run10 stays the default.
 
 ## Equation test set
 
