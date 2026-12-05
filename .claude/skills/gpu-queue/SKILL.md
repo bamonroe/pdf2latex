@@ -50,10 +50,16 @@ instead (an image with the environment, the code and data pushed to a volume).
 ```
 
 - **Images** need `/bin/sh` and must exist on the host that runs the job or be pullable.
-  A `localhost/…` image built on Pickle is not on Potato: build it on both, push it to a
-  registry, or pin the job to the host that has it. Runners use rootless **Podman**, which
-  doesn't see Docker's images: copy one over with
-  `docker save IMAGE | podman load` (and on Potato, over ssh).
+  Push your own image to the queue's registry on Pickle, which every host pulls from:
+  `podman build -t pickle.bam.net:5000/NAME:TAG . && podman push pickle.bam.net:5000/NAME:TAG`
+  (a Docker-built image: `docker save IMAGE | podman load`, tag it, push it). A
+  `localhost/…` image exists only where it was built. Runners use rootless **Podman**,
+  which doesn't see Docker's images.
+- **Profiles** (`list_profiles`) hold the defaults a kind of job shares: the image pinned
+  to one build, env, `pre`/`post`, `status`, `min_vram_gb`, tags. Submit with
+  `"profile": "NAME"` and give only what differs (usually `name`, `command`, `mounts`);
+  your fields win, `env` merges, tags add up. Make or update one with `set_profile`;
+  saving it again after a push moves its jobs to the new build.
 - **Inputs** mount read-only. `verify: true` pins their hash at submission and blocks the
   job if they change before it starts. Reads and pulls never wait for running jobs.
 - **Outputs** replace their volume path when the job ends, even when it fails; what was
