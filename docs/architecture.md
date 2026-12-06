@@ -1341,6 +1341,12 @@ the grammar (warm-up 1,000) asked whether width or depth was to blame. At step 6
 4+4, lr 5e-4) had loss 2.15 and token error 47%; twice as wide (512, 4+4, 31M parameters, lr 3e-4) 1.90 and 39%,
 the best and still 33 equations a second; twice as deep (256, 8+8, lr 3e-4) 2.61 and 67%. Depth is what slows and,
 with the width, stalls the reader, so the bigger reader grows wide, not deep: the wide run goes on to 10,000 steps.
+It reached token error 20% on the grammar at step 10,000 and continues as run14 on `--mix long` (lr 3e-4, warm-up
+500, 500-step chunks on pickle): 39% at step 2,000 and 26% at 4,000, the scanned test sets at 15-26% (run10, after
+far longer training, 2-9%). deep2 asked whether the deep 61M reader could train with a gentler recipe: from nothing
+on the grammar at lr 1e-4, warm-up 6,000, 8 batches a step and `--deep-init` (residual projections shrunk by
+1/sqrt(2 x layers)). It did: loss 3.01 and token error 94% at step 2,000, then 2.58 and 56% at 4,000, past where
+run13a turned and ahead of the small (76%) and wide (69%) readers at that step, so the depth was a recipe problem.
 
 ## Equation test set
 
