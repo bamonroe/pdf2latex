@@ -25,7 +25,7 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 DEFAULTS = {"budget": 500000, "accumulate": 4, "lr": 5e-4, "warmup": 2000, "steps": 150000, "eval_every": 5000,
             "eval_count": 250, "workers": 8, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real",
             "token_budget": 6000, "init": "", "dim": 256, "enc_layers": 4, "dec_layers": 4, "heads": 8,
-            "save_every": 1000, "stop_at": 0}
+            "save_every": 1000, "deep_init": 0, "stop_at": 0}
 SHAPE = ("dim", "enc_layers", "dec_layers", "heads")     # the model's size, for a new model only
 SETS = sorted(Path(__file__).resolve().parents[1].glob("eqbench/sets/*.jsonl"))
 
@@ -108,9 +108,24 @@ def setup(out, roots, cfg):
     vocab = vocabs.Vocab.from_counts(vocabs.count(roots.values()))
     torch.manual_seed(cfg["seed"])
     model = EquationReader(len(vocab), **{k: cfg[k] for k in SHAPE})
+    if cfg.get("deep_init"):
+        scale_residuals(model)
     if cfg.get("init"):
         warm_start(model, vocab, cfg["init"])
     return model, None, vocab
+
+
+def scale_residuals(model):
+    """A new deep reader's layers start quieter (GPT-2's scheme): every projection that writes into the residual
+    stream (attention outputs and the feed-forward's second layer) is shrunk by 1 / sqrt(2 * its stack's depth),
+    so the stack starts close to the identity rather than adding up dozens of full-size updates."""
+    with torch.no_grad():
+        for stack in (model.encoder.layers, model.decoder.layers):
+            scale = (2 * len(stack)) ** -0.5
+            for layer in stack:
+                for name, weight in layer.named_parameters():
+                    if name.endswith(("out_proj.weight", "linear2.weight")):
+                        weight.mul_(scale)
 
 
 def warm_start(model, vocab, path):
