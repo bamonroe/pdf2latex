@@ -105,6 +105,14 @@ owner says which to keep (ask before deleting any; deletes go to recovery).
   `set_job_tags`, `cancel_job`.
 - `list_files`, `list_volumes`, `delete_path` (to recovery), `list_recovery`, `restore`.
   `purge_recovery` deletes for good: only when the owner asked.
+- **Paused jobs.** The queue never pauses a job by itself: a paused job was paused on purpose
+  by the owner or an agent (`show_job` gives `paused_by`). Never cancel a job someone else
+  paused without asking the owner first; the queue refuses, and `even_if_paused`
+  (`gpuq cancel ID --even-if-paused`) is only for after the owner has said yes. If a paused
+  job looks unneeded, tell the owner and let them decide.
+- `"resumable": true` makes a job save into its output on SIGTERM and carry on from that save
+  when it starts again, so `move_job` (`gpuq move ID RUNNER`) can shift it to another machine
+  without losing progress (/services/gpu_queue/README.md, "Moving a job to another machine").
 - Tags and rules (`list_tags`, `list_rules`, `create_tag`, `set_rule`, …) are the owner's
   placement policy. Don't change them unless asked.
 
