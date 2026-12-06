@@ -56,6 +56,11 @@ MIXES["taught2"] = {**MIXES["long"], **{name: (root, 4) for name, root in TAUGHT
 MIXES["taught2x"] = {**MIXES["long"], **{name: (root, 8) for name, root in TAUGHT2.items()}}  # a fifth (run11)
 TAUGHT3 = {"taught": "state/equations/taught-terra-v3"}   # the same from taught-v3 (with the Pacific J. Math pilot)
 MIXES["taught3"] = {**MIXES["long"], **{name: (root, 4) for name, root in TAUGHT3.items()}}  # an eighth (run12)
+# the full grammar (equations.py build --full: the whole symbol table in a long tail, built on the queue by
+# scripts/queue-sets.py) in the grammar's place, so the reader sees every symbol in every look (2026-12-06)
+FULL = {f"full-{r}": f"state/equations/full-{r}-v1" for r in ROOTS}
+MIXES["longfull"] = {**{k: v for k, v in MIXES["long"].items() if k not in ROOTS}, **{n: (r, 1) for n, r in FULL.items()}}
+MIXES["taught3full"] = {**MIXES["longfull"], **{name: (root, 4) for name, root in TAUGHT3.items()}}
 EM = 28                   # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,

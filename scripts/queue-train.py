@@ -45,7 +45,7 @@ CODE_MOUNTS = [{"volume": CODE_VOLUME, "path": "train", "target": "/code"},
                {"volume": DATA, "path": "state", "target": "/data/state"}]
 IMAGE = "docker.io/pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime"
 CODE = ["eqreader", "eqbench", "common", "layoutbench", "lineocr", "scripts/equation-reader.py"]
-MIXES = ["grammar", "long", "taught3"]          # whose training sets stage pushes
+MIXES = ["grammar", "long", "taught3", "longfull", "taught3full"]          # whose training sets stage pushes
 RUN = """set -e
 mkdir -p /w && for f in /code/*; do ln -s "$f" /w/; done && ln -s /data/state /w/state
 [ -d /prev ] && cp -a /prev/. /out/
