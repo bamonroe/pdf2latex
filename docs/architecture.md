@@ -1347,6 +1347,9 @@ far longer training, 2-9%). deep2 asked whether the deep 61M reader could train 
 on the grammar at lr 1e-4, warm-up 6,000, 8 batches a step and `--deep-init` (residual projections shrunk by
 1/sqrt(2 x layers)). It did: loss 3.01 and token error 94% at step 2,000, then 2.58 and 56% at 4,000, past where
 run13a turned and ahead of the small (76%) and wide (69%) readers at that step, so the depth was a recipe problem.
+At step 6,000 it was at 21% (the wide reader 39% there, and 20% only at 10,000), so the deep reader is the one carried
+on (2026-12-06): run14 stopped at step 6,000 of the real crops (kept in the volume as a fallback), and run15 starts
+from deep2's step 8,000 on `--mix long` with the same gentle recipe (lr 1e-4, warm-up 1,000, 8 batches a step).
 
 ## Equation test set
 
