@@ -1336,6 +1336,11 @@ grammar's simple equations first (`--mix grammar`, 10k steps); then `--mix long`
 On the GPU queue in 1,000-step chunks its loss fell to 3.51 and 2.94 by step 2,000, the end of the warm-up, then rose
 to 3.92 and 3.99 at the full lr of 3e-4: the 61M reader is unstable at the rate the small one trains at. It was stopped
 at step 4,000, and run13b starts from its step-2,000 weights with a fresh optimizer at lr 1e-4 (warm-up 500).
+run13b did no better (loss 3.05 to 3.49 over 6,000 steps, token error 89%), so three short runs from nothing on
+the grammar (warm-up 1,000) asked whether width or depth was to blame. At step 6,000 the small reader (256 wide,
+4+4, lr 5e-4) had loss 2.15 and token error 47%; twice as wide (512, 4+4, 31M parameters, lr 3e-4) 1.90 and 39%,
+the best and still 33 equations a second; twice as deep (256, 8+8, lr 3e-4) 2.61 and 67%. Depth is what slows and,
+with the width, stalls the reader, so the bigger reader grows wide, not deep: the wide run goes on to 10,000 steps.
 
 ## Equation test set
 
