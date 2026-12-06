@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "full-grammar"
+title = "Full equation grammar: every symbol-table entry in a long tail"
+description = "equations.py build --full; sets full-<renderer>-v1 built as CPU queue jobs (queue-sets.py); mixes longfull and taught3full."
+status = "finished"
+level = "task"
+parent = "read-equations"
+category = "feature"
+created = 2026-12-06
+completed = 2026-12-06
+tags = []
+
+[[task]]
 id = "equation-judge"
 title = "Find a big model that judges equation readings as the owner does"
 description = "To catch the teacher's small errors without the owner checking every crop. On the 75 owner-judged readings (scratch/judge-test/results.md): Kimi K3 (Zen) agrees on 59, Claude 58, GPT-6.1 Terra 55 (lets through 1 wrong of 23, the fewest), Sol 54. Codex is the judge of choice (owner's subscription, not per call). Terra pilot 2026-12-03: 250 of the first 300 taught-v1 readings passed; 10 passed ones checked by eye all had right maths; about 13 min per 300 at 2 at a time. Running the rest. Next: a taught set of what Terra passes and a reader run on it (equation-reader-teacher)."

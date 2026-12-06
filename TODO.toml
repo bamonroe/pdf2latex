@@ -198,3 +198,16 @@ urgency = "normal"
 order = 320
 created = 2026-12-05
 tags = ["equations"]
+
+[[task]]
+id = "pjm-teacher"
+title = "Teacher-read the 869 new Pacific J. Math papers on the queue"
+description = "Corpus ingest, page kinds, PaddleOCR-VL teacher as queue jobs, then Terra judging, into a taught-v4 set."
+status = "active"
+level = "task"
+parent = "read-equations"
+category = "feature"
+urgency = "normal"
+order = 330
+created = 2026-12-06
+tags = []
