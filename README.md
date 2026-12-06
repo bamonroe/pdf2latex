@@ -438,7 +438,10 @@ python3 scripts/queue-train.py pull run13a                # newest finished chun
 `--init` takes a staged run (its `best.pt`) or `RUN/STEP`, a finished chunk (its `last.pt`): the new run gets
 its weights and a fresh optimizer, so its own `--lr` and schedule apply (a resumed run keeps the checkpoint's).
 Jobs run alone on a runner; `--share` declares their size (9 cores, 16 GB RAM, 6 GB VRAM) so they may share one, and
-`--runner pickle` (or `potato`) pins them to one machine. `train --deep-init 1` starts a new deep reader with its
+`--runner pickle` (or `potato`) pins them to one machine. `score RUN/STEP` (a chunk in the volume) or `score RUN` (a local run in
+`state/models/eqreader`, its `--file`, `last.pt` by default, pushed first) scores a model on the test sets as a
+queue job, the same as `equation-reader.py score`, into the volume's `eqreader/scores/<name>/score.json`, which
+`gpuq pull pdf2latex eqreader/scores/<name> state/scores/<name>` fetches. `train --deep-init 1` starts a new deep reader with its
 residual projections shrunk by 1/sqrt(2 × layers), and `--accumulate N` sets the batches per optimizer step (4).
 
 `train` saves `last.pt` every `--save-every` steps (1,000) and stops at `--stop-at` (a chunk's end) without

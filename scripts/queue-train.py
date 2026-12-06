@@ -10,6 +10,7 @@ for other work and pick up on either GPU. Jobs are tagged `personal` and run the
     python3 scripts/queue-train.py submit run13a --chunks 10   # ten more chunks after the last one submitted
     python3 scripts/queue-train.py submit run13b --chunks 8 --init run13a/2000 -- --lr 1e-4 ...   # from a chunk
     python3 scripts/queue-train.py pull run13a                 # the newest finished chunk to state/models/eqreader/
+    python3 scripts/queue-train.py score run15/10000           # score a chunk (or a local run: score run10) on the test sets
 """
 import argparse
 import json
@@ -74,6 +75,32 @@ def stage(init):
     print(gpuq("push", str(STAGE / "data"), VOLUME, "eqreader/data"))
     for run in init:
         print(gpuq("push", str(ROOT / "state/models/eqreader" / run / "best.pt"), VOLUME, f"eqreader/init/{run}/best.pt"))
+
+
+SCORE = """set -e
+mkdir -p /w && for f in /code/*; do ln -s "$f" /w/; done && ln -s /data/state /w/state
+cd /w && python scripts/equation-reader.py score --model "/model/$1" > /out/score.json && cat /out/score.json
+"""
+
+
+def score(target, file, runner=None):
+    """A queue job scoring a model on the test sets (equation-reader.py score) into eqreader/scores/<name>/score.json:
+    target is RUN/STEP, a chunk in the volume, or RUN, a local run in state/models/eqreader whose FILE is pushed."""
+    if "/" in target:
+        path = f"eqreader/{target}"
+    else:
+        path = f"eqreader/init/{target}"
+        print(gpuq("push", str(ROOT / "state/models/eqreader" / target / file), VOLUME, f"{path}/{file}"))
+    name = f"{target.replace('/', '-')}-{Path(file).stem}"
+    job = {"name": f"pdf2latex score {target} {file}", "image": IMAGE, "tags": ["personal"],
+           "command": ["sh", "-c", SCORE, "score", file],
+           "mounts": [{"volume": VOLUME, "path": "eqreader/code", "target": "/code"},
+                      {"volume": VOLUME, "path": "eqreader/data", "target": "/data"},
+                      {"volume": VOLUME, "path": path, "target": "/model"},
+                      {"volume": VOLUME, "path": f"eqreader/scores/{name}", "target": "/out", "output": True}],
+           "retry_on_loss": True, **({"runner": runner} if runner else {})}
+    out = gpuq("submit", "-", stdin=json.dumps(job))
+    print(f"score {target} {file}: job {out['id']}; then: gpuq pull {VOLUME} eqreader/scores/{name} state/scores/{name}")
 
 
 def submitted(run):
@@ -146,11 +173,17 @@ def main():
     sb.add_argument("--runner", help="pin the jobs to one runner (pickle or potato)")
     sb.add_argument("train_args", nargs="*", help="after --: equation-reader.py train options (first chunk only)")
     sub.add_parser("pull").add_argument("run")
+    sc = sub.add_parser("score")
+    sc.add_argument("target", help="RUN/STEP (a chunk in the volume) or RUN (a local run, pushed first)")
+    sc.add_argument("--file", default="last.pt", help="the checkpoint in it (last.pt or best.pt)")
+    sc.add_argument("--runner", help="pin the job to one runner")
     a = ap.parse_args()
     if a.command == "stage":
         stage(a.init)
     elif a.command == "submit":
         submit(a.run, a.chunks, a.chunk, a.init, a.train_args, a.share, a.runner)
+    elif a.command == "score":
+        score(a.target, a.file, a.runner)
     else:
         pull(a.run)
 
