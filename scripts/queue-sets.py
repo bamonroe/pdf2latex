@@ -24,7 +24,7 @@ CODE_VOLUME = "pdf2latex-code"  # the renderers' code at render/
 IMAGE = "pickle.bam.net:5000/pdf2latex-render:2026-12-06"
 CODE = ["equations", "typeset", "common", "eqbench", "layoutbench", "corpus", "scripts/equations.py"]
 RENDERERS = ["pdflatex", "hotmetal", "libreoffice", "typewriter"]
-CPUS = 12
+CPUS = 12                       # the typewriter peaked at 20 GB of RAM with 12 workers (2026-12-06)
 BUILD = """set -e
 cd /code
 python3 scripts/equations.py build --renderer "$1" --split train --count "$2" --jobs "$3" --out /out "${@:4}"
@@ -60,7 +60,7 @@ def submit(prefix, version, count, build_args, renderers):
                "command": ["bash", "-c", BUILD, "build", renderer, str(count), str(CPUS), *build_args],
                "mounts": [{"volume": CODE_VOLUME, "path": "render", "target": "/code"},
                           {"volume": SETS, "path": name, "target": "/out", "output": True}],
-               "gpu": False, "cpus": CPUS, "min_ram_gb": 16, "retry_on_loss": True,
+               "gpu": False, "cpus": CPUS, "min_ram_gb": 28, "retry_on_loss": True,
                "status": ["sh", "-c", "ls /out/train | wc -l"]}
         print(f"{name}: job {gpuq('submit', '-', stdin=json.dumps(job))['id']}")
 
