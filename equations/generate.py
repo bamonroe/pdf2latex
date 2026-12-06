@@ -6,8 +6,8 @@ import random
 
 from equations import pools
 from equations.latex import tokens
-from equations.tree import (Accent, BigOp, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row, Scripts, Space,
-                            Style, Sym, Text, row)
+from equations.tree import (Accent, BigOp, Binom, Brace, Cases, Fenced, Frac, Func, Lines, Matrix, Root, Row,
+                            Scripts, Space, Style, Sym, Text, row)
 
 MAX_TOKENS = 160          # longer ones are drawn again: a display, not a page
 MIN_TOKENS = 3
@@ -17,9 +17,14 @@ DEPTH = 3
 class Draw:
     """Weighted choices from one seeded generator."""
 
-    def __init__(self, seed):
+    def __init__(self, seed, full=False):
         self.rng = random.Random(seed)
         self.bound = []       # indices and variables bound by the sums and integrals around this point
+        self.full = full      # the full grammar: the whole symbol table and the rarer constructs, now and then
+
+    def pool(self, name):
+        """A pool of equations.pools, its FULL_ version in the full grammar."""
+        return getattr(pools, "FULL_" + name) if self.full and hasattr(pools, "FULL_" + name) else getattr(pools, name)
 
     def pick(self, pool):
         items, weights = zip(*pool)
@@ -39,7 +44,7 @@ def letter(d):
     if d.chance(0.7):
         return Sym(d.pick(pools.LATIN))
     c = d.pick(pools.GREEK)
-    return Sym(c, upright=c.isupper() and d.chance(0.85))
+    return Sym(c, upright=c.isupper() and d.chance(0.85) or d.full and c.islower() and d.chance(0.08))
 
 
 def index(d):
@@ -74,8 +79,15 @@ def variable(d):
     base = letter(d)
     if d.chance(0.12):
         base = Accent(d.pick(pools.ACCENTS), base)
+    elif d.full and d.chance(0.03):           # a wide accent over two letters, or a bar under one
+        base = Accent(d.pick((("hat", 2), ("tilde", 2), ("bar", 3), ("vec", 1))), row(letter(d), letter(d))) \
+            if d.chance(0.7) else Accent("underline", base)
     if d.chance(0.04):
         base = Style(d.pick([("bold", 4), ("blackboard", 1), ("calligraphic", 2)]), Sym(d.pick(pools.LATIN).upper()))
+    elif d.full and d.chance(0.03):
+        kind = d.pick(pools.FULL_STYLES)
+        body = Sym(d.pick(pools.GREEK)) if kind == "bold" and d.chance(0.4) else Sym(d.pick(pools.LATIN))
+        base = Style(kind, Sym(body.char.upper()) if kind in ("blackboard", "calligraphic") else body)
     sub = index(d) if d.chance(0.45) else None
     sup = power(d) if d.chance(0.2) else None
     return Scripts(base, sub, sup) if sub or sup else base
@@ -101,12 +113,12 @@ def call(d, depth):
         lower = row(Sym(d.pick(pools.INDICES)), Sym("→"), Sym("∞")) if name == "lim" else Sym(d.pick(pools.INDICES))
         return row(Func(name, lower), term(d, depth - 1))
     arg = Fenced("(", ")", expression(d, depth - 1)) if d.chance(0.5) else variable(d)
-    return row(Func(d.pick(pools.FUNCTIONS)), arg)
+    return row(Func(d.pick(d.pool("FUNCTIONS"))), arg)
 
 
 def big_op(d, depth):
     """∑_{i=1}^{n} ..., ∫_a^b ... dx, ∏_i ..."""
-    op = d.pick(pools.BIG_OPS)
+    op = d.pick(d.pool("BIG_OPS"))
     i = Sym(d.pick(pools.INDICES))
     if op in "∫∬∮":
         lower, upper = (Sym(d.pick(pools.LATIN)), Sym(d.pick(pools.LATIN))) if d.chance(0.5) else (None, None)
@@ -132,7 +144,7 @@ def bound(d, name, make):
 
 
 def fenced(d, depth):
-    left, right = d.pick(pools.FENCES)
+    left, right = d.pick(d.pool("FENCES"))
     body = expression(d, depth - 1)
     out = Fenced(left, right, body, stretch=d.chance(0.5))
     return Scripts(out, None, power(d)) if d.chance(0.25) else out
@@ -140,10 +152,37 @@ def fenced(d, depth):
 
 FACTORS = [("variable", 30), ("number", 8), ("fenced", 10), ("call", 10), ("frac", 10), ("big_op", 7),
            ("root", 3), ("ordinary", 2)]
+FULL_FACTORS = FACTORS + [("dots", 2), ("binom", 1), ("factorial", 1), ("slash", 1), ("set", 1), ("brace", 0.5)]
+
+
+def dots(d):
+    """x_1 + ⋯ + x_n, a_1, …, a_k: a run elided with dots."""
+    x, i = Sym(d.pick(pools.LATIN)), d.pick(pools.UPPER_LIMITS)
+    op = Sym(d.pick((("+", 4), (",", 3), ("⋅", 1), ("×", 1))))
+    dot = Sym("…" if op.char == "," else d.pick(pools.DOTS))
+    return row(Scripts(x, Sym("1")), op, dot, op, Scripts(x, Sym(i)))
+
+
+def full_factor(d, kind, depth):
+    """The full grammar's extra factors."""
+    if kind == "dots":
+        return dots(d)
+    if kind == "binom":
+        return Binom(Sym(d.pick(pools.UPPER_LIMITS)), Sym(d.pick(pools.INDICES)))
+    if kind == "factorial":
+        return row(Sym(d.pick(pools.INDICES)), Sym("!"))
+    if kind == "slash":
+        return row(variable(d), Sym("/"), variable(d))
+    if kind == "set":
+        x = letter(d)
+        return Fenced("{", "}", row(x, Sym(d.pick(((":", 2), ("∣", 1)))), x, relation(d), number(d)))
+    return Brace(expression(d, depth - 1), Sym(d.pick(pools.INDICES)), under=d.chance(0.7))
 
 
 def factor(d, depth):
-    kind = d.pick(FACTORS) if depth > 0 else d.pick([("variable", 4), ("number", 1)])
+    kind = d.pick(FULL_FACTORS if d.full else FACTORS) if depth > 0 else d.pick([("variable", 4), ("number", 1)])
+    if kind in ("dots", "binom", "factorial", "slash", "set", "brace"):
+        return full_factor(d, kind, depth)
     if kind == "variable":
         return variable(d)
     if kind == "number":
@@ -158,7 +197,7 @@ def factor(d, depth):
         return big_op(d, depth)
     if kind == "root":
         return Root(expression(d, depth - 1), Sym(d.pick((("3", 2), ("n", 1)))) if d.chance(0.15) else None)
-    return Sym(d.pick(pools.ORDINARY))
+    return Sym(d.pick(d.pool("ORDINARY")))
 
 
 def term(d, depth):
@@ -180,13 +219,13 @@ def expression(d, depth):
     out = [Sym("-")] if d.chance(0.08) else []
     for i in range(d.pick(((1, 5), (2, 4), (3, 2), (4, 1)))):
         if i:
-            out.append(Sym(d.pick(pools.BINOPS)))
+            out.append(Sym(d.pick(d.pool("BINOPS"))))
         out.append(term(d, depth))
     return row(*out)
 
 
 def relation(d):
-    if d.chance(0.02):
+    if d.chance(0.06 if d.full else 0.02):
         return Sym(d.rng.choice(pools.rare_relations()))
     return Sym(d.pick(pools.RELATIONS))
 
@@ -217,7 +256,8 @@ def cases(d, depth):
 
 def matrix(d):
     n, m = d.count(2, 3), d.count(2, 3)
-    cells = tuple(tuple(term(d, 0) if d.chance(0.6) else number(d) for _ in range(m)) for _ in range(n))
+    cells = tuple(tuple(Sym(d.pick(pools.MATRIX_DOTS)) if d.full and d.chance(0.08) else
+                        term(d, 0) if d.chance(0.6) else number(d) for _ in range(m)) for _ in range(n))
     left = Style("bold", Sym(d.pick(pools.LATIN).upper())) if d.chance(0.6) else letter(d)
     return row(left, Sym("="), Matrix(cells, d.pick((("(", 3), ("[", 2), ("|", 1), ("", 1)))))
 
@@ -233,7 +273,7 @@ def lines(d, depth):
     rel = relation(d)
     rows = [(term(d, depth - 1), row(rel, expression(d, depth - 1)))]
     for _ in range(n - 1):
-        more = row(Space("quad"), Sym(d.pick(pools.BINOPS)), expression(d, depth - 2))
+        more = row(Space("quad"), Sym(d.pick(d.pool("BINOPS"))), expression(d, depth - 2))
         rows.append((Row(()), row(Sym("="), expression(d, depth - 2)) if kind == "derivation" else more))
     return Lines(tuple(rows))
 
@@ -261,9 +301,10 @@ def equation_tree(d, depth=DEPTH):
     return row(*out)
 
 
-def equation(seed):
-    """The equation tree for a seed, drawn again (from the same generator) until its length is in bounds."""
-    d = Draw(seed)
+def equation(seed, full=False):
+    """The equation tree for a seed, drawn again (from the same generator) until its length is in bounds; full,
+    from the full grammar (the whole symbol table and the rarer constructs in a long tail)."""
+    d = Draw(seed, full)
     while True:
         tree = equation_tree(d)
         if MIN_TOKENS <= len(tokens(tree)) <= MAX_TOKENS:

@@ -87,10 +87,14 @@ def real_lines(source, split):
     return _LINES[key]
 
 
+FULL = "grammar:full"         # as the source: the full grammar (equations.generate, full=True) rather than real lines
+
+
 def equations(split, renderer, numbers, source=None):
-    """[(key, tree, extra metadata)] for a split's equations by number: the grammar's, or a source's lines."""
-    if source is None:
-        return [(s, equation(s), {}) for s in (seed(split, renderer, n) for n in numbers)]
+    """[(key, tree, extra metadata)] for a split's equations by number: the grammar's (source None, or FULL for
+    the full grammar), or a source's lines."""
+    if source is None or source == FULL:
+        return [(s, equation(s, source == FULL), {}) for s in (seed(split, renderer, n) for n in numbers)]
     lines = real_lines(source, split)
     start = list(RENDERERS).index(renderer) * len(lines) // len(RENDERERS)
     out = []

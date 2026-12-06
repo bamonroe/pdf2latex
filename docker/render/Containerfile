@@ -1,0 +1,17 @@
+# The equation renderers alone (equations/: pdfLaTeX, hot-metal pdfLaTeX, LibreOffice Math, typewriter), for building
+# synthetic equation sets as CPU jobs on the GPU queue (scripts/queue-sets.py). The same Debian, TeX, fonts and
+# LibreOffice as the dev image's Dockerfile, without its model environments (a few GB rather than 31). Built on
+# Pickle with `gpuq build docker/render pickle.bam.net:5000/pdf2latex-render:TAG`.
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates python3 python3-pil python3-numpy python3-scipy \
+        ghostscript poppler-utils \
+        latexmk texlive-latex-extra texlive-pictures texlive-luatex texlive-fonts-recommended \
+        libreoffice-math-nogui python3-uno fonts-liberation2 fonts-dejavu-core fonts-crosextra-caladea fonts-stix \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
+WORKDIR /workspace
+CMD ["bash"]

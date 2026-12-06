@@ -7,7 +7,8 @@ from equations.tree import (Accent, BigOp, Binom, Brace, Cases, Fenced, Frac, Fu
 from typeset.mathcommands import command
 
 FENCES = {"(": "(", ")": ")", "[": "[", "]": "]", "{": "\\{", "}": "\\}", "|": "|", "‖": "\\|",
-          "⟨": "\\langle", "⟩": "\\rangle", "": "."}
+          "⟨": "\\langle", "⟩": "\\rangle", "⌊": "\\lfloor", "⌋": "\\rfloor", "⌈": "\\lceil", "⌉": "\\rceil",
+          "": "."}
 WIDE = {"hat": "\\widehat", "tilde": "\\widetilde", "bar": "\\overline", "vec": "\\overrightarrow"}
 STYLES = {"bold": "\\mathbf", "blackboard": "\\mathbb", "calligraphic": "\\mathcal", "roman": "\\mathrm",
           "fraktur": "\\mathfrak", "sans": "\\mathsf", "mono": "\\mathtt"}

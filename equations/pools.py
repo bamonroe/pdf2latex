@@ -33,3 +33,33 @@ def rare_relations():
         if line and not line.startswith("#") and line.endswith("\tmathrel"):
             out.append(chr(int(line.split("\t")[0], 16)))
     return out
+
+
+def table_class(kind):
+    """Every symbol of one maths class (mathord, mathbin, mathop, mathrel ...) in the symbol table."""
+    out = []
+    for line in TABLE.read_text().splitlines():
+        if line and not line.startswith("#") and line.endswith("\t" + kind):
+            out.append(chr(int(line.split("\t")[0], 16)))
+    return out
+
+
+def rare(pool, everything, weight):
+    """pool with every symbol of everything it lacks added at a small weight (the full grammar's long tail)."""
+    have = {c for c, _ in pool}
+    return pool + [(c, weight) for c in everything if c not in have]
+
+
+# The full grammar (`equations.py build --full`): the common pools above, with the rest of the symbol table in a
+# long tail at small weights, so every symbol the reader can be asked for is drawn, in every look, now and then.
+FULL_BINOPS = rare(BINOPS, table_class("mathbin"), 0.15)
+FULL_ORDINARY = rare(ORDINARY, [c for c in table_class("mathord") if c not in "′‵√"] + list("†‡⋆"), 0.2)
+FULL_BIG_OPS = rare(BIG_OPS, table_class("mathop"), 0.2)
+FULL_FUNCTIONS = FUNCTIONS + [(f, 0.5) for f in (
+    "sinh", "cosh", "coth", "cot", "sec", "csc", "arcsin", "arccos", "arctan", "ker", "dim", "deg", "gcd", "hom",
+    "lg")]
+FULL_FENCES = FENCES + [(("⌊", "⌋"), 1), (("⌈", "⌉"), 1)]
+FULL_STYLES = [("bold", 4), ("blackboard", 1), ("calligraphic", 2), ("roman", 1), ("fraktur", 1), ("sans", 1),
+               ("mono", 0.5)]
+DOTS = [("⋯", 3), ("…", 2)]
+MATRIX_DOTS = [("⋯", 2), ("⋮", 2), ("⋱", 1)]

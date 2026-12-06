@@ -104,8 +104,8 @@ class Typist:
             return self.typed(ch)
         if ch in OVERSTRIKES and self.overstrike:
             return self.composite(OVERSTRIKES[ch])
-        if self.symbol_family(ch) is None:
-            return self.typed("?")
+        if self.symbol_family(ch) is None:      # no font here draws it: leave the equation out, never a wrong "?"
+            raise ValueError(f"no typewriter glyph for {ch!r}")
         if self.ball and self.symbol_family(ch) == SYMBOL_FONTS[0]:
             return self.from_element(ch)
         return self.lettered(ch)

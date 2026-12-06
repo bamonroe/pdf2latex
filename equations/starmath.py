@@ -26,7 +26,8 @@ LIMIT_UNDER = {"lim": "lim", "liminf": "liminf", "limsup": "limsup"}            
 FUNCTIONS = {"sin", "cos", "tan", "ln", "log", "exp", "tanh"}                       # StarMath's own; others: func
 FENCES = {"(": ("(", ")"), ")": ("(", ")"), "[": ("[", "]"), "]": ("[", "]"), "{": ("lbrace", "rbrace"),
           "}": ("lbrace", "rbrace"), "|": ("lline", "rline"), "‖": ("ldline", "rdline"),
-          "⟨": ("langle", "rangle"), "⟩": ("langle", "rangle")}
+          "⟨": ("langle", "rangle"), "⟩": ("langle", "rangle"), "⌊": ("lfloor", "rfloor"), "⌋": ("lfloor", "rfloor"),
+          "⌈": ("lceil", "rceil"), "⌉": ("lceil", "rceil")}
 ACCENTS = {"hat": "hat", "bar": "bar", "tilde": "tilde", "dot": "dot", "ddot": "ddot", "vec": "vec",
            "underline": "underline"}
 WIDE = {"hat": "widehat", "tilde": "widetilde", "bar": "overline", "vec": "widevec"}

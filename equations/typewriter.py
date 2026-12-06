@@ -174,7 +174,10 @@ def fence(t, ch, body, tall, left):
     if not tall:
         return t.key(ch)
     top, bottom = -(body.up + 0.1 * t.em), body.down + 0.1 * t.em
-    paths, width = hand.fence(ch, top, bottom, left)
+    drawn = hand.fence(ch, top, bottom, left)
+    if drawn is None:                           # a fence the pen has no shape for: leave the equation out
+        raise ValueError(f"no tall {ch!r} by hand")
+    paths, width = drawn
     return t.drawn(paths, width)
 
 

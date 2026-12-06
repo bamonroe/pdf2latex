@@ -340,6 +340,23 @@ scripts/dev.sh run python3 scripts/equations.py sample --renderer hotmetal --sty
 scripts/dev.sh run python3 scripts/equations.py build --renderer hotmetal --count 100000 --jobs 8
 ```
 
+`--full` (on `sample` and `build`) draws from the full grammar: the same shapes and common symbols, plus every
+symbol of the maths symbol table (`typeset/maths_commands.tsv`) in a long tail at small weights, floor and ceiling
+brackets, `\cdots` runs, binomials, factorials, slashes, set braces, under- and overbraces, wide accents, and the
+bold-Greek, roman, fraktur, sans and mono alphabets, so the reader sees every symbol it may be asked for in every
+look. A renderer that cannot draw an equation leaves it out (the typewriter no longer types a "?" for a symbol
+none of its fonts has).
+
+Sets are built as CPU jobs on the GPU queue with `scripts/queue-sets.py` (on the host; needs `gpuq`): one job per
+renderer in the slim renderer image (`docker/render/Containerfile`, built on Pickle with `gpuq build docker/render
+pickle.bam.net:5000/pdf2latex-render:TAG`), each leaving its set in the `pdf2latex` volume at
+`eqreader/sets/<name>`:
+
+```sh
+python3 scripts/queue-sets.py submit full --count 100000 -- --full   # full-<renderer>-v1, train and val
+python3 scripts/queue-sets.py pull full                              # to state/equations/full-<renderer>-v1
+```
+
 `--renderer` is `pdflatex` (the default), `hotmetal`, which draws them as
 pre-1980 journals set maths in metal type (small sums, larger scripts, slanted
 ≤ and ≥, Century and other old faces), `libreoffice`, which draws the

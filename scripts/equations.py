@@ -48,13 +48,13 @@ ROOTS = {"pdflatex": "state/equations/v1", "libreoffice": "state/equations/libre
          "typewriter": "state/equations/typewriter-v2", "hotmetal": "state/equations/hotmetal-v1"}
 
 
-def sample(count, seed, renderer, style, out):
+def sample(count, seed, renderer, style, out, full=False):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     styles, _, spell, draw, _ = build.RENDERERS[renderer]
     style = style or sorted(styles)[0]
     seeds = range(seed, seed + count)
-    trees = [equation(s) for s in seeds]
+    trees = [equation(s, full) for s in seeds]
     sources = [spell(t) for t in trees]
     for s, tree, source, img in zip(seeds, trees, sources, draw(sources, style, 11, 300)):
         shown = f"{latex(tree)}\t{source}" if isinstance(source, str) and source != latex(tree) else latex(tree)
@@ -72,6 +72,7 @@ def main(argv):
     s.add_argument("--renderer", choices=sorted(build.RENDERERS), default="pdflatex")
     s.add_argument("--style", help="a font of the renderer's (default: its first)")
     s.add_argument("--out", default="scratch/equations")
+    s.add_argument("--full", action="store_true", help="from the full grammar")
     b = sub.add_parser("build")
     b.add_argument("--split", choices=sorted(build.OFFSETS), default="train")
     b.add_argument("--count", type=int, default=200_000)
@@ -79,6 +80,7 @@ def main(argv):
     b.add_argument("--jobs", type=int, default=8)
     b.add_argument("--out")
     b.add_argument("--source")
+    b.add_argument("--full", action="store_true", help="the full grammar: the whole symbol table in a long tail")
     a = sub.add_parser("arxiv")
     a.add_argument("--out", default="state/arxiv/equations-v1")
     a.add_argument("shards", nargs="+")
@@ -97,7 +99,7 @@ def main(argv):
     lg.add_argument("--least", type=int, default=2)
     args = p.parse_args(argv)
     if args.command == "sample":
-        sample(args.count, args.seed, args.renderer, args.style, args.out)
+        sample(args.count, args.seed, args.renderer, args.style, args.out, args.full)
     elif args.command == "pages":
         from equations import pageset
         totals = pageset.build(args.shard, args.out, args.split, args.count, args.jobs, args.device,
@@ -117,7 +119,7 @@ def main(argv):
     else:
         out = args.out or (f"state/equations/arxiv-{args.renderer}-v1" if args.source else ROOTS[args.renderer])
         failed = [x for x in build.build(out, args.split, args.count, args.renderer, args.jobs,
-                                         source=args.source) if x["error"]]
+                                         source=build.FULL if args.full else args.source) if x["error"]]
         return 1 if failed else 0
 
 

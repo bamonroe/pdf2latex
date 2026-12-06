@@ -1350,6 +1350,12 @@ run13a turned and ahead of the small (76%) and wide (69%) readers at that step, 
 At step 6,000 it was at 21% (the wide reader 39% there, and 20% only at 10,000), so the deep reader is the one carried
 on (2026-12-06): run14 stopped at step 6,000 of the real crops (kept in the volume as a fallback), and run15 starts
 from deep2's step 8,000 on `--mix long` with the same gentle recipe (lr 1e-4, warm-up 1,000, 8 batches a step).
+The random grammar drew from short hand-picked pools (about 25 Greek letters, 30 relations, a dozen operators,
+6 accents and fences), so 116 tokens real equations use (`\cdots`, `\overline`, floors, `\cosh`, `\dagger` ...)
+first appeared at run15, learned only from arXiv-set crops and only as often as papers use them. The full grammar
+(`equations.py build --full`, 2026-12-06) keeps the common pools and adds the rest of the symbol table and the
+missing constructs at small weights; its sets (`full-<renderer>-v1`) are built as CPU jobs on the queue
+(`scripts/queue-sets.py`) for the next runs' grammar share.
 
 ## Equation test set
 
@@ -1639,7 +1645,8 @@ across hardware or runtime versions without verifying it.
   pages from the line recognizer (`scanned.py`), the fitted LaTeX, the
   reflowing mode (`reflow.py`, with `footnotes.py` and `tables.py`), compiling, and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
-  canonical LaTeX and StarMath, the random grammar and its symbol pools,
+  canonical LaTeX and StarMath, the random grammar and its symbol pools (and the full grammar, which adds the
+  whole symbol table and rarer constructs in a long tail),
   drawing with pdfLaTeX (TeX and hot-metal looks), with LibreOffice Math and as typed (layout, typist,
   pen shapes, ink), and the datasets' shards; and detector-cut crops: papers as pages (`papers`, `pages`),
   boxes matched to displays (`detected`) and their build (`pageset`).

@@ -194,3 +194,13 @@ def test_a_teacher_reading_matches_its_own_drawing_better_than_another():
     a, b = render.render([r"x^{2} + y^{2} = 1", r"\int_{0}^{1} f ( t ) d t"], "cm", 12, 300)
     a_times = render.render([r"x^{2} + y^{2} = 1"], "times", 11, 300)[0]
     assert taught.match(a, a_times) > taught.THRESHOLD > taught.match(a, b)
+
+
+def test_full_grammar_draws_the_long_tail():
+    """The full grammar spells in LaTeX and reaches symbols the plain grammar never draws (\\cdots, floors ...)."""
+    from equations.generate import equation as draw
+    from equations.latex import tokens as spell
+    plain = {t for s in range(400) for t in spell(draw(s))}
+    full = {t for s in range(400) for t in spell(draw(s, full=True))}
+    assert len(full) > len(plain) + 40
+    assert {"\\cdots", "\\binom", "!"} <= full - plain
