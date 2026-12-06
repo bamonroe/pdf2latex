@@ -23,24 +23,43 @@ with `"runner": "pickle"` when you must (an image that exists only there, more R
 the queue can't see it and would put another job on the same GPU. Wrap it as a job
 instead (an image with the environment, the code and data pushed to a volume).
 
+## Volumes (pdf2latex's layout, the owner's decision 2026-12-06)
+
+A volume is a block you'd version or delete together:
+
+| Volume | Holds | Written by |
+| --- | --- | --- |
+| `pdf2latex-data` | training and test sets at `state/` (mounted read-only at `/data/state`) | `queue-train.py stage` only |
+| `pdf2latex-code` | the code: `train/` (reader), `render/` (set builders) | each stage, `--replace` |
+| `pdf2latex-<run>` | one run: each chunk's output at `/<step>`, a locally trained run's checkpoints at `/local`, scores at `/scores` | its chunk and score jobs |
+| `pdf2latex-sets` | synthetic equation sets built on the queue, one folder per set | `queue-sets.py` jobs |
+
+A run mounts the data and code read-only, its previous chunk (or another run's chunk, for `--init`) read-only,
+and writes only its own volume, so a bad run goes by deleting its volume. Chaining works across volumes: a job
+waits on any volume path an unfinished job writes. `scripts/queue-train.py` and `scripts/queue-sets.py` build
+these specs; prefer them to hand-written ones. The old single `pdf2latex` volume holds earlier runs until the
+owner says which to keep (ask before deleting any; deletes go to recovery).
+
 ## The loop
 
 1. `gpu_status`: who is online, free, busy (and with what), and the queue length.
-2. `push` the inputs from local paths into a volume (e.g. `pdf2latex`, path
-   `eqreader/inputs`). Only changed content is sent; don't push `.git`, credentials or caches.
+2. `push` the inputs from local paths into their volume (see **Volumes** below). Only changed content is
+   sent; don't push `.git`, credentials or caches.
 3. `submit_job` with a spec like the one below.
 4. `show_job` / `job_logs` / `job_status` (runs the spec's `status` hook in the container).
 5. `pull` the outputs to a local directory once the job has `completed`.
 
 ```json
 {
-  "name": "eqreader run14",
-  "image": "localhost/pdf2latex-dev:local",
-  "command": ["python", "/in/scripts/equation-reader.py", "train", "--out", "/out"],
+  "name": "pdf2latex run16 to step 2000",
+  "image": "docker.io/pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime",
+  "command": ["sh", "-c", "cd /code && python scripts/equation-reader.py train --out /out --stop-at 2000"],
   "tags": ["personal"],
   "mounts": [
-    {"volume": "pdf2latex", "path": "eqreader/inputs", "target": "/in", "verify": true},
-    {"volume": "pdf2latex", "path": "eqreader/run14", "target": "/out", "output": true}
+    {"volume": "pdf2latex-code", "path": "train", "target": "/code"},
+    {"volume": "pdf2latex-data", "path": "state", "target": "/data/state"},
+    {"volume": "pdf2latex-run16", "path": "1000", "target": "/prev"},
+    {"volume": "pdf2latex-run16", "path": "2000", "target": "/out", "output": true}
   ],
   "pre": "test -s /in/run.py",
   "post": "echo $GPU_QUEUE_EXIT_CODE > /out/exit.txt",

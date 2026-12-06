@@ -2,8 +2,8 @@
 """Build synthetic equation sets as CPU jobs on the GPU queue (gpu_queue, `gpuq`), one job per renderer.
 
 Each job runs `equations.py build` (train and val splits) in the slim renderer image (docker/render/Containerfile,
-TeX, LibreOffice Math and fonts, no models) and leaves the set as its output in the `pdf2latex` volume at
-eqreader/sets/<name>; `pull` copies finished sets to state/equations/<name>, where `queue-train.py stage` and the
+TeX, LibreOffice Math and fonts, no models) and leaves the set as its output in the `pdf2latex-sets` volume at
+<name>; `pull` copies finished sets to state/equations/<name>, where `queue-train.py stage` and the
 mixes (eqreader/data.py) find them. Jobs say `"gpu": false` and their size, so they may share a runner with
 other sized jobs; tagged `personal`.
 
@@ -19,7 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = ROOT / "state" / "queue" / "sets-code"
-VOLUME = "pdf2latex"
+SETS = "pdf2latex-sets"
+CODE_VOLUME = "pdf2latex-code"  # the renderers' code at render/
 IMAGE = "pickle.bam.net:5000/pdf2latex-render:2026-12-06"
 CODE = ["equations", "typeset", "common", "eqbench", "layoutbench", "corpus", "scripts/equations.py"]
 RENDERERS = ["pdflatex", "hotmetal", "libreoffice", "typewriter"]
@@ -39,7 +40,7 @@ def gpuq(*args, stdin=None):
 
 
 def stage():
-    """The renderers' code, pushed to the volume at eqreader/render-code."""
+    """The renderers' code, pushed to pdf2latex-code at render/."""
     shutil.rmtree(STAGE, ignore_errors=True)
     for name in CODE:
         src = ROOT / name
@@ -48,7 +49,7 @@ def stage():
         else:
             (STAGE / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, STAGE / name)
-    gpuq("push", str(STAGE), VOLUME, "eqreader/render-code", "--replace")
+    gpuq("push", str(STAGE), CODE_VOLUME, "render", "--replace")
 
 
 def submit(prefix, version, count, build_args, renderers):
@@ -57,8 +58,8 @@ def submit(prefix, version, count, build_args, renderers):
         name = f"{prefix}-{renderer}-{version}"
         job = {"name": f"pdf2latex set {name}", "image": IMAGE, "tags": ["personal"],
                "command": ["bash", "-c", BUILD, "build", renderer, str(count), str(CPUS), *build_args],
-               "mounts": [{"volume": VOLUME, "path": "eqreader/render-code", "target": "/code"},
-                          {"volume": VOLUME, "path": f"eqreader/sets/{name}", "target": "/out", "output": True}],
+               "mounts": [{"volume": CODE_VOLUME, "path": "render", "target": "/code"},
+                          {"volume": SETS, "path": name, "target": "/out", "output": True}],
                "gpu": False, "cpus": CPUS, "min_ram_gb": 16, "retry_on_loss": True,
                "status": ["sh", "-c", "ls /out/train | wc -l"]}
         print(f"{name}: job {gpuq('submit', '-', stdin=json.dumps(job))['id']}")
@@ -67,7 +68,7 @@ def submit(prefix, version, count, build_args, renderers):
 def pull(prefix, version, renderers):
     for renderer in renderers:
         name = f"{prefix}-{renderer}-{version}"
-        print(gpuq("pull", VOLUME, f"eqreader/sets/{name}", str(ROOT / "state/equations" / name), "--overwrite"))
+        print(gpuq("pull", SETS, name, str(ROOT / "state/equations" / name), "--overwrite"))
 
 
 def main():

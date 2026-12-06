@@ -349,8 +349,8 @@ none of its fonts has).
 
 Sets are built as CPU jobs on the GPU queue with `scripts/queue-sets.py` (on the host; needs `gpuq`): one job per
 renderer in the slim renderer image (`docker/render/Containerfile`, built on Pickle with `gpuq build docker/render
-pickle.bam.net:5000/pdf2latex-render:TAG`), each leaving its set in the `pdf2latex` volume at
-`eqreader/sets/<name>`:
+pickle.bam.net:5000/pdf2latex-render:TAG`), each leaving its set in the `pdf2latex-sets` volume at `<name>`
+(the code goes to `pdf2latex-code` at `render/`):
 
 ```sh
 python3 scripts/queue-sets.py submit full --count 100000 -- --full   # full-<renderer>-v1, train and val
@@ -439,8 +439,10 @@ scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/equation-reader.py rea
 
 Training on the GPU queue (`gpu_queue`, the owner's one queue for both GPUs) goes in short chunks, so the queue
 can stop between them for other work and resume on either GPU. `scripts/queue-train.py` (on the host; needs `gpuq`)
-pushes the code, the training sets of the `grammar`, `long` and `taught3` mixes and run6's checkpoint to the
-`pdf2latex` volume, then submits chained jobs of `--chunk` steps (1,000 by default), each resuming the last one's
+pushes the code to the `pdf2latex-code` volume (`train/`), the training sets of the `grammar`, `long` and
+`taught3` mixes and the test sets to `pdf2latex-data` (`state/`, never written by a job) and run6's checkpoint to
+`pdf2latex-run6` (`local/`); each run has its own volume, `pdf2latex-<run>`, with each chunk's output at `/<step>`,
+so dropping a run is deleting its volume. It then submits chained jobs of `--chunk` steps (1,000 by default), each resuming the last one's
 output, in the public PyTorch image and tagged `personal`:
 
 ```sh
@@ -457,8 +459,8 @@ its weights and a fresh optimizer, so its own `--lr` and schedule apply (a resum
 Jobs run alone on a runner; `--share` declares their size (9 cores, 16 GB RAM, 6 GB VRAM) so they may share one, and
 `--runner pickle` (or `potato`) pins them to one machine. `score RUN/STEP` (a chunk in the volume) or `score RUN` (a local run in
 `state/models/eqreader`, its `--file`, `last.pt` by default, pushed first) scores a model on the test sets as a
-queue job, the same as `equation-reader.py score --mix long` (`--mix` validates on that mix's sets rather than the model's own, so models compare alike), into the volume's `eqreader/scores/<name>/score.json`, which
-`gpuq pull pdf2latex eqreader/scores/<name> state/scores/<name>` fetches. `train --deep-init 1` starts a new deep reader with its
+queue job, the same as `equation-reader.py score --mix long` (`--mix` validates on that mix's sets rather than the model's own, so models compare alike), into the run's volume at `scores/<step>-<file>/score.json` (`scores/local-last` for a local run), which
+`gpuq pull pdf2latex-<run> scores/<step>-<file> state/scores/<run>-<step>` fetches. `train --deep-init 1` starts a new deep reader with its
 residual projections shrunk by 1/sqrt(2 × layers), and `--accumulate N` sets the batches per optimizer step (4).
 
 `train` saves `last.pt` every `--save-every` steps (1,000) and stops at `--stop-at` (a chunk's end) without

@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Train the equation reader on the GPU queue (gpu_queue, `gpuq`) in short resumable chunks.
 
+Volumes: `pdf2latex-data` (the training and test sets, at state/), `pdf2latex-code` (the code, at train/), and one
+per run, `pdf2latex-<run>` (each chunk's output at /<step>, a local run's checkpoints at /local, scores at /scores),
+so dropping a run is deleting its volume and the data is never written.
+
 Each chunk is one queue job that resumes the run from the previous chunk's output, trains --chunk steps (saving
 last.pt every 1,000), and leaves the whole run directory as its output, so the queue can stop between chunks
 for other work and pick up on either GPU. Jobs are tagged `personal` and run the public PyTorch image.
@@ -22,7 +26,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = ROOT / "state" / "queue"
-VOLUME = "pdf2latex"
+DATA = "pdf2latex-data"         # training and test sets, at state/ (mounted read-only at /data/state)
+CODE_VOLUME = "pdf2latex-code"  # the code, at train/ (replaced on every stage)
+
+
+def volume(run):
+    """A run's own volume: its chunks at /<step>, a locally trained run's checkpoints at /local, scores at /scores."""
+    return f"pdf2latex-{run}"
+
+
+def init_mount(init):
+    """(mount, checkpoint file) for --init: RUN/STEP is that chunk's last.pt, RUN a staged local run's best.pt."""
+    run, _, step = init.partition("/")
+    return {"volume": volume(run), "path": step or "local", "target": "/init"}, "last.pt" if step else "best.pt"
+
+
+CODE_MOUNTS = [{"volume": CODE_VOLUME, "path": "train", "target": "/code"},
+               {"volume": DATA, "path": "state", "target": "/data/state"}]
 IMAGE = "docker.io/pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime"
 CODE = ["eqreader", "eqbench", "common", "layoutbench", "lineocr", "scripts/equation-reader.py"]
 MIXES = ["grammar", "long", "taught3"]          # whose training sets stage pushes
@@ -71,10 +91,10 @@ def stage(init):
             shutil.copy2(src, code / name)
     for root in roots() + ["state/eqbench"]:
         link_tree(ROOT / root, STAGE / "data" / root)
-    print(gpuq("push", str(code), VOLUME, "eqreader/code", "--replace"))
-    print(gpuq("push", str(STAGE / "data"), VOLUME, "eqreader/data"))
+    print(gpuq("push", str(code), CODE_VOLUME, "train", "--replace"))
+    print(gpuq("push", str(STAGE / "data" / "state"), DATA, "state"))
     for run in init:
-        print(gpuq("push", str(ROOT / "state/models/eqreader" / run / "best.pt"), VOLUME, f"eqreader/init/{run}/best.pt"))
+        print(gpuq("push", str(ROOT / "state/models/eqreader" / run / "best.pt"), volume(run), "local/best.pt"))
 
 
 SCORE = """set -e
@@ -84,23 +104,20 @@ cd /w && python scripts/equation-reader.py score --model "/model/$1" --mix long 
 
 
 def score(target, file, runner=None):
-    """A queue job scoring a model on the test sets (equation-reader.py score, validating on --mix long for all) into eqreader/scores/<name>/score.json:
-    target is RUN/STEP, a chunk in the volume, or RUN, a local run in state/models/eqreader whose FILE is pushed."""
-    if "/" in target:
-        path = f"eqreader/{target}"
-    else:
-        path = f"eqreader/init/{target}"
-        print(gpuq("push", str(ROOT / "state/models/eqreader" / target / file), VOLUME, f"{path}/{file}"))
-    name = f"{target.replace('/', '-')}-{Path(file).stem}"
+    """A queue job scoring a model on the test sets (equation-reader.py score, validating on --mix long for all) into
+    the run's volume at scores/<step>-<file>/score.json: target is RUN/STEP, a chunk, or RUN, a local run in
+    state/models/eqreader whose FILE is pushed to the run's volume at local/."""
+    run, _, step = target.partition("/")
+    if not step:
+        print(gpuq("push", str(ROOT / "state/models/eqreader" / run / file), volume(run), f"local/{file}"))
+    path, scores = step or "local", f"scores/{step or 'local'}-{Path(file).stem}"
     job = {"name": f"pdf2latex score {target} {file}", "image": IMAGE, "tags": ["personal"],
            "command": ["sh", "-c", SCORE, "score", file],
-           "mounts": [{"volume": VOLUME, "path": "eqreader/code", "target": "/code"},
-                      {"volume": VOLUME, "path": "eqreader/data", "target": "/data"},
-                      {"volume": VOLUME, "path": path, "target": "/model"},
-                      {"volume": VOLUME, "path": f"eqreader/scores/{name}", "target": "/out", "output": True}],
+           "mounts": [*CODE_MOUNTS, {"volume": volume(run), "path": path, "target": "/model"},
+                      {"volume": volume(run), "path": scores, "target": "/out", "output": True}],
            "retry_on_loss": True, **({"runner": runner} if runner else {})}
     out = gpuq("submit", "-", stdin=json.dumps(job))
-    print(f"score {target} {file}: job {out['id']}; then: gpuq pull {VOLUME} eqreader/scores/{name} state/scores/{name}")
+    print(f"score {target} {file}: job {out['id']}; then: gpuq pull {volume(run)} {scores} state/scores/{run}-{path}")
 
 
 def submitted(run):
@@ -113,17 +130,14 @@ SIZE = {"min_vram_gb": 6, "cpus": 9, "min_ram_gb": 16}   # declared only with --
 
 
 def spec(run, end, prev, init, train_args, chunk_args, share=False, runner=None):
-    mounts = [{"volume": VOLUME, "path": "eqreader/code", "target": "/code"},
-              {"volume": VOLUME, "path": "eqreader/data", "target": "/data"},
-              {"volume": VOLUME, "path": f"eqreader/{run}/{end}", "target": "/out", "output": True}]
+    mounts = [*CODE_MOUNTS, {"volume": volume(run), "path": str(end), "target": "/out", "output": True}]
     if prev:
-        mounts.append({"volume": VOLUME, "path": f"eqreader/{run}/{prev}", "target": "/prev"})
+        mounts.append({"volume": volume(run), "path": str(prev), "target": "/prev"})
     args = list(train_args) + ["--stop-at", str(end), *chunk_args]
     if init:                                    # a staged run's best.pt, or RUN/STEP: that chunk's last.pt
-        chunk = "/" in init
-        mounts.append({"volume": VOLUME, "path": f"eqreader/{init}" if chunk else f"eqreader/init/{init}",
-                       "target": "/init"})
-        args += ["--init", "/init/last.pt" if chunk else "/init/best.pt"]
+        mount, file = init_mount(init)
+        mounts.append(mount)
+        args += ["--init", f"/init/{file}"]
     return {"name": f"pdf2latex {run} to step {end}", "image": IMAGE, "tags": ["personal"],
             "command": ["sh", "-c", RUN, "run", *args], "mounts": mounts, **(SIZE if share else {}),
             **({"runner": runner} if runner else {}),
@@ -154,7 +168,7 @@ def pull(run):
         job = gpuq("show", submitted(run)[end])
         if job.get("state") == "completed":
             out = ROOT / "state/models/eqreader" / run
-            print(gpuq("pull", VOLUME, f"eqreader/{run}/{end}", str(out), "--overwrite"))
+            print(gpuq("pull", volume(run), str(end), str(out), "--overwrite"))
             return
     sys.exit(f"no finished chunk of {run} yet")
 
