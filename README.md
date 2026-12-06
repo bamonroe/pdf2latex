@@ -440,7 +440,7 @@ its weights and a fresh optimizer, so its own `--lr` and schedule apply (a resum
 Jobs run alone on a runner; `--share` declares their size (9 cores, 16 GB RAM, 6 GB VRAM) so they may share one, and
 `--runner pickle` (or `potato`) pins them to one machine. `score RUN/STEP` (a chunk in the volume) or `score RUN` (a local run in
 `state/models/eqreader`, its `--file`, `last.pt` by default, pushed first) scores a model on the test sets as a
-queue job, the same as `equation-reader.py score`, into the volume's `eqreader/scores/<name>/score.json`, which
+queue job, the same as `equation-reader.py score --mix long` (`--mix` validates on that mix's sets rather than the model's own, so models compare alike), into the volume's `eqreader/scores/<name>/score.json`, which
 `gpuq pull pdf2latex eqreader/scores/<name> state/scores/<name>` fetches. `train --deep-init 1` starts a new deep reader with its
 residual projections shrunk by 1/sqrt(2 × layers), and `--accumulate N` sets the batches per optimizer step (4).
 

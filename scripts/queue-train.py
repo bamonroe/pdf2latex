@@ -79,12 +79,12 @@ def stage(init):
 
 SCORE = """set -e
 mkdir -p /w && for f in /code/*; do ln -s "$f" /w/; done && ln -s /data/state /w/state
-cd /w && python scripts/equation-reader.py score --model "/model/$1" > /out/score.json && cat /out/score.json
+cd /w && python scripts/equation-reader.py score --model "/model/$1" --mix long > /out/score.json && cat /out/score.json
 """
 
 
 def score(target, file, runner=None):
-    """A queue job scoring a model on the test sets (equation-reader.py score) into eqreader/scores/<name>/score.json:
+    """A queue job scoring a model on the test sets (equation-reader.py score, validating on --mix long for all) into eqreader/scores/<name>/score.json:
     target is RUN/STEP, a chunk in the volume, or RUN, a local run in state/models/eqreader whose FILE is pushed."""
     if "/" in target:
         path = f"eqreader/{target}"

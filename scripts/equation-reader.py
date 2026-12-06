@@ -59,6 +59,7 @@ def main(argv):
     s = sub.add_parser("score")
     s.add_argument("--model", default=OUT + "/best.pt")
     s.add_argument("--count", type=int, default=500)
+    s.add_argument("--mix", help="validate on this mix's sets (default: the one the model trained on)")
     s.add_argument("--cpu", action="store_true")
     r = sub.add_parser("read")
     r.add_argument("--model", default=OUT + "/best.pt")
@@ -72,7 +73,7 @@ def main(argv):
         return
     model, vocab, device, ckpt = load(a.model, a.cpu)
     if a.command == "score":
-        mix = trainer.data.MIXES[ckpt["config"].get("mix", "real")]          # the sets the model trained on
+        mix = trainer.data.MIXES[a.mix or ckpt["config"].get("mix", "real")]   # default: the sets it trained on
         val = trainer.sample({name: root for name, (root, _) in mix.items()}, vocab, a.count)
         tests = {q.stem: trainer.bench.arrays(*trainer.bench.crops(q)) for q in trainer.SETS}
         scores, sets = trainer.evaluate(model, vocab, val, tests, device, ckpt["config"]["budget"])
