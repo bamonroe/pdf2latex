@@ -118,7 +118,8 @@ of the database and exports what its run added, and `pull` imports finished jobs
 `state/corpus.sqlite`:
 
 ```sh
-python3 scripts/queue-corpus.py submit paddle-vl --dir pjm --pages-per-job 1200   # about an hour a job
+python3 scripts/queue-corpus.py submit paddle-vl --dir pjm --pages-per-job 2500   # about an hour a job
+python3 scripts/queue-corpus.py submit paddle-vl --dir pjm --limit 20             # a trial job first
 python3 scripts/queue-corpus.py submit doclayout-yolo --dir pjm --pages-per-job 20000
 python3 scripts/queue-corpus.py pull paddle-vl     # import every finished job not imported yet (safe to rerun)
 ```

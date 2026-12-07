@@ -8,7 +8,7 @@ A job can't reach state/corpus.sqlite, so `submit` pushes a consistent copy of i
 (`corpus.py export`) to results/<tool>-<n>/result.jsonl; `pull` fetches the finished results and imports them
 (`corpus.py import`). Jobs run in the dev image (pushed to the registry as IMAGE), alone on a GPU, tagged `personal`.
 
-    python3 scripts/queue-corpus.py submit paddle-vl --dir pjm --pages-per-job 1200
+    python3 scripts/queue-corpus.py submit paddle-vl --dir pjm --pages-per-job 2500
     python3 scripts/queue-corpus.py pull paddle-vl
 """
 import argparse
@@ -59,9 +59,9 @@ def pending(tool, folder):
     return [tuple(int(v) for v in row.split("\t")) for row in rows if row.strip()]
 
 
-def stage(tool, folder, per_job):
+def stage(tool, folder, per_job, limit=None):
     """Push the code, PDFs, a database copy and the page lists; the lists' names."""
-    pages = pending(tool, folder)
+    pages = pending(tool, folder)[:limit]
     if not pages:
         sys.exit(f"no {tool} pages left under data/{folder}")
     shutil.rmtree(STAGE, ignore_errors=True)
@@ -86,9 +86,9 @@ def stage(tool, folder, per_job):
     return lists
 
 
-def submit(tool, folder, per_job, runner=None):
+def submit(tool, folder, per_job, runner=None, limit=None):
     jobs = {}
-    for name in stage(tool, folder, per_job):
+    for name in stage(tool, folder, per_job, limit):
         job = {"name": f"pdf2latex corpus {name}", "image": IMAGE, "tags": ["personal"],
                "command": ["bash", "-c", RUN, "layout", tool, folder, name],
                "mounts": [{"volume": CODE_VOLUME, "path": "corpus", "target": "/code"},
@@ -100,6 +100,7 @@ def submit(tool, folder, per_job, runner=None):
         jobs[name] = gpuq("submit", "-", stdin=json.dumps(job))["id"]
         print(f"{name}: job {jobs[name]}")
     (STAGE.parent / f"corpus-{tool}.json").write_text(json.dumps(jobs, indent=1))
+    (STAGE.parent / f"corpus-{tool}-imported.json").unlink(missing_ok=True)   # the new jobs reuse the names
 
 
 def pull(tool):
@@ -125,11 +126,12 @@ def main():
     ap.add_argument("command", choices=("submit", "pull"))
     ap.add_argument("tool", choices=sorted(KINDS))
     ap.add_argument("--dir", default="pjm", help="the PDFs' folder under data/")
-    ap.add_argument("--pages-per-job", type=int, default=1200, help="about an hour for paddle-vl (2.5 s a page)")
+    ap.add_argument("--pages-per-job", type=int, default=1200, help="2,500 is about an hour for paddle-vl (1.4 s a page)")
     ap.add_argument("--runner", help="pin the jobs to one runner (pickle or potato)")
+    ap.add_argument("--limit", type=int, help="only the first N pages (a trial)")
     a = ap.parse_args()
     if a.command == "submit":
-        submit(a.tool, a.dir, a.pages_per_job, a.runner)
+        submit(a.tool, a.dir, a.pages_per_job, a.runner, a.limit)
     else:
         pull(a.tool)
 
