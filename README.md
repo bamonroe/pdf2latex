@@ -123,8 +123,9 @@ python3 scripts/queue-corpus.py submit doclayout-yolo --dir pjm --pages-per-job 
 python3 scripts/queue-corpus.py pull paddle-vl     # import every finished job not imported yet (safe to rerun)
 ```
 
-The jobs run in the dev image, pushed to the queue's registry as `pickle.bam.net:5000/pdf2latex-dev:<date>`
-(`podman pull docker-daemon:pdf2latex-dev:local`, tag, `podman push`). Underneath, `corpus.py last-run`,
+The jobs run in the dev image, built by the queue's builder into its registry as
+`pickle.bam.net:5000/pdf2latex-dev:<date>` (`IMAGE` in the script) from a folder holding the `Dockerfile` as
+`Containerfile` and the three `docker/*.txt` files it copies: `gpuq build DIR pickle.bam.net:5000/pdf2latex-dev:<date>`. Underneath, `corpus.py last-run`,
 `export --after RUN FILE` and `import FILE` move a copy's layout runs, with their stage rows and regions, into
 another database under new run ids.
 
