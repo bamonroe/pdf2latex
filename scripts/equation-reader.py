@@ -55,7 +55,8 @@ def main(argv):
     t.add_argument("--out", default=OUT)
     t.add_argument("--until", type=when)
     for k, v in trainer.DEFAULTS.items():
-        t.add_argument("--" + k.replace("_", "-"), type=type(v), default=v)
+        t.add_argument("--" + k.replace("_", "-"), type=type(v),   # size unset: the --init model's, else default
+                       default=None if k in trainer.SHAPE else v)
     s = sub.add_parser("score")
     s.add_argument("--model", default=OUT + "/best.pt")
     s.add_argument("--count", type=int, default=500)

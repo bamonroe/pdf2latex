@@ -107,12 +107,22 @@ def setup(out, roots, cfg):
         return model, ckpt, vocabs.Vocab(ckpt["tokens"])
     vocab = vocabs.Vocab.from_counts(vocabs.count(roots.values()))
     torch.manual_seed(cfg["seed"])
-    model = EquationReader(len(vocab), **{k: cfg[k] for k in SHAPE})
+    model = EquationReader(len(vocab), **shape(cfg))
     if cfg.get("deep_init"):
         scale_residuals(model)
     if cfg.get("init"):
         warm_start(model, vocab, cfg["init"])
     return model, None, vocab
+
+
+def shape(cfg):
+    """The new model's size: what the options give, and what they leave unset (None) from the warm start's
+    checkpoint, so a run carried on from another keeps its size (run16 first came out small, 2026-12-06),
+    or from DEFAULTS for a model from nothing."""
+    base = DEFAULTS
+    if cfg.get("init") and any(cfg.get(k) is None for k in SHAPE):
+        base = torch.load(cfg["init"], map_location="cpu", weights_only=False)["model_config"]
+    return {k: cfg[k] if cfg.get(k) is not None else base[k] for k in SHAPE}
 
 
 def scale_residuals(model):

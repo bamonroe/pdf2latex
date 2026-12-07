@@ -84,6 +84,18 @@ def test_a_warm_start_carries_weights_over_token_by_token(tmp_path):
     assert torch.equal(new.place.weight, old.place.weight)
 
 
+def test_a_warm_start_keeps_its_models_size_unless_told(tmp_path):
+    torch = pytest.importorskip("torch")
+    from eqreader.model import EquationReader
+    from eqreader.train import DEFAULTS, shape
+    old = EquationReader(5, dim=32, enc_layers=1, dec_layers=3, heads=2)
+    torch.save({"model_config": old.config}, tmp_path / "old.pt")
+    unset = {**DEFAULTS, "dim": None, "enc_layers": None, "dec_layers": None, "heads": None}
+    assert shape({**unset, "init": str(tmp_path / "old.pt")}) == {"dim": 32, "enc_layers": 1, "dec_layers": 3, "heads": 2}
+    assert shape({**unset, "init": str(tmp_path / "old.pt"), "dim": 64})["dim"] == 64
+    assert shape(unset)["dim"] == DEFAULTS["dim"]
+
+
 def test_a_reading_caught_in_a_loop_is_cut_to_one_copy():
     pytest.importorskip("torch")
     from eqreader.model import looping
