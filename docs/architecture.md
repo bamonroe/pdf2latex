@@ -180,6 +180,12 @@ The run's configuration (dpi, threshold, cleaning, weights revision, device)
 and tool versions are stored on its row in **runs**. Tesseract and
 pdftotext regions have no confidence.
 
+GPU layout runs go through the GPU queue (`scripts/queue-corpus.py`), whose jobs can't reach the database: each
+job runs `corpus.py layout --pages LIST` on a copy (`PDF2LATEX_DB`) and `corpus/transfer.py` exports the runs it
+added, with their stage rows and regions, as JSON lines; importing them gives the runs new ids and replaces each
+page's earlier regions for that stage, as storing them directly does. Documents keep their ids, since every copy
+is made from this database (so documents must not be renumbered while jobs are out).
+
 ## Page kinds
 
 Decide per page, not per document, whether a page is born digital or scanned.

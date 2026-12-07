@@ -112,6 +112,22 @@ log goes to standard error, so redirect it for a long run, for example to
 `PDF2LATEX_DB` to use another database file. See
 [the corpus database](docs/architecture.md#corpus-database) for the schema.
 
+GPU layout runs go through the GPU queue. `scripts/queue-corpus.py` (on the host) runs DocLayout-YOLO or the
+PaddleOCR-VL teacher as queue jobs on the pages of one `data/` folder still to do. Each job works on its own copy
+of the database and exports what its run added, and `pull` imports finished jobs' results into
+`state/corpus.sqlite`:
+
+```sh
+python3 scripts/queue-corpus.py submit paddle-vl --dir pjm --pages-per-job 1200   # about an hour a job
+python3 scripts/queue-corpus.py submit doclayout-yolo --dir pjm --pages-per-job 20000
+python3 scripts/queue-corpus.py pull paddle-vl     # import every finished job not imported yet (safe to rerun)
+```
+
+The jobs run in the dev image, pushed to the queue's registry as `pickle.bam.net:5000/pdf2latex-dev:<date>`
+(`podman pull docker-daemon:pdf2latex-dev:local`, tag, `podman push`). Underneath, `corpus.py last-run`,
+`export --after RUN FILE` and `import FILE` move a copy's layout runs, with their stage rows and regions, into
+another database under new run ids.
+
 ## Page kinds
 
 To classify every page of the corpus as born digital or scanned:

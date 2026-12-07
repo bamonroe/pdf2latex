@@ -17,6 +17,9 @@ usage: scripts/dev.sh run python3 scripts/corpus.py COMMAND ...
   show QUERY                     a document by id, SHA-256 prefix, or text in its path or title
   sql QUERY                      run a read-only SQL query and print the rows
   backup FILE                    write a consistent copy of the database
+  last-run                       the newest run's id (a queue job notes it before its layout run)
+  export --after RUN FILE        write the runs after RUN, their stage rows and regions, as JSON lines
+  import FILE                    add an export's runs, stage rows and regions to this database
 
 The database is state/corpus.sqlite (override with PDF2LATEX_DB). See docs/architecture.md#corpus-database.
 """
@@ -28,7 +31,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from corpus import db, report, works  # noqa: E402
+from corpus import db, report, transfer, works  # noqa: E402
 from corpus.classify import classify  # noqa: E402
 from corpus.ingest import scan  # noqa: E402
 from corpus.fuse import fuse  # noqa: E402
@@ -68,6 +71,11 @@ def parser():
     sub.add_parser("show").add_argument("query")
     sub.add_parser("sql").add_argument("query")
     sub.add_parser("backup").add_argument("file")
+    sub.add_parser("last-run")
+    ex = sub.add_parser("export")
+    ex.add_argument("--after", type=int, required=True)
+    ex.add_argument("file")
+    sub.add_parser("import").add_argument("file")
     return ap
 
 
@@ -125,6 +133,12 @@ def main():
     elif args.command == "backup":
         db.backup(con, args.file)
         print(f"backed up to {args.file}")
+    elif args.command == "last-run":
+        print(transfer.last_run(con))
+    elif args.command == "export":
+        print(f"exported {transfer.export(con, args.after, args.file)} runs")
+    elif args.command == "import":
+        print("imported {} runs, {} stage rows, {} regions".format(*transfer.import_(con, args.file)))
 
 
 if __name__ == "__main__":

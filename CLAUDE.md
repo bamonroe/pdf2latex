@@ -69,6 +69,7 @@ and crops of those papers set as pages and cut where the layout detector boxes t
 `scripts/judge-taught.sh` runs a judge over the teacher's readings unattended (waiting out Codex's usage limit) and trains a reader on what it passes.
 `scripts/queue-train.py` trains the equation reader on the GPU queue in resumable 1,000-step chunk jobs; GPU work goes through the queue, never straight on the host.
 `scripts/queue-sets.py` builds synthetic equation sets as CPU jobs on the queue, in the slim renderer image (`docker/render/Containerfile`).
+`scripts/queue-corpus.py` runs the corpus's GPU layout steps (DocLayout-YOLO, the PaddleOCR-VL teacher) as queue jobs on database copies and imports their results.
 `scripts/fetch-pjm.py` fetches a sample of the Pacific Journal of Mathematics' free scanned back issues into `data/pjm/` for the corpus.
 `scripts/review.py` makes review sets for the owner's review desk (`reviewdesk/`, a Rust server at
 http://review.bam) and reads back the notes they leave; ask for judgements there, not with images on disk.

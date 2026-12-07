@@ -54,3 +54,29 @@ def test_backup_copies_rows(tmp_path):
         con.execute("INSERT INTO documents (sha256, size) VALUES ('ab', 1)")
     db.backup(con, tmp_path / "copy.sqlite")
     assert db.connect(tmp_path / "copy.sqlite").execute("SELECT COUNT(*) FROM documents").fetchone()[0] == 1
+
+
+def test_a_copys_layout_runs_move_back_with_new_run_ids(tmp_path):
+    from corpus import transfer
+    from corpus.layout import store_page
+    main = db.connect(tmp_path / "main.sqlite")
+    with main:
+        main.execute("INSERT INTO documents (sha256, size) VALUES ('ab', 1)")
+    old = start_run(main, "layout:paddle-vl", "paddle-vl")
+    with main:
+        store_page(main, 1, 1, "layout:paddle-vl", {"blocks": [{"label": "text", "box": [0, 0, 1, 1], "content": "a"}]}, old)
+    db.backup(main, tmp_path / "copy.sqlite")
+    copy = db.connect(tmp_path / "copy.sqlite")
+    after = transfer.last_run(copy)
+    run = start_run(copy, "layout:paddle-vl", "paddle-vl")
+    with copy:
+        store_page(copy, 1, 1, "layout:paddle-vl", {"blocks": [{"label": "display_formula", "box": [0, 0, 9, 9],
+                                                                "content": "x"}]}, run)
+        store_page(copy, 1, 2, "layout:paddle-vl", {"error": "boom"}, run)
+    start_run(main, "classify", "test")                 # the main database moved on meanwhile: run ids differ
+    transfer.export(copy, after, tmp_path / "out.jsonl")
+    assert transfer.import_(main, tmp_path / "out.jsonl") == (1, 2, 1)
+    rows = main.execute("SELECT r.label, r.run_id, u.stage FROM regions r JOIN runs u ON u.id = r.run_id").fetchall()
+    assert [(r["label"], r["stage"]) for r in rows] == [("display_formula", "layout:paddle-vl")] and rows[0]["run_id"] == 3
+    failed = main.execute("SELECT status, error, run_id FROM stages WHERE page = 2").fetchone()
+    assert (failed["status"], failed["error"], failed["run_id"]) == ("failed", "boom", 3)
