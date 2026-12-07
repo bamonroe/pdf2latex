@@ -1356,6 +1356,14 @@ first appeared at run15, learned only from arXiv-set crops and only as often as 
 (`equations.py build --full`, 2026-12-06) keeps the common pools and adds the rest of the symbol table and the
 missing constructs at small weights; its sets (`full-<renderer>-v1`) are built as CPU jobs on the queue
 (`scripts/queue-sets.py`) for the next runs' grammar share.
+run15 (2026-12-06) reached step 10,000 on `--mix long` with the scanned test sets at 10.3% token error (9.8% at step
+8,000: generated material alone stopped helping the scans there). run16 carried it on `--mix taught3full` (lr 6e-5,
+warm-up 500, 10,000 steps; its first try came out at the default 8.9M size, so a warm start now keeps its checkpoint's
+size): the scanned sets went 8.7% at step 2,000, 8.1%, 8.4%, 8.0% and 7.3% at 10,000 (Hastings 4.8%, 1958 6.8%,
+Cox 8.3%, corpus 6.2%, Geman 9.7%, Word 7.9%), against run10's 5.1%, while its own validation kept falling (7.1%,
+the full grammar's sets 4-12%, the teacher's passed readings 3.2%). The 61M reader had then trained about 28,000 steps
+in all, far fewer than run10's line, so run17 continues it on the same mix (lr 5e-5, a 20,000-step schedule); run10
+stays the default.
 
 ## Equation test set
 
