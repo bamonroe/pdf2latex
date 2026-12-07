@@ -457,7 +457,9 @@ python3 scripts/queue-train.py pull run13a                # newest finished chun
 `--init` takes a staged run (its `best.pt`) or `RUN/STEP`, a finished chunk (its `last.pt`): the new run gets
 its weights and a fresh optimizer, so its own `--lr` and schedule apply (a resumed run keeps the checkpoint's).
 Jobs run alone on a runner; `--share` declares their size (9 cores, 16 GB RAM, 6 GB VRAM) so they may share one, and
-`--runner pickle` (or `potato`) pins them to one machine. `score RUN/STEP` (a chunk in the volume) or `score RUN` (a local run in
+`--runner pickle` (or `potato`) pins them to one machine. Chunks are `resumable` queue jobs: `gpuq move ID [RUNNER]` stops one (SIGTERM), it saves `last.pt`
+and carries on from there on the other machine; it also saves every 20 minutes (`--save-minutes`), so a lost runner costs
+at most that much. `score RUN/STEP` (a chunk in the volume) or `score RUN` (a local run in
 `state/models/eqreader`, its `--file`, `last.pt` by default, pushed first) scores a model on the test sets as a
 queue job, the same as `equation-reader.py score --mix long` (`--mix` validates on that mix's sets rather than the model's own, so models compare alike), into the run's volume at `scores/<step>-<file>/score.json` (`scores/local-last` for a local run), which
 `gpuq pull pdf2latex-<run> scores/<step>-<file> state/scores/<run>-<step>` fetches. `train --deep-init 1` starts a new deep reader with its

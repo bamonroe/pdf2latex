@@ -48,7 +48,7 @@ CODE = ["eqreader", "eqbench", "common", "layoutbench", "lineocr", "scripts/equa
 MIXES = ["grammar", "long", "taught3", "longfull", "taught3full"]          # whose training sets stage pushes
 RUN = """set -e
 mkdir -p /w && for f in /code/*; do ln -s "$f" /w/; done && ln -s /data/state /w/state
-[ -d /prev ] && cp -a /prev/. /out/
+[ -d /prev ] && [ ! -f /out/last.pt ] && cp -a /prev/. /out/   # a moved chunk carries on from its own save
 cd /w && exec python scripts/equation-reader.py train --out /out "$@"
 """
 
@@ -141,7 +141,8 @@ def spec(run, end, prev, init, train_args, chunk_args, share=False, runner=None)
     return {"name": f"pdf2latex {run} to step {end}", "image": IMAGE, "tags": ["personal"],
             "command": ["sh", "-c", RUN, "run", *args], "mounts": mounts, **(SIZE if share else {}),
             **({"runner": runner} if runner else {}),
-            "retry_on_loss": True, "status": ["sh", "-c", "tail -c 600 /out/log.jsonl; ls -l /out"]}
+            "resumable": True, "retry_on_loss": True,
+            "status": ["sh", "-c", "tail -c 600 /out/log.jsonl; ls -l /out"]}
 
 
 def submit(run, chunks, chunk, init, train_args, share=False, runner=None):

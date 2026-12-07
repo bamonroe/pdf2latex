@@ -4,11 +4,15 @@ Worker processes read the four renderers' shards in turn, damage and scale each 
 batches; the main process trains with AdamW (a step every accumulate batches), a short warm-up and a cosine decay, cross-entropy with label
 smoothing, in bfloat16 where there is a GPU. Every eval_every steps it reads a fixed validation sample from
 each renderer and the test sets (greedy decoding), logs to OUT/log.jsonl and saves OUT/last.pt (and
-OUT/best.pt when the validation token error is the lowest yet). A run resumes from OUT/last.pt."""
+OUT/best.pt when the validation token error is the lowest yet). A run resumes from OUT/last.pt.
+
+On the GPU queue a chunk is a resumable job: SIGTERM ends it after the step in hand with last.pt saved, and it
+also saves every save_minutes, touching OUT/.gq-save so the queue keeps the save; GQ_PROGRESS lines give its pace."""
 import itertools
 import json
 import math
 import os
+import signal
 import time
 from pathlib import Path
 
@@ -25,7 +29,8 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 DEFAULTS = {"budget": 500000, "accumulate": 4, "lr": 5e-4, "warmup": 2000, "steps": 150000, "eval_every": 5000,
             "eval_count": 250, "workers": 8, "gpu_mib": 1024, "smoothing": 0.1, "seed": 0, "mix": "real",
             "token_budget": 6000, "init": "", "dim": 256, "enc_layers": 4, "dec_layers": 4, "heads": 8,
-            "save_every": 1000, "deep_init": 0, "stop_at": 0}
+            "save_every": 1000, "deep_init": 0, "stop_at": 0,
+            "save_minutes": 20}
 SHAPE = ("dim", "enc_layers", "dec_layers", "heads")     # the model's size, for a new model only
 SETS = sorted(Path(__file__).resolve().parents[1].glob("eqbench/sets/*.jsonl"))
 
@@ -167,6 +172,18 @@ def warm_start(model, vocab, path):
         print(f"warm start: {len(skipped)} of {len(ckpt['model'])} tensors left fresh (shapes differ)", flush=True)
 
 
+STOP = {"asked": False}    # set by SIGTERM (the queue moving or stopping the job): stop after the step in hand
+
+
+def ask_stop(signum, frame):
+    STOP["asked"] = True
+
+
+def ignore_stop(worker):
+    """Data workers leave SIGTERM to the main process, which saves and then ends them."""
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+
+
 def save(path, model, opt, vocab, cfg, state):
     tmp = path.with_suffix(".tmp")
     torch.save({"model": model.state_dict(), "model_config": model.config, "optimizer": opt.state_dict(),
@@ -256,12 +273,14 @@ def train(out, cfg, until=None, say=print):
     stream = Stream(list(roots.values()), vocab, cfg["budget"], start=1000 * state["resumes"],
                     weights=[w for _, w in mix.values()], tokens=cfg["token_budget"])
     loader = DataLoader(stream, batch_size=None, num_workers=cfg["workers"], prefetch_factor=4, persistent_workers=True,
-                        timeout=600)            # a worker that died fails the job rather than hanging it
+                        timeout=600, worker_init_fn=ignore_stop)   # a worker that died fails the job, not hangs it
     loss_fn = torch.nn.CrossEntropyLoss(ignore_index=PAD, label_smoothing=cfg["smoothing"])
     log, t0, seen, losses = open(out / "log.jsonl", "a"), time.time(), 0, []
     batches = iter(loader)
     end = min(cfg["steps"], cfg["stop_at"] or cfg["steps"])   # stop_at: where this chunk ends; steps: the schedule's
-    while state["step"] < end and not (until and time.time() >= until):
+    first, saved = state["step"] // cfg["save_every"] * cfg["save_every"], time.time()
+    signal.signal(signal.SIGTERM, ask_stop)
+    while state["step"] < end and not (until and time.time() >= until) and not STOP["asked"]:
         loss, n = step(model, opt, loss_fn, [next(batches) for _ in range(cfg["accumulate"])], device, cfg, state)
         losses.append(loss)
         seen += n
@@ -278,5 +297,15 @@ def train(out, cfg, until=None, say=print):
             say(f"step {state['step']}: loss {sum(losses[-cfg['save_every']:]) / min(len(losses), cfg['save_every']):.4f}, "
                 f"{seen / (time.time() - t0):.0f} eq/s")
             save(out / "last.pt", model, opt, vocab, cfg, state)
+        elif time.time() - saved > 60 * cfg["save_minutes"]:
+            save(out / "last.pt", model, opt, vocab, cfg, state)
+        else:
+            if state["step"] % 100 == 0:
+                print(f"GQ_PROGRESS {state['step'] - first}/{end - first}", flush=True)
+            continue
+        saved = time.time()
+        (out / ".gq-save").touch()          # the queue writes this save to the volume now
     save(out / "last.pt", model, opt, vocab, cfg, state)
+    if STOP["asked"]:
+        say(f"stopped at step {state['step']} to move; saved")
     return state
