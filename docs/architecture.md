@@ -1378,7 +1378,10 @@ corpus 6.3%, Word 9.0%, Geman 10.2%) and 7.1% at 10,000 (Hastings 3.3%, 1958 7.2
 2,000 steps, so the next chunk can train on the other GPU meanwhile. run18 (2026-12-08, from run17's step 10,000, same
 recipe, 10,000 steps) adds the Pacific J. Math papers' teacher readings that DeepSeek V4.1 Flash passes
 (`taught4full`), starting from the 4,606 passed by then; `scripts/refresh-taught.sh` pushes the growing set hourly
-while the judge works through the 21,535.
+while the judge works through the 21,535 (it passed 18,099 in all, finishing during the run). The scanned sets went
+7.3% at step 2,000, 7.9%, 7.3%, 6.6% and 6.5% at 10,000 (Hastings 3.1%, 1958 6.5%, Cox 8.0%, corpus 5.3%, Word
+6.5%, Geman 9.4%; the Pacific J. Math readings' validation 6.5%), better than run17's 7.1% but short of run10's 5.1%,
+so run10 stays the default.
 
 ## Equation test set
 
