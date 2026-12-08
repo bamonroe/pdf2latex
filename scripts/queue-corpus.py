@@ -81,7 +81,7 @@ def stage(tool, folder, per_job, limit=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("".join(f"{d} {p}\n" for d, p in pages[start:start + per_job]))
         lists.append(path.stem)
-    gpuq("push", str(STAGE / "pages"), VOLUME, "pages", "--replace")
+    gpuq("push", str(STAGE / "pages"), VOLUME, "pages")   # not --replace: the other tool's queued jobs still need theirs
     print(f"{len(pages)} {tool} pages in {len(lists)} jobs")
     return lists
 

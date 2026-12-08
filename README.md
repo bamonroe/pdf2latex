@@ -56,6 +56,9 @@ python3 scripts/fetch-pjm.py --per-year 4             # the pilot: 4 papers a ye
 python3 scripts/fetch-pjm.py --per-year 20 --seed 1    # more; files already fetched are skipped
 ```
 
+The owner's own maths and economics textbooks (42 PDFs from their Dropbox `Books` folder, one copy of each) are in
+`data/books/`, for training only like everything in `data/`: never shared or redistributed.
+
 ## Corpus database
 
 `state/corpus.sqlite` records every PDF in `data/`, what is known about it, and
@@ -123,6 +126,8 @@ python3 scripts/queue-corpus.py submit paddle-vl --dir pjm --limit 20           
 python3 scripts/queue-corpus.py submit doclayout-yolo --dir pjm --pages-per-job 20000
 python3 scripts/queue-corpus.py pull paddle-vl     # import every finished job not imported yet (safe to rerun)
 ```
+
+Both tools' jobs can be queued at once: a submit replaces only its own tool's page lists.
 
 The jobs run in the dev image, built by the queue's builder into its registry as
 `pickle.bam.net:5000/pdf2latex-dev:<date>` (`IMAGE` in the script) from a folder holding the `Dockerfile` as
