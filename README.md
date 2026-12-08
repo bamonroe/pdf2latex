@@ -477,9 +477,12 @@ its weights and a fresh optimizer, so its own `--lr` and schedule apply (a resum
 Jobs run alone on a runner; `--share` declares their size (9 cores, 16 GB RAM, 6 GB VRAM) so they may share one, and
 `--runner pickle` (or `potato`) pins them to one machine. Chunks are `resumable` queue jobs: `gpuq move ID [RUNNER]` stops one (SIGTERM), it saves `last.pt`
 and carries on from there on the other machine; it also saves every 20 minutes (`--save-minutes`), so a lost runner costs
-at most that much. `score RUN/STEP` (a chunk in the volume) or `score RUN` (a local run in
+at most that much. Chunks don't evaluate themselves (`--eval-every 0`): `submit` adds a score job after every chunk
+ending on a multiple of `--score-every` (2,000), validating on the run's own mix, which runs on whichever GPU is free
+while the next chunk trains (`--score-every 0` makes the chunks evaluate in place, as before; evaluating 250 of each of
+taught3full's 15 sets in place took 80 minutes a time on pickle, against 35 for the 1,000 steps). `score RUN/STEP` (a chunk in the volume) or `score RUN` (a local run in
 `state/models/eqreader`, its `--file`, `last.pt` by default, pushed first) scores a model on the test sets as a
-queue job, the same as `equation-reader.py score --mix long` (`--mix` validates on that mix's sets rather than the model's own, so models compare alike), into the run's volume at `scores/<step>-<file>/score.json` (`scores/local-last` for a local run), which
+queue job, the same as `equation-reader.py score --mix long --count 50` (`--mix` picks the sets it validates on, long by default so models compare alike, and `--count` how many of each; the test sets are read whole), into the run's volume at `scores/<step>-<file>/score.json` (`scores/local-last` for a local run), which
 `gpuq pull pdf2latex-<run> scores/<step>-<file> state/scores/<run>-<step>` fetches. `train --deep-init 1` starts a new deep reader with its
 residual projections shrunk by 1/sqrt(2 × layers), and `--accumulate N` sets the batches per optimizer step (4).
 

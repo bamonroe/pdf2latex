@@ -99,12 +99,17 @@ def stage(init):
 
 SCORE = """set -e
 mkdir -p /w && for f in /code/*; do ln -s "$f" /w/; done && ln -s /data/state /w/state
-cd /w && python scripts/equation-reader.py score --model "/model/$1" --mix long > /out/score.json && cat /out/score.json
+cd /w && python scripts/equation-reader.py score --model "/model/$1" --mix "$2" --count "$3" > /out/score.json
+cat /out/score.json
 """
 
 
-def score(target, file, runner=None):
-    """A queue job scoring a model on the test sets (equation-reader.py score, validating on --mix long for all) into
+SCORE_COUNT = 50       # validation equations per set: enough to see a run go wrong (the test sets are read whole)
+
+
+def score(target, file, runner=None, mix="long", count=SCORE_COUNT):
+    """A queue job scoring a model on the test sets (equation-reader.py score, validating on count equations of each
+    of mix's sets; long, the default, compares runs on other mixes alike) into
     the run's volume at scores/<step>-<file>/score.json: target is RUN/STEP, a chunk, or RUN, a local run in
     state/models/eqreader whose FILE is pushed to the run's volume at local/."""
     run, _, step = target.partition("/")
@@ -112,7 +117,7 @@ def score(target, file, runner=None):
         print(gpuq("push", str(ROOT / "state/models/eqreader" / run / file), volume(run), f"local/{file}"))
     path, scores = step or "local", f"scores/{step or 'local'}-{Path(file).stem}"
     job = {"name": f"pdf2latex score {target} {file}", "image": IMAGE, "tags": ["personal"],
-           "command": ["sh", "-c", SCORE, "score", file],
+           "command": ["sh", "-c", SCORE, "score", file, mix, str(count)],
            "mounts": [*CODE_MOUNTS, {"volume": volume(run), "path": path, "target": "/model"},
                       {"volume": volume(run), "path": scores, "target": "/out", "output": True}],
            "retry_on_loss": True, **({"runner": runner} if runner else {})}
@@ -145,7 +150,14 @@ def spec(run, end, prev, init, train_args, chunk_args, share=False, runner=None)
             "status": ["sh", "-c", "tail -c 600 /out/log.jsonl; ls -l /out"]}
 
 
-def submit(run, chunks, chunk, init, train_args, share=False, runner=None):
+def mix_of(train_args):
+    """The --mix a run's training options name (long if none)."""
+    return train_args[train_args.index("--mix") + 1] if "--mix" in train_args else "long"
+
+
+def submit(run, chunks, chunk, init, train_args, share=False, runner=None, score_every=2000):
+    """Chunks of chunk steps after the run's last; they don't evaluate (--eval-every 0): a score job (score) follows
+    every chunk ending on a multiple of score_every, on any free GPU, while the next chunk trains."""
     jobs = submitted(run)
     if jobs and init:
         sys.exit("init is for a run's first chunk only")
@@ -157,9 +169,12 @@ def submit(run, chunks, chunk, init, train_args, share=False, runner=None):
     prev = max(jobs, default=0)
     for _ in range(chunks):
         end = prev + chunk
-        job = gpuq("submit", "-", stdin=json.dumps(spec(run, end, prev, None if prev else init, train_args, [], share, runner)))
+        job = gpuq("submit", "-", stdin=json.dumps(spec(run, end, prev, None if prev else init, train_args,
+                                                         ["--eval-every", "0"] if score_every else [], share, runner)))
         jobs[end] = job["id"]
         print(f"{run} to step {end}: job {job['id']}")
+        if score_every and end % score_every == 0:
+            score(f"{run}/{end}", "last.pt", mix=mix_of(train_args))
         prev = end
     (STAGE / f"{run}.json").write_text(json.dumps(jobs, indent=1))
 
@@ -186,19 +201,23 @@ def main():
     sb.add_argument("--init", help="a staged run, or RUN/STEP (a chunk's last.pt), to start from (first chunk only)")
     sb.add_argument("--share", action="store_true", help="declare the job's size so it may share a runner's GPU")
     sb.add_argument("--runner", help="pin the jobs to one runner (pickle or potato)")
+    sb.add_argument("--score-every", type=int, default=2000, help="a score job after chunks ending on a multiple "
+                    "(0: the chunks evaluate themselves, as before)")
     sb.add_argument("train_args", nargs="*", help="after --: equation-reader.py train options (first chunk only)")
     sub.add_parser("pull").add_argument("run")
     sc = sub.add_parser("score")
     sc.add_argument("target", help="RUN/STEP (a chunk in the volume) or RUN (a local run, pushed first)")
     sc.add_argument("--file", default="last.pt", help="the checkpoint in it (last.pt or best.pt)")
     sc.add_argument("--runner", help="pin the job to one runner")
+    sc.add_argument("--mix", default="long", help="the mix whose sets to validate on")
+    sc.add_argument("--count", type=int, default=SCORE_COUNT, help="validation equations per set")
     a = ap.parse_args()
     if a.command == "stage":
         stage(a.init)
     elif a.command == "submit":
-        submit(a.run, a.chunks, a.chunk, a.init, a.train_args, a.share, a.runner)
+        submit(a.run, a.chunks, a.chunk, a.init, a.train_args, a.share, a.runner, a.score_every)
     elif a.command == "score":
-        score(a.target, a.file, a.runner)
+        score(a.target, a.file, a.runner, a.mix, a.count)
     else:
         pull(a.run)
 

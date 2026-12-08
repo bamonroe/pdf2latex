@@ -259,7 +259,7 @@ def train(out, cfg, until=None, say=print):
     model, ckpt, vocab = setup(out, roots, cfg)
     cfg = {**cfg, **(ckpt["config"] if ckpt else {}), "mix": cfg["mix"],
            **{k: cfg[k] for k in ("steps", "workers", "gpu_mib", "budget", "token_budget", "save_every", "stop_at",
-                                  "eval_every")}}
+                                  "eval_every", "eval_count")}}
     device = prepare_device(cfg)
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=0.01)
@@ -268,8 +268,8 @@ def train(out, cfg, until=None, say=print):
         opt.load_state_dict(ckpt["optimizer"])
         state = {**ckpt["state"], "resumes": ckpt["state"]["resumes"] + 1}
     say(f"{sum(p.numel() for p in model.parameters()):,} parameters, {len(vocab)} tokens, step {state['step']}, {device}")
-    val = sample(roots, vocab, cfg["eval_count"])
-    tests = {p.stem: bench.arrays(*bench.crops(p)) for p in SETS}
+    val = sample(roots, vocab, cfg["eval_count"]) if cfg["eval_every"] else None
+    tests = {p.stem: bench.arrays(*bench.crops(p)) for p in SETS} if cfg["eval_every"] else None
     stream = Stream(list(roots.values()), vocab, cfg["budget"], start=1000 * state["resumes"],
                     weights=[w for _, w in mix.values()], tokens=cfg["token_budget"])
     loader = DataLoader(stream, batch_size=None, num_workers=cfg["workers"], prefetch_factor=4, persistent_workers=True,
@@ -284,7 +284,7 @@ def train(out, cfg, until=None, say=print):
         loss, n = step(model, opt, loss_fn, [next(batches) for _ in range(cfg["accumulate"])], device, cfg, state)
         losses.append(loss)
         seen += n
-        if state["step"] % cfg["eval_every"] == 0:
+        if cfg["eval_every"] and state["step"] % cfg["eval_every"] == 0:   # 0: never (the queue scores apart)
             scores, sets = evaluate(model, vocab, val, tests, device, cfg["budget"])
             row, mean = log_row(log, state, losses, seen, t0, opt, scores, sets, device)
             say(describe(row))
