@@ -61,6 +61,10 @@ MIXES["taught3"] = {**MIXES["long"], **{name: (root, 4) for name, root in TAUGHT
 FULL = {f"full-{r}": f"state/equations/full-{r}-v1" for r in ROOTS}
 MIXES["longfull"] = {**{k: v for k, v in MIXES["long"].items() if k not in ROOTS}, **{n: (r, 1) for n, r in FULL.items()}}
 MIXES["taught3full"] = {**MIXES["longfull"], **{name: (root, 4) for name, root in TAUGHT3.items()}}
+# taught3full and the Pacific J. Math scans' teacher readings (taught-pjm2-v1, 37,000 crops of 869 papers) that
+# DeepSeek V4.1 Flash passed, at the same weight: real scans a fifth of the crops instead of an eighth (run18)
+PJM = {"taught-pjm": "state/equations/taught-deepseek-pjm2-v1"}
+MIXES["taught4full"] = {**MIXES["taught3full"], **{name: (root, 4) for name, root in PJM.items()}}
 EM = 28                   # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,
