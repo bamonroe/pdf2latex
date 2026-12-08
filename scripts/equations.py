@@ -93,6 +93,8 @@ def main(argv):
     g.add_argument("--out", default="state/equations/pages-v1")
     tg = sub.add_parser("taught")
     tg.add_argument("--out", default="state/equations/taught-v1")
+    tg.add_argument("--since-run", type=int, default=0, help="only readings from teacher runs after this run id")
+    tg.add_argument("--jobs", type=int, default=1, help="processes reading pages")
     lg = sub.add_parser("pages-long")
     lg.add_argument("--source", default="state/equations/pages-v1")
     lg.add_argument("--out", default="state/equations/pages-long-v1")
@@ -108,7 +110,7 @@ def main(argv):
     elif args.command == "taught":
         from corpus import db
         from equations import taught
-        print(json.dumps(taught.build(db.connect(), args.out)))
+        print(json.dumps(taught.build(db.connect(), args.out, since_run=args.since_run, jobs=args.jobs)))
     elif args.command == "pages-long":
         from equations import pageset
         print(json.dumps(pageset.longer(args.source, args.out, args.least)))

@@ -1267,7 +1267,9 @@ On the test sets, whose labels are known, that keeps half the true labels and
 3% of other equations' (0.6 would keep 70% and 14%); it cannot catch a reading
 one symbol off. A crop's size is the page's median Tesseract line height over
 1.15; test-set documents are left out, and 2% of documents (by a hash) go to
-validation. Built 2026-11-30 from the 4,208 scanned pages the teacher had read
+validation. `--since-run N` takes only readings from teacher runs after run N (a new batch as its own set,
+beside sets already judged) and `--jobs` reads pages in that many processes, the database work done first in
+the parent. Built 2026-11-30 from the 4,208 scanned pages the teacher had read
 (`taught-v1`): 3,229 kept, 2,112 unlike their crops. Ten kept ones checked by
 eye: six or seven right, one with a Σ the print does not have, one with its
 words run together in `\mathrm` ("isadditive"), and bold letters or a

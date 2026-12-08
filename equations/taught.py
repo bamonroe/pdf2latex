@@ -53,7 +53,7 @@ LINE_EM = 1.15          # a Tesseract line box's height (ink, ascender to descen
 TEACHER = """SELECT r.document_id, r.page, r.x0, r.y0, r.x1, r.y1, r.extra FROM regions r
               JOIN runs u ON u.id = r.run_id JOIN pages p ON p.document_id = r.document_id AND p.page = r.page
               WHERE u.stage = 'layout:paddle-vl' AND r.label IN ('display_formula', 'formula')
-              AND p.kind IN ('scan', 'scan-ocr') ORDER BY r.document_id, r.page"""
+              AND p.kind IN ('scan', 'scan-ocr') AND u.id > ? ORDER BY r.document_id, r.page"""
 
 
 def tested(con):
@@ -65,27 +65,19 @@ def tested(con):
                                        sorted(paths))}
 
 
-def points(con, doc, page, height_pt):
-    """The page's body text size in points, from its Tesseract lines' median height (None without them)."""
-    hs = sorted(y1 - y0 for y0, y1 in con.execute(
-        "SELECT r.y0, r.y1 FROM regions r JOIN runs u ON u.id = r.run_id WHERE u.stage = 'layout:tesseract'"
-        " AND r.document_id = ? AND r.page = ? AND r.label = 'line'", (doc, page)))
-    return round(hs[len(hs) // 2] * height_pt / 1000 / LINE_EM, 2) if hs else None
-
-
 def split_of(doc):
     import hashlib
     return "val" if int(hashlib.sha256(str(doc).encode()).hexdigest()[:8], 16) / 0xFFFFFFFF < VAL else "train"
 
 
-def readings(con):
+def readings(con, since_run=0):
     """{(document, page): [(box, canonical LaTeX, teacher's LaTeX)]} of the teacher's scanned-page formulas the
     grammar can say, test-set documents left out."""
     import json as _json
     from equations.papers import canonical
     from typeset import teacher
     skip, out = tested(con), {}
-    for doc, page, x0, y0, x1, y1, extra in con.execute(TEACHER):
+    for doc, page, x0, y0, x1, y1, extra in con.execute(TEACHER, (since_run,)):
         text = (_json.loads(extra or "{}").get("content") or "").strip()
         bare = teacher.TAGS.sub("", teacher.WRAPPERS.sub("", text)).strip()
         latex = canonical(bare, 3, 200) if bare and doc not in skip else None
@@ -101,44 +93,70 @@ def kept(crop, latex):
     return max((match(crop, d) for d in drawn if d is not None), default=0.0)
 
 
-def build(con, out, say=print):
-    """Write OUT/<split>/<n>.tar of the teacher's scanned-page readings that match their crops (renderer "page",
-    so the reader frames them as the page cut them); returns counts."""
+def tasks(con, since_run=0):
+    """One task per page with readings from runs after since_run: (document, page, PDF path, Tesseract line
+    heights, readings), all the database work done here so workers need none."""
+    from corpus.db import ROOT
+    out = []
+    for (doc, page), found in sorted(readings(con, since_run).items()):
+        pdf = ROOT / con.execute("SELECT path FROM files WHERE document_id = ? AND missing = 0 LIMIT 1", (doc,)).fetchone()[0]
+        heights = sorted(y1 - y0 for y0, y1 in con.execute(
+            "SELECT r.y0, r.y1 FROM regions r JOIN runs u ON u.id = r.run_id WHERE u.stage = 'layout:tesseract'"
+            " AND r.document_id = ? AND r.page = ? AND r.label = 'line'", (doc, page)))
+        out.append((doc, page, str(pdf), heights, found))
+    return out
+
+
+def page_crops(task):
+    """A page's kept crops: (document, page, [(key, PNG bytes, metadata)], unlike count)."""
     import io
+    from eqbench.crops import crop, page_image
+    doc, page, pdf, heights, found = task
+    img = page_image(pdf, page)
+    height_pt = img.height * 72 / 300
+    size = round(heights[len(heights) // 2] * height_pt / 1000 / LINE_EM, 2) if heights else 10.0
+    keep, unlike = [], 0
+    for k, (box, latex, raw) in enumerate(found):
+        cut = crop(img, box)
+        score = kept(cut, latex)
+        if score < THRESHOLD:
+            unlike += 1
+            continue
+        png = io.BytesIO()
+        cut.save(png, "PNG", optimize=True)
+        keep.append((f"{doc}-{page}-{k}", png.getvalue(),
+                     {"latex": latex, "renderer": "page", "size": size, "dpi": 300, "document": doc, "page": page,
+                      "box": list(box), "teacher": raw, "match": round(score, 3), "width": cut.width,
+                      "height": cut.height}))
+    return doc, page, keep, unlike
+
+
+def build(con, out, say=print, since_run=0, jobs=1):
+    """Write OUT/<split>/<n>.tar of the teacher's scanned-page readings (from runs after since_run) that match
+    their crops (renderer "page", so the reader frames them as the page cut them), reading pages in jobs
+    processes; returns counts."""
     import json as _json
     import tarfile
     from collections import Counter
+    from multiprocessing import Pool
     from pathlib import Path
-    from corpus.db import ROOT
-    from eqbench.crops import crop, page_image
     from equations.build import add
-    counts, n, tars = Counter(), Counter(), {}
-    out = Path(out)
-    for (doc, page), found in sorted(readings(con).items()):
-        pdf = ROOT / con.execute("SELECT path FROM files WHERE document_id = ? AND missing = 0 LIMIT 1", (doc,)).fetchone()[0]
-        img = page_image(pdf, page)
-        size = points(con, doc, page, img.height * 72 / 300) or 10.0
-        split = split_of(doc)
-        for k, (box, latex, raw) in enumerate(found):
-            cut = crop(img, box)
-            score = kept(cut, latex)
-            counts["kept" if score >= THRESHOLD else "unlike"] += 1
-            if score < THRESHOLD:
-                continue
-            if split not in tars or n[split] % PER_TAR == 0:
-                if split in tars:
-                    tars[split].close()
-                (out / split).mkdir(parents=True, exist_ok=True)
-                tars[split] = tarfile.open(out / split / f"{n[split] // PER_TAR}.tar", "w")
-            png = io.BytesIO()
-            cut.save(png, "PNG", optimize=True)
-            key = f"{doc}-{page}-{k}"
-            meta = {"latex": latex, "renderer": "page", "size": size, "dpi": 300, "document": doc, "page": page,
-                    "box": list(box), "teacher": raw, "match": round(score, 3), "width": cut.width, "height": cut.height}
-            add(tars[split], f"{key}.png", png.getvalue())
-            add(tars[split], f"{key}.json", _json.dumps(meta, ensure_ascii=False).encode())
-            n[split] += 1
-        say(_json.dumps({"document": doc, "page": page, **counts}))
+    counts, n, tars, out = Counter(), Counter(), {}, Path(out)
+    with Pool(jobs) as pool:
+        for doc, page, keep, unlike in pool.imap(page_crops, tasks(con, since_run), chunksize=4):
+            split = split_of(doc)
+            counts["kept"] += len(keep)
+            counts["unlike"] += unlike
+            for key, png, meta in keep:
+                if split not in tars or n[split] % PER_TAR == 0:
+                    if split in tars:
+                        tars[split].close()
+                    (out / split).mkdir(parents=True, exist_ok=True)
+                    tars[split] = tarfile.open(out / split / f"{n[split] // PER_TAR}.tar", "w")
+                add(tars[split], f"{key}.png", png)
+                add(tars[split], f"{key}.json", _json.dumps(meta, ensure_ascii=False).encode())
+                n[split] += 1
+            say(_json.dumps({"document": doc, "page": page, **counts}))
     for t in tars.values():
         t.close()
     return dict(counts, **{f"written_{k}": v for k, v in n.items()})
