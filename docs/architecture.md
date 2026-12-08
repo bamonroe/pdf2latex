@@ -1375,8 +1375,10 @@ step 2,000, 8.6%, 8.2% and 7.2% at 8,000 (Hastings 2.9%, the best any reader has
 corpus 6.3%, Word 9.0%, Geman 10.2%) and 7.1% at 10,000 (Hastings 3.3%, 1958 7.2%, Cox 7.7%, corpus 7.1%, Word
 8.0%, Geman 9.2%; the teacher's passed readings 2.9%), flat from 8,000, so it stops there; run10 stays the default. From run17's step 9,000 chunks only train
 (`--eval-every 0`) and a separate score job (50 validation equations a set plus the scanned sets) follows every
-2,000 steps, so the next chunk can train on the other GPU meanwhile. run18 is to add the Pacific J. Math papers'
-teacher readings that DeepSeek V4.1 Flash passes (`taught4full`).
+2,000 steps, so the next chunk can train on the other GPU meanwhile. run18 (2026-12-08, from run17's step 10,000, same
+recipe, 10,000 steps) adds the Pacific J. Math papers' teacher readings that DeepSeek V4.1 Flash passes
+(`taught4full`), starting from the 4,606 passed by then; `scripts/refresh-taught.sh` pushes the growing set hourly
+while the judge works through the 21,535.
 
 ## Equation test set
 
