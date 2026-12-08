@@ -146,9 +146,9 @@ def zen_answer(model, image, prompt):
         return f"error: {e}"
 
 
-def taught(root, limit):
+def taught(root, limit, name="taught"):
     """The teacher's kept readings (taught-v1) as cases with no owner call: crops to state/judges/taught/,
-    cases to state/judges/taught.jsonl, spread over the documents (one per document in turn) so a pilot
+    cases to state/judges/taught.jsonl (or NAME's), spread over the documents (one per document in turn) so a pilot
     of the first N sees many papers."""
     sys.path.insert(0, str(ROOT))
     from common.shards import samples, shards
@@ -157,14 +157,14 @@ def taught(root, limit):
         for tar in shards(ROOT / root, split):
             for key, png, meta in samples(tar):
                 by_doc.setdefault(meta["document"], []).append((split, key, png, meta))
-    rows, crops = [], OUT / "taught"
+    rows, crops = [], OUT / name
     crops.mkdir(parents=True, exist_ok=True)
     for group in itertools.zip_longest(*by_doc.values()):
         for split, key, png, meta in filter(None, group):
             (crops / f"{key}.png").write_bytes(png)
-            rows.append({"id": f"taught/{key}", "set": f"taught-{split}", "image": str(crops / f"{key}.png"),
+            rows.append({"id": f"{name}/{key}", "set": f"taught-{split}", "image": str(crops / f"{key}.png"),
                          "latex": meta["latex"], "owner": None, "note": ""})
-    (OUT / "taught.jsonl").write_text("".join(json.dumps(c) + "\n" for c in rows[:limit or None]))
+    (OUT / f"{name}.jsonl").write_text("".join(json.dumps(c) + "\n" for c in rows[:limit or None]))
     print(f"{len(rows[:limit or None])} cases from {len(by_doc)} documents")
 
 
@@ -188,7 +188,7 @@ def passed(judge, cases="taught"):
           f"(keys in state/judges/{cases}-passed-{judge}.txt)")
 
 
-def keep(judge, root, out, fixed=()):
+def keep(judge, root, out, fixed=(), cases="taught"):
     """A copy of the teacher's set (root) with only the readings the judge passed, in the same layout
     (out/<split>/<n>.tar), for the reader to train on (eqreader.data.MIXES["taught"]); with fixed (case files
     of fixers' corrections), also the failed readings whose correction the judge passed, as corrected."""
@@ -196,7 +196,7 @@ def keep(judge, root, out, fixed=()):
     import io
     sys.path.insert(0, str(ROOT))
     from common.shards import samples, shards
-    ok = set((OUT / f"taught-passed-{judge}.txt").read_text().split())
+    ok = set((OUT / f"{cases}-passed-{judge}.txt").read_text().split())
     better = {}                                          # key: (corrected LaTeX, fixer, the reading it corrected)
     for name in fixed:
         good = set((OUT / f"{name}-passed-{judge}.txt").read_text().split())
@@ -309,6 +309,7 @@ def main(argv):
     t = sub.add_parser("taught")
     t.add_argument("--root", default="state/equations/taught-v1")
     t.add_argument("--limit", type=int, default=0)
+    t.add_argument("--name", default="taught", help="the case set's name: state/judges/NAME.jsonl and NAME/")
     pa = sub.add_parser("passed")
     pa.add_argument("--judge", required=True, choices=list(JUDGES))
     pa.add_argument("--cases", default="taught", help="taught or fixed-<fixer>")
@@ -322,6 +323,7 @@ def main(argv):
     k.add_argument("--root", default="state/equations/taught-v1")
     k.add_argument("--out", default="state/equations/taught-terra-v1")
     k.add_argument("--fixed", nargs="*", default=[], help="fixers' case files, e.g. fixed-gpt-6.2-sol-high")
+    k.add_argument("--cases", default="taught", help="the case set whose passed list to keep")
     r = sub.add_parser("run")
     r.add_argument("--judge", required=True, choices=list(JUDGES))
     r.add_argument("--jobs", type=int, default=4)
@@ -330,9 +332,9 @@ def main(argv):
     sub.add_parser("score")
     a = p.parse_args(argv)
     if a.command == "taught":
-        taught(a.root, a.limit)
+        taught(a.root, a.limit, a.name)
     elif a.command == "keep":
-        keep(a.judge, a.root, a.out, a.fixed)
+        keep(a.judge, a.root, a.out, a.fixed, a.cases)
     elif a.command == "passed":
         passed(a.judge, a.cases)
     elif a.command == "fix":
