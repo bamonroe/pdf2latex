@@ -57,6 +57,8 @@ JUDGES = {
     "gpt-6.1-terra-high": ["codex", "exec", "--skip-git-repo-check", "-m", "gpt-6.1-terra",
                            "-c", "model_reasoning_effort=high", "-s", "read-only", "-i", "{image}", "-"],
     "claude-opus-5-5": ["claude", "-p", "--model", "claude-opus-5-5", "--allowedTools", "Read"],
+    "claude-sonnet-5-5": ["claude", "-p", "--model", "claude-sonnet-5-5", "--allowedTools", "Read"],
+    "claude-haiku-5-5": ["claude", "-p", "--model", "claude-haiku-5-5", "--allowedTools", "Read"],
 }
 for _m in ("qwen3.6-plus", "kimi-k3", "gemini-3.8-flash"):            # OpenCode Zen's vision models, called
     JUDGES["zen-" + _m] = _m                                            # on its API directly (zen_answer)
