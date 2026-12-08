@@ -1372,7 +1372,8 @@ Cox 8.3%, corpus 6.2%, Geman 9.7%, Word 7.9%), against run10's 5.1%, while its o
 the full grammar's sets 4-12%, the teacher's passed readings 3.2%). The 61M reader had then trained about 28,000 steps
 in all, far fewer than run10's line, so run17 continues it on the same mix (lr 5e-5, a 20,000-step schedule): 8.3% at
 step 2,000, 8.6%, 8.2% and 7.2% at 8,000 (Hastings 2.9%, the best any reader has done there; 1958 7.0%, Cox 7.7%,
-corpus 6.3%, Word 9.0%, Geman 10.2%); run10 stays the default. From run17's step 9,000 chunks only train
+corpus 6.3%, Word 9.0%, Geman 10.2%) and 7.1% at 10,000 (Hastings 3.3%, 1958 7.2%, Cox 7.7%, corpus 7.1%, Word
+8.0%, Geman 9.2%; the teacher's passed readings 2.9%), flat from 8,000, so it stops there; run10 stays the default. From run17's step 9,000 chunks only train
 (`--eval-every 0`) and a separate score job (50 validation equations a set plus the scanned sets) follows every
 2,000 steps, so the next chunk can train on the other GPU meanwhile. run18 is to add the Pacific J. Math papers'
 teacher readings that DeepSeek V4.1 Flash passes (`taught4full`).
