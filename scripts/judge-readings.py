@@ -60,7 +60,7 @@ JUDGES = {
     "claude-sonnet-5-5": ["claude", "-p", "--model", "claude-sonnet-5-5", "--allowedTools", "Read"],
     "claude-haiku-5-5": ["claude", "-p", "--model", "claude-haiku-5-5", "--allowedTools", "Read"],
 }
-for _m in ("qwen3.6-plus", "kimi-k3", "gemini-3.8-flash"):            # OpenCode Zen's vision models, called
+for _m in ("qwen3.6-plus", "kimi-k3", "gemini-3.8-flash", "deepseek-v4.1-flash"):            # OpenCode Zen's vision models, called
     JUDGES["zen-" + _m] = _m                                            # on its API directly (zen_answer)
 ZEN = "https://opencode.ai/zen/v1/chat/completions"
 ZEN_AUTH = Path.home() / ".local/share/opencode/auth.json"             # the key opencode stores
