@@ -45,7 +45,8 @@ CODE_MOUNTS = [{"volume": CODE_VOLUME, "path": "train", "target": "/code"},
                {"volume": DATA, "path": "state", "target": "/data/state"}]
 IMAGE = "docker.io/pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime"
 CODE = ["eqreader", "eqbench", "common", "layoutbench", "lineocr", "scripts/equation-reader.py"]
-MIXES = ["grammar", "long", "taught3", "longfull", "taught3full"]          # whose training sets stage pushes
+MIXES = ["longfull", "taught3full", "taught4full"]   # whose training sets stage pushes (the grammar's first sets are off
+#                                                     the queue since 2026-12-08: stage a mix that needs them to bring them back)
 RUN = """set -e
 mkdir -p /w && for f in /code/*; do ln -s "$f" /w/; done && ln -s /data/state /w/state
 [ -d /prev ] && [ ! -f /out/last.pt ] && cp -a /prev/. /out/   # a moved chunk carries on from its own save
@@ -75,6 +76,8 @@ def link_tree(src, dst):
         if path.is_file() and "__pycache__" not in path.parts:
             to = dst / path.relative_to(src)
             to.parent.mkdir(parents=True, exist_ok=True)
+            if to.exists() and not to.samefile(path):    # the set was rebuilt since: link the new file
+                to.unlink()
             if not to.exists():
                 os.link(path, to)
 
@@ -107,9 +110,9 @@ cat /out/score.json
 SCORE_COUNT = 50       # validation equations per set: enough to see a run go wrong (the test sets are read whole)
 
 
-def score(target, file, runner=None, mix="long", count=SCORE_COUNT):
+def score(target, file, runner=None, mix="longfull", count=SCORE_COUNT):
     """A queue job scoring a model on the test sets (equation-reader.py score, validating on count equations of each
-    of mix's sets; long, the default, compares runs on other mixes alike) into
+    of mix's sets; longfull, the default, compares runs on other mixes alike) into
     the run's volume at scores/<step>-<file>/score.json: target is RUN/STEP, a chunk, or RUN, a local run in
     state/models/eqreader whose FILE is pushed to the run's volume at local/."""
     run, _, step = target.partition("/")
@@ -209,7 +212,7 @@ def main():
     sc.add_argument("target", help="RUN/STEP (a chunk in the volume) or RUN (a local run, pushed first)")
     sc.add_argument("--file", default="last.pt", help="the checkpoint in it (last.pt or best.pt)")
     sc.add_argument("--runner", help="pin the job to one runner")
-    sc.add_argument("--mix", default="long", help="the mix whose sets to validate on")
+    sc.add_argument("--mix", default="longfull", help="the mix whose sets to validate on")
     sc.add_argument("--count", type=int, default=SCORE_COUNT, help="validation equations per set")
     a = ap.parse_args()
     if a.command == "stage":

@@ -66,7 +66,7 @@ and crops of those papers set as pages and cut where the layout detector boxes t
 `scripts/equation-bench.py` cuts the crops of its test sets of scanned old papers (`eqbench/sets/`), and
 `scripts/equation-reader.py` trains and scores the lean equation reader on them (in `/opt/doclayout-yolo`'s Python).
 `scripts/judge-readings.py` (on the host) scores big vision models (Codex, Claude, OpenCode Zen) as judges of equation readings against the owner's review-desk verdicts;
-`scripts/judge-taught.sh` runs a judge over the teacher's readings unattended (waiting out Codex's usage limit) and trains a reader on what it passes.
+`scripts/judge-taught.sh` runs a judge over the teacher's readings unattended (waiting out Codex's usage limit) and keeps what it passes as a training set; `scripts/refresh-taught.sh` pushes that set to the queue hourly while the judge is still going.
 `scripts/queue-train.py` trains the equation reader on the GPU queue in resumable 1,000-step chunk jobs; GPU work goes through the queue, never straight on the host.
 `scripts/queue-sets.py` builds synthetic equation sets as CPU jobs on the queue, in the slim renderer image (`docker/render/Containerfile`).
 `scripts/queue-corpus.py` runs the corpus's GPU layout steps (DocLayout-YOLO, the PaddleOCR-VL teacher) as queue jobs on database copies and imports their results.
