@@ -1381,7 +1381,9 @@ recipe, 10,000 steps) adds the Pacific J. Math papers' teacher readings that Dee
 while the judge works through the 21,535 (it passed 18,099 in all, finishing during the run). The scanned sets went
 7.3% at step 2,000, 7.9%, 7.3%, 6.6% and 6.5% at 10,000 (Hastings 3.1%, 1958 6.5%, Cox 8.0%, corpus 5.3%, Word
 6.5%, Geman 9.4%; the Pacific J. Math readings' validation 6.5%), better than run17's 7.1% but short of run10's 5.1%,
-so run10 stays the default.
+so run10 stays the default. run19 (2026-12-08, from run18's step 10,000, same recipe, on all 18,099 passed
+readings) went 7.4%, 8.1%, 7.1%, 6.5% and 6.7% at 10,000 (Hastings 3.3%, 1958 6.9%, Cox 8.5%, corpus 5.6%, Word
+7.4%, Geman 8.5%): flat from run18, so more of the one journal's readings no longer help.
 
 ## Equation test set
 
