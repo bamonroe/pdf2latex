@@ -215,7 +215,7 @@ tags = []
 [[task]]
 id = "books-teacher"
 title = "Teacher-label the owner's textbooks"
-description = "42 maths/economics textbooks in data/books (23,090 pages). Layout and teacher done 2026-12-09 (after renaming files with commas, which gpuq push used to skip). The five scanned books gave 1,149 teacher readings that match their crops (state/equations/taught-books-v1, built --since-run 31 --val-by-page); DeepSeek is judging them (unit deepseek-judge-books, kept set state/equations/taught-deepseek-books-v1). Next: add the kept set to a mix and train."
+description = "42 maths/economics textbooks in data/books (23,090 pages). The five scanned books gave 1,149 teacher readings matching their crops (taught-books-v1, --val-by-page); DeepSeek passed 935 (taught-deepseek-books-v1), in mix taught5full (2026-12-09). The teacher is reading the 9,550 born-digital pages with display formulas (14 queue jobs, --digital-formula-pages); their readings wait on the glyph check (books-digital-glyph-check). Next: train a run on taught5full."
 status = "in-progress"
 level = "task"
 parent = "read-equations"

@@ -65,6 +65,10 @@ MIXES["taught3full"] = {**MIXES["longfull"], **{name: (root, 4) for name, root i
 # DeepSeek V4.1 Flash passed, at the same weight: real scans a fifth of the crops instead of an eighth (run18)
 PJM = {"taught-pjm": "state/equations/taught-deepseek-pjm2-v1"}
 MIXES["taught4full"] = {**MIXES["taught3full"], **{name: (root, 4) for name, root in PJM.items()}}
+# taught4full and the five scanned textbooks' teacher readings that DeepSeek passed (935 of 1,149, 2026-12-09), at
+# weight 1: a set this small would come round every few hundred steps at 4
+BOOKS = {"taught-books": "state/equations/taught-deepseek-books-v1"}
+MIXES["taught5full"] = {**MIXES["taught4full"], **{name: (root, 1) for name, root in BOOKS.items()}}
 EM = 28                   # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,
