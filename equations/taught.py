@@ -50,10 +50,11 @@ LOOKS = ("cm", "times")
 PER_TAR = 1000
 VAL = 0.02              # share of documents (by a hash of the id) held out for validation
 LINE_EM = 1.15          # a Tesseract line box's height (ink, ascender to descender) over the text's em
-TEACHER = """SELECT r.document_id, r.page, r.x0, r.y0, r.x1, r.y1, r.extra FROM regions r
+SCANNED, DIGITAL = ("scan", "scan-ocr"), ("digital", "digital-over-image")
+TEACHER = """SELECT r.id, r.document_id, r.page, r.x0, r.y0, r.x1, r.y1, r.extra FROM regions r
               JOIN runs u ON u.id = r.run_id JOIN pages p ON p.document_id = r.document_id AND p.page = r.page
               WHERE u.stage = 'layout:paddle-vl' AND r.label IN ('display_formula', 'formula')
-              AND p.kind IN ('scan', 'scan-ocr') AND u.id > ? ORDER BY r.document_id, r.page"""
+              AND p.kind IN ({kinds}) AND u.id > ? ORDER BY r.document_id, r.page"""
 
 
 def tested(con):
@@ -73,19 +74,24 @@ def split_of(doc, page=None):
     return "val" if int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF < VAL else "train"
 
 
-def readings(con, since_run=0):
-    """{(document, page): [(box, canonical LaTeX, teacher's LaTeX)]} of the teacher's scanned-page formulas the
-    grammar can say, test-set documents left out."""
+def readings(con, since_run=0, kinds=SCANNED, verdicts=None):
+    """{(document, page): [(box, canonical LaTeX, teacher's LaTeX, glyph verdict)]} of the teacher's formulas
+    on pages of those kinds that the grammar can say, test-set documents left out, and those the glyph check
+    failed (verdicts: {region id: "pass", "fail" or "unchecked"}, from scripts/glyph-check.py)."""
     import json as _json
     from equations.papers import canonical
     from typeset import teacher
     skip, out = tested(con), {}
-    for doc, page, x0, y0, x1, y1, extra in con.execute(TEACHER, (since_run,)):
+    query = TEACHER.format(kinds=", ".join(f"'{k}'" for k in kinds))
+    for rid, doc, page, x0, y0, x1, y1, extra in con.execute(query, (since_run,)):
+        verdict = (verdicts or {}).get(str(rid))
+        if verdict == "fail":
+            continue
         text = (_json.loads(extra or "{}").get("content") or "").strip()
         bare = teacher.TAGS.sub("", teacher.WRAPPERS.sub("", text)).strip()
         latex = canonical(bare, 3, 200) if bare and doc not in skip else None
         if latex:
-            out.setdefault((doc, page), []).append(((x0, y0, x1, y1), latex, text))
+            out.setdefault((doc, page), []).append(((x0, y0, x1, y1), latex, text, verdict))
     return out
 
 
@@ -96,12 +102,12 @@ def kept(crop, latex):
     return max((match(crop, d) for d in drawn if d is not None), default=0.0)
 
 
-def tasks(con, since_run=0):
+def tasks(con, since_run=0, kinds=SCANNED, verdicts=None):
     """One task per page with readings from runs after since_run: (document, page, PDF path, Tesseract line
     heights, readings), all the database work done here so workers need none."""
     from corpus.db import ROOT
     out = []
-    for (doc, page), found in sorted(readings(con, since_run).items()):
+    for (doc, page), found in sorted(readings(con, since_run, kinds, verdicts).items()):
         pdf = ROOT / con.execute("SELECT path FROM files WHERE document_id = ? AND missing = 0 LIMIT 1", (doc,)).fetchone()[0]
         heights = sorted(y1 - y0 for y0, y1 in con.execute(
             "SELECT r.y0, r.y1 FROM regions r JOIN runs u ON u.id = r.run_id WHERE u.stage = 'layout:tesseract'"
@@ -119,7 +125,7 @@ def page_crops(task):
     height_pt = img.height * 72 / 300
     size = round(heights[len(heights) // 2] * height_pt / 1000 / LINE_EM, 2) if heights else 10.0
     keep, unlike = [], 0
-    for k, (box, latex, raw) in enumerate(found):
+    for k, (box, latex, raw, verdict) in enumerate(found):
         cut = crop(img, box)
         score = kept(cut, latex)
         if score < THRESHOLD:
@@ -129,15 +135,16 @@ def page_crops(task):
         cut.save(png, "PNG", optimize=True)
         keep.append((f"{doc}-{page}-{k}", png.getvalue(),
                      {"latex": latex, "renderer": "page", "size": size, "dpi": 300, "document": doc, "page": page,
-                      "box": list(box), "teacher": raw, "match": round(score, 3), "width": cut.width,
+                      "box": list(box), "teacher": raw, "glyphs": verdict, "match": round(score, 3), "width": cut.width,
                       "height": cut.height}))
     return doc, page, keep, unlike
 
 
-def build(con, out, say=print, since_run=0, jobs=1, by_page=False):
+def build(con, out, say=print, since_run=0, jobs=1, by_page=False, kinds=SCANNED, verdicts=None):
     """Write OUT/<split>/<n>.tar of the teacher's scanned-page readings (from runs after since_run) that match
     their crops (renderer "page", so the reader frames them as the page cut them), reading pages in jobs
-    processes (by_page: hold out pages, not documents, for validation); returns counts."""
+    processes (by_page: hold out pages, not documents, for validation; kinds: the page kinds, SCANNED or
+    DIGITAL; verdicts: the glyph check's, whose failed readings are left out); returns counts."""
     import json as _json
     import tarfile
     from collections import Counter
@@ -146,7 +153,7 @@ def build(con, out, say=print, since_run=0, jobs=1, by_page=False):
     from equations.build import add
     counts, n, tars, out = Counter(), Counter(), {}, Path(out)
     with Pool(jobs) as pool:
-        for doc, page, keep, unlike in pool.imap(page_crops, tasks(con, since_run), chunksize=4):
+        for doc, page, keep, unlike in pool.imap(page_crops, tasks(con, since_run, kinds, verdicts), chunksize=4):
             split = split_of(doc, page if by_page else None)
             counts["kept"] += len(keep)
             counts["unlike"] += unlike

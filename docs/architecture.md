@@ -1270,7 +1270,25 @@ one symbol off. A crop's size is the page's median Tesseract line height over
 validation. `--since-run N` takes only readings from teacher runs after run N (a new batch as its own set,
 beside sets already judged) and `--jobs` reads pages in that many processes, the database work done first in
 the parent. `--val-by-page` holds out 2% of pages rather than of documents, for a batch of a few books
-(the five scanned textbooks, 2026-12-09: by document, Keeney and Raiffa's 618 equations were all held out). Built 2026-11-30 from the 4,208 scanned pages the teacher had read
+(the five scanned textbooks, 2026-12-09: by document, Keeney and Raiffa's 618 equations were all held out).
+
+**Glyph check** (`equations/glyphcheck.py`, `scripts/glyph-check.py`, 2026-12-09). On born-digital pages the
+teacher's readings are checked against the text layer before any judge: the words whose centres fall in a
+reading's box (`typeset.source`, maths glyphs named, each character read in its own font so TeX's extension
+fonts' letters are big operators and Symbol-layout fonts' letters are Greek) give the symbols the page draws, the
+LaTeX gives the symbols it would draw (structure, scripts, braces and spacing dropped), and the two are compared
+as multisets of letters, digits, Greek and operators (delimiters, punctuation and big operators left out, since
+some books draw those as paths or pieces). Text layers vary by book far more than readings do: on the 32,225
+readings of the textbooks' 9,586 born-digital formula pages, Bayes Rules and the LibreTexts probability text
+matched 97%, while books set in Pearson's, Elsevier's (Advent) or Springer's MathTime maths fonts matched under 20%,
+their symbols at private codes. So a book is trusted only when 70% of its checkable readings (30 at least) match;
+19 of 35 were, holding 15,000 readings. In a trusted book a reading passes when its symbols match and fails when a
+letter or digit differs (a font seldom turns one letter into another); a difference in other symbols alone is
+unclear (a radical as *, ‖ as &, a lost prime) and, like every reading in an untrusted book, left to the judge.
+Of 20 failures read by hand, about 16 were the teacher's (a Ψ, Θ or Δ invented, θ read as Θ, ξψ as xy, \3 for $3,
+stray CJK characters); the rest a capital Greek letter the text layer lost. Result: 12,769 pass, 1,197 fail and
+18,259 unchecked. `equations.py taught --digital --verdicts state/glyphcheck/verdicts.json` builds the teacher set
+from the born-digital readings without the failed ones, each crop's metadata noting its verdict (`glyphs`). Built 2026-11-30 from the 4,208 scanned pages the teacher had read
 (`taught-v1`): 3,229 kept, 2,112 unlike their crops. Ten kept ones checked by
 eye: six or seven right, one with a Σ the print does not have, one with its
 words run together in `\mathrm` ("isadditive"), and bold letters or a

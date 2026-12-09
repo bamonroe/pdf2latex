@@ -97,6 +97,8 @@ def main(argv):
     tg.add_argument("--jobs", type=int, default=1, help="processes reading pages")
     tg.add_argument("--val-by-page", action="store_true",
                     help="hold out a share of pages, not documents, for validation (a set of a few books)")
+    tg.add_argument("--digital", action="store_true", help="the teacher's readings on born-digital pages, not scanned")
+    tg.add_argument("--verdicts", help="scripts/glyph-check.py's verdicts JSON: leave out the readings it failed")
     lg = sub.add_parser("pages-long")
     lg.add_argument("--source", default="state/equations/pages-v1")
     lg.add_argument("--out", default="state/equations/pages-long-v1")
@@ -113,7 +115,9 @@ def main(argv):
         from corpus import db
         from equations import taught
         print(json.dumps(taught.build(db.connect(), args.out, since_run=args.since_run, jobs=args.jobs,
-                                         by_page=args.val_by_page)))
+                                         by_page=args.val_by_page,
+                                         kinds=taught.DIGITAL if args.digital else taught.SCANNED,
+                                         verdicts=json.load(open(args.verdicts)) if args.verdicts else None)))
     elif args.command == "pages-long":
         from equations import pageset
         print(json.dumps(pageset.longer(args.source, args.out, args.least)))
