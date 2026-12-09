@@ -65,9 +65,12 @@ def tested(con):
                                        sorted(paths))}
 
 
-def split_of(doc):
+def split_of(doc, page=None):
+    """"val" for a VAL share of documents, or of pages when page is given (a set of a few books, where one
+    document held out would be most of it), by a hash of the id; otherwise "train"."""
     import hashlib
-    return "val" if int(hashlib.sha256(str(doc).encode()).hexdigest()[:8], 16) / 0xFFFFFFFF < VAL else "train"
+    key = str(doc) if page is None else f"{doc}-{page}"
+    return "val" if int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF < VAL else "train"
 
 
 def readings(con, since_run=0):
@@ -131,10 +134,10 @@ def page_crops(task):
     return doc, page, keep, unlike
 
 
-def build(con, out, say=print, since_run=0, jobs=1):
+def build(con, out, say=print, since_run=0, jobs=1, by_page=False):
     """Write OUT/<split>/<n>.tar of the teacher's scanned-page readings (from runs after since_run) that match
     their crops (renderer "page", so the reader frames them as the page cut them), reading pages in jobs
-    processes; returns counts."""
+    processes (by_page: hold out pages, not documents, for validation); returns counts."""
     import json as _json
     import tarfile
     from collections import Counter
@@ -144,7 +147,7 @@ def build(con, out, say=print, since_run=0, jobs=1):
     counts, n, tars, out = Counter(), Counter(), {}, Path(out)
     with Pool(jobs) as pool:
         for doc, page, keep, unlike in pool.imap(page_crops, tasks(con, since_run), chunksize=4):
-            split = split_of(doc)
+            split = split_of(doc, page if by_page else None)
             counts["kept"] += len(keep)
             counts["unlike"] += unlike
             for key, png, meta in keep:

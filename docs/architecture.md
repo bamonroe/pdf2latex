@@ -1269,7 +1269,8 @@ one symbol off. A crop's size is the page's median Tesseract line height over
 1.15; test-set documents are left out, and 2% of documents (by a hash) go to
 validation. `--since-run N` takes only readings from teacher runs after run N (a new batch as its own set,
 beside sets already judged) and `--jobs` reads pages in that many processes, the database work done first in
-the parent. Built 2026-11-30 from the 4,208 scanned pages the teacher had read
+the parent. `--val-by-page` holds out 2% of pages rather than of documents, for a batch of a few books
+(the five scanned textbooks, 2026-12-09: by document, Keeney and Raiffa's 618 equations were all held out). Built 2026-11-30 from the 4,208 scanned pages the teacher had read
 (`taught-v1`): 3,229 kept, 2,112 unlike their crops. Ten kept ones checked by
 eye: six or seven right, one with a Σ the print does not have, one with its
 words run together in `\mathrm` ("isadditive"), and bold letters or a

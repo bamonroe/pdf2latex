@@ -215,7 +215,7 @@ tags = []
 [[task]]
 id = "books-teacher"
 title = "Teacher-label the owner's textbooks"
-description = "42 maths/economics textbooks in data/books (23,090 pages). Queued 2026-12-08: DocLayout-YOLO on every page (2 jobs) and the PaddleOCR-VL teacher on the 2,828 scanned pages (Pigou, Keeney-Raiffa, Holt, Ostrom, Rubin; 4 jobs). Next: queue-corpus.py pull both, fuse, make a taught set from the teacher's readings and judge it with DeepSeek (judge-taught.sh), then add it to the next reader run's mix."
+description = "42 maths/economics textbooks in data/books (23,090 pages). Layout and teacher done 2026-12-09 (after renaming files with commas, which gpuq push used to skip). The five scanned books gave 1,149 teacher readings that match their crops (state/equations/taught-books-v1, built --since-run 31 --val-by-page); DeepSeek is judging them (unit deepseek-judge-books, kept set state/equations/taught-deepseek-books-v1). Next: add the kept set to a mix and train."
 status = "in-progress"
 level = "task"
 parent = "read-equations"
