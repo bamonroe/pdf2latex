@@ -215,7 +215,7 @@ tags = []
 [[task]]
 id = "books-teacher"
 title = "Teacher-label the owner's textbooks"
-description = "42 maths/economics textbooks in data/books (23,090 pages). The five scanned books gave 1,149 teacher readings matching their crops (taught-books-v1, --val-by-page); DeepSeek passed 935 (taught-deepseek-books-v1), in mix taught5full (2026-12-09). The teacher is reading the 9,550 born-digital pages with display formulas (14 queue jobs, --digital-formula-pages); their readings wait on the glyph check (books-digital-glyph-check). Next: train a run on taught5full."
+description = "42 maths/economics textbooks in data/books (23,090 pages). The five scanned books gave 1,149 teacher readings matching their crops (taught-books-v1, --val-by-page); DeepSeek passed 935 (taught-deepseek-books-v1), in mix taught5full. The teacher read the 9,586 born-digital pages with display formulas (2026-12-09, 14 queue jobs, --digital-formula-pages): 32,225 display_formula readings, imported. Next: the glyph check (books-digital-glyph-check), then judge and train."
 status = "in-progress"
 level = "task"
 parent = "read-equations"
