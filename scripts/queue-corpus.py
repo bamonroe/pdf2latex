@@ -60,13 +60,13 @@ def pending(tool, folder):
 
 
 def check_pushed(folder):
-    """Stop if a PDF under data/<folder> didn't reach the volume (gpuq push skips names with commas, silently)."""
+    """Stop if a PDF under data/<folder> didn't reach the volume (gpuq push silently skipped names with commas until gpu_queue a6bd459; now a cheap guard)."""
     have = {f["path"] for f in gpuq("ls", DATA, folder)["files"]}
     local = (ROOT / "data" / folder)
     missing = [str(p.relative_to(local.parent)) for p in local.rglob("*.pdf")
                if str(p.relative_to(local.parent)) not in have]
     if missing:
-        sys.exit(f"{len(missing)} PDFs not on {DATA} (rename them without commas): {missing[:5]}")
+        sys.exit(f"{len(missing)} PDFs not on {DATA} (push them again): {missing[:5]}")
 
 
 def stage(tool, folder, per_job, limit=None):
