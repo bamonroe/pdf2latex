@@ -29,7 +29,7 @@ RUN = """set -e
 mkdir -p /w && cp -a /code/. /w/ && mkdir -p /w/data && ln -s /pdfs "/w/data/$2"
 cp /db/corpus.sqlite /tmp/corpus.sqlite && export PDF2LATEX_DB=/tmp/corpus.sqlite
 cd /w && after=$(python3 scripts/corpus.py last-run)
-python3 scripts/corpus.py layout --tool "$1" --pages "/pages/$3.txt" --jobs 8
+python3 scripts/corpus.py layout --tool "$1" --pages "/pages/$3.txt" --jobs 8 --retry-failed   # pending() counts failed pages as to do
 python3 scripts/corpus.py export --after "$after" /out/result.jsonl
 """
 
