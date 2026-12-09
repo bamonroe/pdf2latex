@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "books-digital-glyph-check"
+title = "Teacher readings of the digital books' display equations, checked against their glyphs"
+description = "20,000 of the books' pages are born-digital. Run the teacher on their display-formula regions (--pages) and reject any reading whose symbols differ from the region's text-layer glyphs (named through glyphs/), before the judge; the judge then checks only structure. Investigate how well the glyph sets match first."
+status = "finished"
+level = "scope"
+parent = "read-equations"
+category = "feature"
+created = 2026-12-08
+completed = 2026-12-09
+tags = ["equations"]
+
+[[task]]
 id = "full-grammar"
 title = "Full equation grammar: every symbol-table entry in a long tail"
 description = "equations.py build --full; sets full-<renderer>-v1 built as CPU queue jobs (queue-sets.py); mixes longfull and taught3full."

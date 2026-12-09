@@ -215,25 +215,12 @@ tags = []
 [[task]]
 id = "books-teacher"
 title = "Teacher-label the owner's textbooks"
-description = "42 maths/economics textbooks in data/books (23,090 pages). The five scanned books gave 1,149 teacher readings matching their crops (taught-books-v1, --val-by-page); DeepSeek passed 935 (taught-deepseek-books-v1), in mix taught5full. The teacher read the 9,586 born-digital pages with display formulas (2026-12-09, 14 queue jobs, --digital-formula-pages): 32,225 display_formula readings, imported. Next: the glyph check (books-digital-glyph-check), then judge and train."
+description = "42 maths/economics textbooks in data/books. Scanned: 1,149 teacher readings, DeepSeek passed 935 (taught-deepseek-books-v1, mix taught5full). Born-digital: the teacher read 9,586 formula pages (32,225 readings); the glyph check (scripts/glyph-check.py) passed 12,769, failed 1,197 and left 18,259 unchecked; taught-digital-v1 keeps 19,896 after the ink match (8,615 glyph-passed). DeepSeek is judging them from 2026-12-09 (units deepseek-judge-digital and taught-refresh-digital, kept set taught-deepseek-digital-v1, about 14 hours). Next: a mix with the kept set and a run on it."
 status = "in-progress"
 level = "task"
 parent = "read-equations"
 category = "feature"
 urgency = "normal"
 order = 340
-created = 2026-12-08
-tags = ["equations"]
-
-[[task]]
-id = "books-digital-glyph-check"
-title = "Teacher readings of the digital books' display equations, checked against their glyphs"
-description = "20,000 of the books' pages are born-digital. Run the teacher on their display-formula regions (--pages) and reject any reading whose symbols differ from the region's text-layer glyphs (named through glyphs/), before the judge; the judge then checks only structure. Investigate how well the glyph sets match first."
-status = "active"
-level = "scope"
-parent = "read-equations"
-category = "feature"
-urgency = "normal"
-order = 350
 created = 2026-12-08
 tags = ["equations"]
