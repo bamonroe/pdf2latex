@@ -47,9 +47,16 @@ def corpus(*args):
                           capture_output=True, text=True, check=True, cwd=ROOT).stdout
 
 
-def pending(tool, folder):
-    """[(document, page)] under data/<folder> that the tool hasn't done yet, in order."""
+FORMULA_PAGES = """AND p.kind IN ('digital', 'digital-over-image') AND EXISTS (SELECT 1 FROM regions r
+          JOIN runs u ON u.id = r.run_id WHERE u.tool = 'doclayout-yolo' AND r.label = 'isolate_formula'
+          AND r.document_id = p.document_id AND r.page = p.page)"""   # born-digital pages DocLayout-YOLO found displays on
+
+
+def pending(tool, folder, formula_pages=False):
+    """[(document, page)] under data/<folder> that the tool hasn't done yet, in order (formula_pages: the
+    born-digital pages with a display formula instead of the tool's usual kinds)."""
     only = "AND p.kind IN ({})".format(", ".join(f"'{k}'" for k in KINDS[tool])) if KINDS[tool] else ""
+    only = FORMULA_PAGES if formula_pages else only
     rows = corpus("sql", f"""
         SELECT p.document_id, p.page FROM pages p
         WHERE p.document_id IN (SELECT document_id FROM files WHERE path LIKE 'data/{folder}/%' AND missing = 0) {only}
@@ -69,9 +76,9 @@ def check_pushed(folder):
         sys.exit(f"{len(missing)} PDFs not on {DATA} (push them again): {missing[:5]}")
 
 
-def stage(tool, folder, per_job, limit=None):
+def stage(tool, folder, per_job, limit=None, formula_pages=False):
     """Push the code, PDFs, a database copy and the page lists; the lists' names."""
-    pages = pending(tool, folder)[:limit]
+    pages = pending(tool, folder, formula_pages)[:limit]
     if not pages:
         sys.exit(f"no {tool} pages left under data/{folder}")
     shutil.rmtree(STAGE, ignore_errors=True)
@@ -97,9 +104,9 @@ def stage(tool, folder, per_job, limit=None):
     return lists
 
 
-def submit(tool, folder, per_job, runner=None, limit=None):
+def submit(tool, folder, per_job, runner=None, limit=None, formula_pages=False):
     jobs = {}
-    for name in stage(tool, folder, per_job, limit):
+    for name in stage(tool, folder, per_job, limit, formula_pages):
         job = {"name": f"pdf2latex corpus {name}", "image": IMAGE, "tags": ["personal"],
                "command": ["bash", "-c", RUN, "layout", tool, folder, name],
                "mounts": [{"volume": CODE_VOLUME, "path": "corpus", "target": "/code"},
@@ -140,9 +147,11 @@ def main():
     ap.add_argument("--pages-per-job", type=int, default=1200, help="2,500 is about an hour for paddle-vl (1.4 s a page)")
     ap.add_argument("--runner", help="pin the jobs to one runner (pickle or potato)")
     ap.add_argument("--limit", type=int, help="only the first N pages (a trial)")
+    ap.add_argument("--digital-formula-pages", action="store_true",
+                    help="the born-digital pages DocLayout-YOLO found a display formula on (for paddle-vl's readings)")
     a = ap.parse_args()
     if a.command == "submit":
-        submit(a.tool, a.dir, a.pages_per_job, a.runner, a.limit)
+        submit(a.tool, a.dir, a.pages_per_job, a.runner, a.limit, a.digital_formula_pages)
     else:
         pull(a.tool)
 
