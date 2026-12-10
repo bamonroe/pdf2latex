@@ -16,7 +16,7 @@ from pathlib import Path
 from corpus.db import ROOT
 from eqbench.crops import crop, page_image
 
-MODEL = "state/models/eqreader/run10/last.pt"
+MODEL = "state/models/eqreader/run21/last.pt"
 PYTHON = "/opt/doclayout-yolo/bin/python"
 INK = 128                    # grey level below which a pixel of the page is ink
 OVERLAP = 0.3                # regions sharing more of their area than this are not read (alone)

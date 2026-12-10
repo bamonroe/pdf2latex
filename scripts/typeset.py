@@ -19,7 +19,7 @@ usage: scripts/dev.sh run python3 scripts/typeset.py COMMAND ...
 where it has run and the LaTeX compiles, before the reader's (typeset/teacher.py).
 
 --equations reads each display formula (DocLayout-YOLO's boxes, from the corpus database) with the equation
-reader (MODEL, default state/models/eqreader/run10/last.pt) and sets every reading that compiles; readings
+reader (MODEL, default state/models/eqreader/run21/last.pt) and sets every reading that compiles; readings
 whose ink overlaps the original's little are flagged to review (scripts/review.py equations).
 
 DIR defaults to scratch/typeset. Needs the corpus database for sample.
