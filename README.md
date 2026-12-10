@@ -284,7 +284,7 @@ them; it needs the corpus database. `--maths K` takes only pages with at least
 K display formulas, which are also scored on their own (`maths_ink`).
 
 `--equations [MODEL]` (either command) reads each display formula with the
-equation reader (default `state/models/eqreader/run10/last.pt`, run on the CPU
+equation reader (default `state/models/eqreader/run21/last.pt`, run on the CPU
 in `/opt/doclayout-yolo`'s Python) and sets its LaTeX in place of the placed
 pieces whenever it compiles; `sample` reports how many formulas were set as
 read LaTeX and how many are flagged to review (their ink matches the
@@ -518,6 +518,9 @@ scripts/dev.sh run python3 scripts/review.py versus scratch/typeset/eq-40b scrat
 scripts/dev.sh run python3 scripts/review.py recreated scratch/typeset/eq-40-inline --name eq-40-pages   # whole pages, ours beside the paper
 DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/review.py models davidson-marschak-1958 \
     --model old=state/models/eqreader/run3/best.pt --model new=state/models/eqreader/run6/best.pt   # models side by side
+scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/review.py models cox-roberson-smith-1982 --cpu \
+    --model run10=state/models/eqreader/run10/best.pt --model run21=state/models/eqreader/run21/last.pt \
+    --only p05-1 p06-1 --name cox-run10-vs-run21   # just some equations of the set
 scripts/dev.sh run python3 scripts/review.py list
 scripts/dev.sh run python3 scripts/review.py notes eq-40
 ```

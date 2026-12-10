@@ -15,10 +15,10 @@ usage: scripts/dev.sh run python3 scripts/review.py COMMAND ...
   pages ROOT [--name NAME] [--split S] [--count N]
                     a set of N detector-cut training crops of a page set (scripts/equations.py pages), each
                     beside its label drawn, to check the boxes were matched to the right displays
-  models SET --model NAME=CHECKPOINT ... [--name NAME] [--cpu]
+  models SET --model NAME=CHECKPOINT ... [--name NAME] [--cpu] [--only ID ...]
                     a set of a scanned test set (eqbench/sets/SET.jsonl) read by each model, oldest first: the
-                    crop, the true LaTeX and every model's reading, drawn, misread equations first; run in
-                    /opt/doclayout-yolo's Python, which has torch
+                    crop, the true LaTeX and every model's reading, drawn, misread equations first (--only: just
+                    those entries); run in /opt/doclayout-yolo's Python, which has torch
   list              the sets and how many items of each are judged
   notes NAME        what the owner said on a set: verdict and tag counts, then each judged item
 
@@ -66,6 +66,7 @@ def main(argv):
     m.add_argument("--model", action="append", required=True, help="NAME=CHECKPOINT, oldest first")
     m.add_argument("--name")
     m.add_argument("--cpu", action="store_true")
+    m.add_argument("--only", nargs="+", help="just these entry ids of the set")
     sub.add_parser("list")
     n = sub.add_parser("notes")
     n.add_argument("name")
@@ -89,7 +90,7 @@ def main(argv):
         path = Path(args.set) if args.set.endswith(".jsonl") else ROOT / "eqbench/sets" / f"{args.set}.jsonl"
         models = dict(m.split("=", 1) for m in args.model)
         readings, crops = readers.read(path, models, args.cpu)
-        print(readers.build(args.name or f"{path.stem}-models", path, readings, crops))
+        print(readers.build(args.name or f"{path.stem}-models", path, readings, crops, only=args.only))
     elif args.command == "list":
         listing()
     else:

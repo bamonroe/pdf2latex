@@ -39,12 +39,12 @@ def drawn(texts, out, names):
     return set(done)
 
 
-def build(name, set_path, readings, crops, out_root=sets.SETS):
-    """Write review set name: set_path's entries, their crops ({id: image}) and readings ({model: {id: LaTeX}},
-    oldest model first); returns its directory."""
+def build(name, set_path, readings, crops, out_root=sets.SETS, only=None):
+    """Write review set name: set_path's entries (or just those whose ids are in only), their crops ({id: image})
+    and readings ({model: {id: LaTeX}}, oldest model first); returns its directory."""
     out = sets.directory(name, out_root)
     out.mkdir(parents=True, exist_ok=True)
-    entries = ordered(load(set_path), readings)
+    entries = ordered([e for e in load(set_path) if not only or e["id"] in only], readings)
     texts, names = [], []
     for n, e in enumerate(entries, 1):
         crops[e["id"]].save(out / f"{n}-crop.png")
