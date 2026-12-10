@@ -69,6 +69,11 @@ MIXES["taught4full"] = {**MIXES["taught3full"], **{name: (root, 4) for name, roo
 # weight 1: a set this small would come round every few hundred steps at 4
 BOOKS = {"taught-books": "state/equations/taught-deepseek-books-v1"}
 MIXES["taught5full"] = {**MIXES["taught4full"], **{name: (root, 1) for name, root in BOOKS.items()}}
+# taught5full and the textbooks' born-digital teacher readings that passed the glyph check (or weren't checkable)
+# and DeepSeek (taught-deepseek-digital-v1, about 17,000 of 19,896 from 35 books, 2026-12-09), at the Pacific J.
+# Math readings' weight: a second large real source, so the reader isn't learning one journal's typesetting (run20)
+DIGITAL = {"taught-digital": "state/equations/taught-deepseek-digital-v1"}
+MIXES["taught6full"] = {**MIXES["taught5full"], **{name: (root, 4) for name, root in DIGITAL.items()}}
 EM = 28                   # pixels to the body text's em
 JITTER = 0.2               # training scales vary by this fraction either way
 MAX_H, MAX_W = 960, 1600   # larger equations (after scaling) are left out (960: about eight lines; was 480,
