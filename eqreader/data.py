@@ -243,3 +243,9 @@ def collate(batch):
         tokens[i, :len(it[2]) + 2] = [BOS, *it[2], EOS]
     sizes = [it[1].shape for it in batch]
     return images, sizes, tokens, [it[3] for it in batch], [it[0] for it in batch]
+# run10's own mix (long: the grammar's degraded looks, arXiv and several-construct lines, page crops) with all the
+# judged real readings at a quarter of the crops: run17-20, on longfull and ever more real readings, lost the
+# scan-like synthetic looks that carry over to the old scans, while run10 never saw the newer real sets (run21)
+MIXES["taught7"] = {**MIXES["long"], **{name: (root, 4) for name, root in TAUGHT3.items()},
+                    **{name: (root, 2) for name, root in {**PJM, **DIGITAL}.items()},
+                    **{name: (root, 1) for name, root in BOOKS.items()}}
