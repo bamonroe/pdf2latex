@@ -449,6 +449,17 @@ scripts/dev.sh run python3 scripts/equation-bench.py crops --name hastings-1970 
 scripts/dev.sh run python3 scripts/equation-bench.py detect --document 59 --name X  # draft a new set from the layout's boxes
 ```
 
+The larger judged test (`scripts/judged-bench.py`) adds the held-out scanned crops of the teacher's sets (672 crops
+in all) and has a big model judge each reading right or wrong, so equivalent LaTeX isn't counted as errors:
+
+```sh
+scripts/dev.sh run python3 scripts/judged-bench.py build                       # crops to state/jbench/
+scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/judged-bench.py read \
+    --model run21=state/models/eqreader/run21/last.pt --cpu                    # a model's readings
+scripts/judged-bench.py judge run10 run21 --jobs 24                            # DeepSeek on each (host; cached)
+scripts/judged-bench.py score run10 run21                                      # share right per stratum, 95% interval
+```
+
 ## Equation reader
 
 The equation reader (see [equation reader](docs/architecture.md#equation-reader))

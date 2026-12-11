@@ -65,6 +65,7 @@ from its random grammar or from real display lines it pulls out of arXiv papers'
 and crops of those papers set as pages and cut where the layout detector boxes their equations (`scripts/datasets/*.sh` rebuild the sets the reader trains on);
 `scripts/equation-bench.py` cuts the crops of its test sets of scanned old papers (`eqbench/sets/`), and
 `scripts/equation-reader.py` trains and scores the lean equation reader on them (in `/opt/doclayout-yolo`'s Python).
+`scripts/judged-bench.py` is the larger test: those sets and the teacher's held-out scanned crops, each reading judged right or wrong by DeepSeek.
 `scripts/glyph-check.py` checks the teacher's readings of born-digital formulas against the page's text layer before any judge.
 `scripts/judge-readings.py` (on the host) scores big vision models (Codex, Claude, OpenCode Zen) as judges of equation readings against the owner's review-desk verdicts;
 `scripts/judge-taught.sh` runs a judge over the teacher's readings unattended (waiting out Codex's usage limit) and keeps what it passes as a training set; `scripts/refresh-taught.sh` pushes that set to the queue hourly while the judge is still going.
