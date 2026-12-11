@@ -1485,6 +1485,18 @@ entry gives its own `points`.
   readings were run3's, so the set favours readers like it a little; even so
   run6 reads it better (2026-11-29: token error 4.1% against run3's 8.8%, 53% and 55% exact).
 
+**The judged test** (`scripts/judged-bench.py`, 2026-12-10). The sets are 35–52 equations each, so a point between
+runs is mostly noise, and token error counts an equivalent reading (the same maths written another way) as errors:
+of the 15 corpus equations run10 and run21 read differently, DeepSeek passed both readings in 9. The judged test
+pools 672 scanned crops: the six sets and the held-out split of the teacher's scanned sets before any judge
+(Pacific J. Math `taught-pjm2-v1`, 362 crops of 16 papers; the scanned textbooks `taught-books-v1`, 17 crops held
+out by page; the corpus `taught-v3`, 50 crops of 4 papers), so they include the crops the teacher or the judge got
+wrong, though only those whose reading the grammar could say. Each model reads every crop (at the em its set
+records), and DeepSeek (`zen-deepseek-v4.1-flash`, judge-readings.py's prompt: the crop and one reading) calls
+each distinct reading right or wrong; a model's score is the share right per stratum with a 95% Wilson interval,
+and two models are compared on the equations only one of them reads right. The judge passes some wrong readings
+(see Model judges), so the shares run high; the comparison between models is what the test is for.
+
 ## Equation reader
 
 `eqreader/` is the lean equation reader of our own (`scripts/equation-reader.py`),
