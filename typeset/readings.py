@@ -41,7 +41,8 @@ def reader(model=MODEL, threads=2):
             env = {**os.environ, "OMP_NUM_THREADS": str(threads), "PYTHONPATH": str(ROOT)}
             got = subprocess.run([PYTHON, str(ROOT / "scripts" / "equation-reader.py"), "read", "--cpu",
                                   "--model", str(ROOT / model), "--manifest", str(manifest)],
-                                 capture_output=True, text=True, env=env, timeout=600, check=True).stdout
+                                 capture_output=True, text=True, env=env, timeout=300 + 60 * len(items),
+                                 check=True).stdout   # a minute an equation on two threads, at most
             out = {r["image"]: r["latex"] for r in map(json.loads, got.splitlines())}
             return [out[str(Path(tmp) / f"{i}.png")] for i in range(len(items))]
     return read

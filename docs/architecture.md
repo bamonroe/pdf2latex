@@ -813,6 +813,12 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       spread's text in the wrong place.
   - **Graphics:** scans get no drawings layer, which would be the whole
     scan, but their figures are cut out as on born-digital pages.
+  - **Equations** (`--equations`): a scan's formulas are read at the
+    page's body size (`build.scan_body`, the median size of all its text),
+    not their own lines' sizes as on born-digital pages. A formula's line
+    heights on a scan are its ink's, which on Hastings 1970 ran from 2 to 27
+    points on one page; read at 2 points, a crop was blown up five times and
+    the reader ran for over ten minutes on the CPU without finishing.
   - **Results:** on 20 random scanned pages (`sample --scanned`), all
     compiled. Ink was 0.830 at the median, 0.747 in the worst tenth.
     - The finder first gave 0.816 and 0.640. Its worst page (0.46, Smith &

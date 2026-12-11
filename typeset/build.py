@@ -111,18 +111,19 @@ def usable(found):
     return {k: r for k, r in found.items() if r and readings.balanced(r)}
 
 
-def choose(pdf, page, pg, paras, loose, groups, formulas, read, art=None, inputs=None, teacher=None):
+def choose(pdf, page, pg, paras, loose, groups, formulas, read, art=None, inputs=None, teacher=None, body=None):
     """({region index: reading} to set as displays, {their ink boxes}, {regions, read, ink, readings, review,
     source}): every region's reading where the region stands alone (readings.alone) and the reading is balanced
     and compiles. teacher ({region index: LaTeX}, typeset.teacher) is preferred to the reader's (read, which may
     be None); a region whose teacher LaTeX does not compile falls back to the reader's. The maths being right
     matters more than its ink matching the original's (our maths font is not the paper's), so ink only flags
     readings to review ({index: overlap}); the placed pieces are kept only for a region with no usable reading.
-    art is the page's graphics, in the folder inputs."""
+    art is the page's graphics, in the folder inputs. body, when given, is the size every formula is read at
+    (a scan's: its formulas' own line heights are unreliable, from 2 to 27 points on one page)."""
     keys = [k for k in readings.alone(formulas) if k in groups]
     cut = readings.crops(pdf, page, [formulas[k] for k in keys])
     places = dict(zip(keys, points_boxes(pg, [ink for _, ink in cut])))
-    ours = usable(dict(zip(keys, read([(img, readings.points(groups[k])) for k, (img, _) in zip(keys, cut)]))))\
+    ours = usable(dict(zip(keys, read([(img, body or readings.points(groups[k])) for k, (img, _) in zip(keys, cut)]))))\
         if read else {}
     taught = usable({k: v for k, v in (teacher or {}).items() if k in places})
     tex_of = lambda shown: page_tex(pg, paras, loose, groups, shown, places, art)  # noqa: E731
@@ -225,9 +226,16 @@ def prepare(pdf, page, out_dir, formulas=(), read=None, figures=(), taught=(), s
     cut = cut_tables(pdf, page, pg, out_dir, tables) if tables else []
     ps, loose, groups = split(pg, formulas, figures + list(tables or ()))
     teacher = taught_readings.matched(formulas, taught) if taught else {}
-    shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read, art, out_dir, teacher) \
+    body = scan_body(pg) if scan is not None else None
+    shown, places, equations = choose(pdf, page, pg, ps, loose, groups, formulas, read, art, out_dir, teacher, body) \
         if (read or teacher) and groups else ({}, {}, {})
     return Prepared(pg, ps, loose, groups, shown, places, art, equations, formulas, cut)
+
+
+def scan_body(pg):
+    """A scanned page's body size: the median size of its text's pieces (None on a page without any)."""
+    pieces = [p for b in pg.blocks for p in formula_blocks.pieces(b)]
+    return readings.points(pieces) if pieces else None
 
 
 def cut_tables(pdf, page, pg, out_dir, tables):
