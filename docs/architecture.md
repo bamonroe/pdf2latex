@@ -811,6 +811,13 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
     - The page size is the rendered image's, the page as displayed. On a
       page with `/Rotate`, pdftotext gives the unrotated size, which put a
       spread's text in the wrong place.
+  - **Left out** (`typeset.scanned`), since the recognizer reads both as
+    nonsense that ended up in paragraphs, headings and footnotes:
+    - regions over three times taller than wide: sideways text, like the
+      "Downloaded from …" stamp up the margin of every Hastings 1970 page;
+    - false lines: bands under 0.45 of a block's usual line height (its
+      upper quartile, since a block can have a false line between every
+      pair of real ones) that the finder finds between real lines.
   - **Graphics:** scans get no drawings layer, which would be the whole
     scan, but their figures are cut out as on born-digital pages.
   - **Equations** (`--equations`): a scan's formulas are read at the

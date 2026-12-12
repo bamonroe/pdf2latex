@@ -10,6 +10,8 @@ What a scan cannot give yet:
 - **Fonts.** Every word is set in the default family, roman, black: the recognizer reads no bold or italic.
 - **Word places.** A line's words share its width by their number of characters; CTC's frames would place
   them, but the recognizer does not report them.
+- **False lines.** A line much thinner than its block's others is dropped (typeset.scanned.thin).
+- **Sideways text.** A region much taller than wide (a margin stamp) is left out, unread.
 - **Maths.** It reads plain text; display formulas are left to the teacher or the equation reader.
 """
 import json
@@ -30,6 +32,8 @@ PYTHON = "/opt/doclayout-yolo/bin/python"
 BOX_SIZE = 1.48          # the line finder's font box over the font size (median of 11 born-digital pages, 0.92-1.6)
 FONT = "Times-Roman"
 SAME = (0.7, 1.4)        # line heights, against the block's median, taken to be the median (snapped)
+THIN = 0.45             # a line under this share of its block's usual height is a false one (see thin)
+UPRIGHT = 3              # a region this many times taller than wide holds sideways text (a margin stamp)
 
 
 def recognize(items, model=MODEL, threads=4):
@@ -90,13 +94,25 @@ def snapped(boxes):
     return out
 
 
+def thin(boxes):
+    """Which of a block's line boxes are false lines: the line finder sometimes finds a band a third of a line
+    tall between two real lines (show-through, or the descenders of one and ascenders of the next), and the
+    recognizer reads it as nonsense ("1 A 1p_A1__p -opp_ LD___"). A line's usual height is the upper quartile's:
+    a block with a false line between each pair of real ones has a false median."""
+    hs = sorted(b[3] - b[1] for b in boxes)
+    usual = hs[3 * len(hs) // 4] if hs else 0
+    return [b[3] - b[1] < THIN * usual for b in boxes]
+
+
 def to_page(number, width, height, got):
     """The Page (points) for one page's recognizer output."""
     scale = width / got["width"]
     blocks = []
     for lines in got["blocks"]:
         made = []
-        boxes = snapped([unstraighten(font_box(line["box"]), got, scale) for line in lines])
+        boxes = [unstraighten(font_box(line["box"]), got, scale) for line in lines]
+        lines, boxes = zip(*[(l, b) for l, b, t in zip(lines, boxes, thin(boxes)) if not t]) if boxes else ((), ())
+        boxes = snapped(list(boxes))
         for line, box in zip(lines, boxes):
             ws = words(line["text"], box)
             made += [Line(box, ws)] if ws else []
@@ -106,13 +122,22 @@ def to_page(number, width, height, got):
     return Page(number, width, height, blocks)
 
 
+def sideways(box, width, height):
+    """Whether a region (0-1000 box) on a page of width by height is tall and narrow: text running up or down
+    the page, like a "Downloaded from ..." stamp in the margin, which the line recognizer reads as nonsense."""
+    w, h = (box[2] - box[0]) * width, (box[3] - box[1]) * height
+    return h > UPRIGHT * w
+
+
 def read(pdf, page, regions, model=MODEL):
-    """The Page for one scanned page, its lines read in DocLayout-YOLO's regions [(label, 0-1000 box)]."""
+    """The Page for one scanned page, its lines read in DocLayout-YOLO's regions [(label, 0-1000 box)], leaving
+    out sideways ones."""
     with tempfile.TemporaryDirectory(prefix="scan-page-") as tmp:
         img = Path(tmp) / "page.png"
         drawn = page_image(pdf, page)
         drawn.save(img)
-        got = recognize([(img, regions)], model)[0]
+        kept = [r for r in regions if not sideways(r[1], *drawn.size)]
+        got = recognize([(img, kept)], model)[0]
     # the page's size as displayed (after /Rotate), as its regions are; pdftotext gives the unrotated size
     return to_page(page, drawn.size[0] * 72 / DPI, drawn.size[1] * 72 / DPI, got)
 

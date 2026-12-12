@@ -226,21 +226,9 @@ created = 2026-12-08
 tags = ["equations"]
 
 [[task]]
-id = "drop-scans-vertical-margin-stamps-from-the-text"
-title = "Drop scans' vertical margin stamps from the text"
-description = "Converting Hastings 1970 whole (scratch/reflow/hastings), the 'Downloaded from http://biomet.oxfordjournals.org' stamp running up the right margin of every page is read as garbage text ('A1a r 1 1- - D_ Ap ...'), turning up in paragraphs, a heading and a footnote. Leave out text regions that are tall and narrow at the page edge, or whose lines are vertical."
-status = "active"
-level = "task"
-category = "bug"
-urgency = "normal"
-order = 350
-created = 2026-12-11
-tags = []
-
-[[task]]
 id = "read-inline-maths-on-scanned-pages"
 title = "Read inline maths on scanned pages"
-description = "On Hastings 1970 converted whole, display equations come out well (run21) but inline maths is read as plain words by the line recognizer: p(x), x_1, ..., x_N, J-hat_1 = Sigma f(x_i)/N come out as 'x 1,.., x n', 'Jl = Ef (xi)/ N'. Find inline-formula spans on scans (the teacher's or the layout detector's inline boxes) and read them with the equation reader."
+description = "On Hastings 1970 converted whole, display equations come out well (run21) but inline maths is read as plain words by the line recognizer: p(x), x_1, ..., x_N, J-hat_1 = Sigma f(x_i)/N come out as 'x 1,.., x n', 'Jl = Ef (xi)/ N'. Worse, a paragraph thick with inline maths (Hastings p7, 'If pi_0+...+pi_S = 1 ...') is read as nonsense throughout ('Ull8Dl w8 Ildv' for 'then we may'): the line finder seems to frame its lines badly. Find inline-formula spans on scans (the teacher's or the layout detector's inline boxes) and read them with the equation reader; teacher readings of inline spans need a judge (Codex, not paid Zen)."
 status = "active"
 level = "task"
 category = "feature"

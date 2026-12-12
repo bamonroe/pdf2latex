@@ -297,3 +297,21 @@ def test_maths_takes_the_papers_own_maths_fonts_before_its_text_family():
     assert fonts.maths_family([("TimesNewRomanPSMT", 900)], "times") == "times"
     assert fonts.maths_package("times") == r"\usepackage{txfonts}"
     assert fonts.maths_package("lm-roman") == ""
+
+
+def test_scanned_sideways_regions():
+    """A margin stamp running up the page (tall and narrow) is left out; a line of text or a column is kept."""
+    from typeset.scanned import sideways
+    w, h = 2550, 3300                                   # a letter page at 300 dpi
+    assert sideways((963, 321, 984, 684), w, h)         # Hastings 1970's "Downloaded from ..." stamp
+    assert not sideways((90, 258, 845, 341), w, h)      # a paragraph
+    assert not sideways((90, 100, 480, 900), w, h)      # one column of two
+
+
+def test_scanned_thin_lines():
+    """Bands a third of a line tall between real lines are false lines; the real ones are kept."""
+    from typeset.scanned import thin
+    boxes = [(63, 461, 460, 465), (65, 462, 461, 475), (54, 474, 454, 478), (53, 475, 461, 488),
+             (54, 487, 461, 491), (53, 487, 461, 501), (53, 502, 97, 510)]   # Hastings 1970 page 9
+    assert thin(boxes) == [True, False, True, False, True, False, False]
+    assert thin([]) == []

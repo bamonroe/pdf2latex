@@ -17,6 +17,17 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "drop-scans-vertical-margin-stamps-from-the-text"
+title = "Drop scans' vertical margin stamps from the text"
+description = "Converting Hastings 1970 whole (scratch/reflow/hastings), the 'Downloaded from http://biomet.oxfordjournals.org' stamp running up the right margin of every page is read as garbage text ('A1a r 1 1- - D_ Ap ...'), turning up in paragraphs, a heading and a footnote. Leave out text regions that are tall and narrow at the page edge, or whose lines are vertical."
+status = "finished"
+level = "task"
+category = "bug"
+created = 2026-12-11
+completed = 2026-12-12
+tags = []
+
+[[task]]
 id = "books-digital-glyph-check"
 title = "Teacher readings of the digital books' display equations, checked against their glyphs"
 description = "20,000 of the books' pages are born-digital. Run the teacher on their display-formula regions (--pages) and reject any reading whose symbols differ from the region's text-layer glyphs (named through glyphs/), before the judge; the judge then checks only structure. Investigate how well the glyph sets match first."
