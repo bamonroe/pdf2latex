@@ -520,6 +520,10 @@ memory, usable on the CPU).
 - **Reading pages for the typesetter** (`lineocr/pageread.py`,
   `line-ocr.py read-pages`): each text region's lines and their text, as
   JSON ([typesetting](#typesetting), scanned pages).
+- **Lines of given regions** (`lineocr/regionlines.py`,
+  `line-ocr.py region-lines`): each region's lines found on its own, not
+  merged with overlapping ones, their crops saved and read. These are for
+  [inline maths lines](#inline-maths-lines).
 - **Benchmark** (`lineocr/bench.py`, `line-ocr.py bench`): the layout
   benchmark's scanned pages, scored as `layoutbench/textscore.py` scores the
   other tools. Each page is read twice: from the lines the finder finds,
@@ -528,6 +532,31 @@ memory, usable on the CPU).
 
 A 600-step smoke run reached 10% character error on validation, at about 600
 lines a second on the GPU.
+
+### Inline maths lines
+
+The line recognizer reads plain text, so a scan's inline maths comes out as
+words (`x 1,.., x n` for $x_1, \ldots, x_N$). The teacher (PaddleOCR-VL) reads
+whole paragraphs on scans with their inline maths in `$...$`: about 700,000
+formulas in 132,000 paragraphs of the corpus's scans. `scripts/inline-lines.py`
+turns them into line targets: a scanned text line's crop and its reading,
+text and `$...$` maths together.
+
+- **Lining up** (`linedata/inline.py`): the line finder cuts the teacher's
+  paragraph region into lines and the recognizer reads them. The two readings
+  are matched on letters, digits and a few symbols (LaTeX commands and script
+  marks taken out of the maths), and the teacher's paragraph is cut at each
+  line's end.
+  - A cut inside a word is a hyphenated word (the teacher rejoins those); the
+    line's part gets the hyphen back.
+  - A cut inside a formula drops the two lines around it, since LaTeX can't be
+    cut there.
+  - Lines the teacher left out at the end are dropped.
+  - A line whose piece is under 0.7 alike its own reading is dropped.
+  - On a 1982 scan (Smith, page 17), 78 of 87 lines were kept.
+- **Judging:** lines with maths go to a Codex judge (`judge-readings.py`'s
+  line prompt, cases with `"kind": "line"`). Maths-free lines are kept
+  unjudged when the recognizer's reading is 0.95 alike the teacher's.
 
 run1 trained the full 600,000 steps (2026-11-19/20); its best checkpoint (step
 570,000) reads the test lines at 0.12% character error and 97.6% exact clean,
@@ -1704,10 +1733,11 @@ across hardware or runtime versions without verifying it.
 - `corpus/` contains the corpus database: schema, ingest, page kinds,
   layout runs, processing stages and reports.
 - `linedata/` builds line-recognition training data from born-digital pages:
-  text-layer lines, maths flags, the page check, crops and splits.
+  text-layer lines, maths flags, the page check, crops and splits. It also
+  lines the teacher's scanned paragraphs up with our lines (`inline.py`).
 - `lineocr/` is the lean line recognizer: character set, data loading and
-  damage, model, training and scoring, and the page line finder and the
-  benchmark on scanned pages.
+  damage, model, training and scoring, the page line finder, region lines
+  for the teacher's paragraphs, and the benchmark on scanned pages.
 - `glyphs/` names the glyphs a text layer leaves without Unicode: glyph
   names from the PDF's fonts, fixed maths and Symbol encodings, and glyph
   lists.

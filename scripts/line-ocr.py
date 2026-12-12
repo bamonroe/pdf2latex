@@ -11,6 +11,9 @@ usage: DEV_GPU=1 scripts/dev.sh run /opt/doclayout-yolo/bin/python scripts/line-
   read-pages [--model FILE] --manifest FILE
                     read scanned pages for the typesetter: per JSON line {image, regions}, the lines found in
                     each text region and their text (lineocr/pageread.py)
+  region-lines [--model FILE] --manifest FILE --crops DIR
+                    per JSON line {image, regions: [{id, box}]}, each region's lines on its own, their crops
+                    written to DIR and read (lineocr/regionlines.py), for lining up the teacher's paragraphs
   bench [--model FILE] SCAN_DIR...
                     read the layout benchmark's scanned pages (lines found in DocLayout-YOLO's regions, and
                     the true lines) and score them beside Tesseract and PaddleOCR, as layoutbench.textscore
@@ -56,6 +59,10 @@ def main(argv):
     r = sub.add_parser("read-pages")
     r.add_argument("--model", default=OUT + "/best.pt")
     r.add_argument("--manifest", required=True)
+    g = sub.add_parser("region-lines")
+    g.add_argument("--model", default=OUT + "/best.pt")
+    g.add_argument("--manifest", required=True)
+    g.add_argument("--crops", required=True)
     b = sub.add_parser("bench")
     b.add_argument("--model", default=OUT + "/best.pt")
     b.add_argument("dirs", nargs="+")
@@ -67,6 +74,11 @@ def main(argv):
         from lineocr import pageread, score
         model, charset, _ = score.load(a.model)
         for out in pageread.read_manifest(model, charset, open(a.manifest)):
+            print(out, flush=True)
+    elif a.command == "region-lines":
+        from lineocr import regionlines, score
+        model, charset, _ = score.load(a.model)
+        for out in regionlines.read_manifest(model, charset, open(a.manifest), a.crops):
             print(out, flush=True)
     elif a.command == "bench":
         from lineocr import bench, score

@@ -67,6 +67,7 @@ and crops of those papers set as pages and cut where the layout detector boxes t
 `scripts/equation-reader.py` trains and scores the lean equation reader on them (in `/opt/doclayout-yolo`'s Python).
 `scripts/judged-bench.py` is the larger test: those sets and the teacher's held-out scanned crops, each reading judged right or wrong by DeepSeek.
 `scripts/glyph-check.py` checks the teacher's readings of born-digital formulas against the page's text layer before any judge.
+`scripts/inline-lines.py` lines the teacher's scanned paragraphs (inline maths in `$...$`) up with our line finder's lines, as line targets and Codex judge cases.
 `scripts/judge-readings.py` (on the host) scores big vision models (Codex, Claude, OpenCode Zen) as judges of equation readings against the owner's review-desk verdicts;
 `scripts/judge-taught.sh` runs a judge over the teacher's readings unattended (waiting out Codex's usage limit) and keeps what it passes as a training set; `scripts/refresh-taught.sh` pushes that set to the queue hourly while the judge is still going.
 `scripts/queue-train.py` trains the equation reader on the GPU queue in resumable 1,000-step chunk jobs; GPU work goes through the queue, never straight on the host.

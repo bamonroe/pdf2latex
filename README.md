@@ -258,6 +258,21 @@ found in each text region and their text. The typesetter's `--scanned` calls
 it for you. The design is in
 [line recognizer](docs/architecture.md#line-recognizer).
 
+Scanned lines with their inline maths, from the teacher's paragraph readings
+([inline maths lines](docs/architecture.md#inline-maths-lines)):
+
+```sh
+scripts/dev.sh run python3 scripts/inline-lines.py cases --pages 200 --name inline-v1
+CASES=inline-v1 JOBS=4 systemd-run --user --unit=codex-inline --working-directory=$PWD --setenv=CASES --setenv=JOBS \
+  scripts/judge-taught.sh gpt-6.1-terra-high - -   # judge them all, waiting out Codex's limit
+```
+
+`cases` samples scanned pages whose teacher text has `$...$` maths, spread
+over papers. It cuts and reads each paragraph's lines on the CPU
+(`line-ocr.py region-lines`) and lines the teacher's reading up with them. It
+writes `state/inline/NAME/` (`crops/`; `lines.jsonl`, every kept line) and the
+judge's cases, `state/judges/NAME.jsonl`, which hold the lines with maths.
+
 ## Typesetting pages as LaTeX
 
 To typeset born-digital pages as LaTeX, with each block of text a paragraph

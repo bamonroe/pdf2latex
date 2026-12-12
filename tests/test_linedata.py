@@ -78,3 +78,25 @@ def test_a_page_tesseract_cannot_read_in_time_fails_alone(monkeypatch):
     monkeypatch.setattr(gate.subprocess, "run", slow)
     assert gate.tesseract(Image.new("L", (10, 10))) == ""
     assert gate.check([textlayer.Line((0, 0, 1, 1), "plain words here")], Image.new("L", (10, 10))) == 0.0
+
+
+def test_inline_split_cuts_the_teachers_paragraph_into_lines():
+    """The teacher's paragraph (hyphens rejoined, maths in $...$) cut at the recognizer's line ends."""
+    from linedata.inline import split
+    teacher = "(i) Environment: There are $N>1$ subject agents. Each $i$ knows the values $V_k$ for all $k$."
+    lines = ["(i) Environment: There are N >1 sub-", "ject agents. Each i knows the", "values V ik for all k."]
+    assert split(teacher, lines) == [
+        (lines[0], "(i) Environment: There are $N>1$ sub-"),
+        (lines[1], "ject agents. Each $i$ knows the"),
+        (lines[2], "values $V_k$ for all $k$.")]
+
+
+def test_inline_split_drops_a_formula_broken_over_lines_and_lines_past_the_end():
+    from linedata.inline import split
+    teacher = "We know that. Hence $e^i = (V_i, N)$ holds"
+    lines = ["We know that. Hence e =", "(Vi , N) holds", "Initially, each agent knows"]
+    assert split(teacher, lines) == [None, None, None]
+    teacher = "Some words here and $x$ there"
+    assert split(teacher, ["Some words here", "and x there", "more text the teacher left out"]) == [
+        ("Some words here", "Some words here"), ("and x there", "and $x$ there"), None]
+    assert split("", ["a line"]) is None

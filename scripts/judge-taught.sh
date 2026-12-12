@@ -4,6 +4,7 @@
 # 15 minutes); other judges wait 15 minutes whenever a pass answers nothing new (a rate limit or an outage).
 # Run on the host, detached (systemd-run, see README); train on the result through the GPU queue.
 #   scripts/judge-taught.sh JUDGE TAUGHT_ROOT KEPT_ROOT   (TAUGHT_ROOT: the set the cases came from)
+# TAUGHT_ROOT "-" only judges (a set with no equation crops to keep, such as inline-lines.py's).
 # FIXED="fixed-gpt-6.2-sol-high ..." in the environment also keeps the judge-passed corrections of those fixers.
 set -u
 judge=$1 taught=$2 kept=$3 cases=${CASES:-taught} jobs=${JOBS:-2}
@@ -29,5 +30,6 @@ while [ "$(answered)" -lt "$total" ]; do
     fi
 done
 python3 scripts/judge-readings.py passed --judge "$judge" --cases "$cases" >> "$log" 2>&1
+[ "$taught" = - ] && exit 0
 python3 scripts/judge-readings.py keep --judge "$judge" --cases "$cases" --root "$taught" --out "$kept" \
     --fixed ${FIXED:-} >> "$log" 2>&1

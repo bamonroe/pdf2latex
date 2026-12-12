@@ -47,6 +47,20 @@ List every error you find (a line missing or added; a wrong, missing or extra sy
 End with one line, exactly VERDICT: right or VERDICT: wrong.
 Answer from the image only; do not run any tools."""
 
+LINE = """The attached image is one line of text cut from a scanned paper. An OCR system read it as this text, with
+its mathematics in LaTeX between dollar signs:
+
+{latex}
+
+Is this reading exactly the line in the image? Every word, number and punctuation mark must be there as printed
+(a word hyphenated at the line's end keeps its hyphen; straight or curly quotes do not matter). Every piece of
+mathematics, down to a single italic letter, must be set between dollar signs, and each formula must be exactly
+the one printed: every symbol, subscript, superscript, accent and bar. Spacing does not matter, nor does a mark
+in a word of the text written as plain text (weak* for weak$^*$).
+List every error you find, saying where it is.
+End with one line, exactly VERDICT: right or VERDICT: wrong.
+Answer from the image only; do not run any tools."""
+
 JUDGES = {
     "gpt-6.2-sol-high": ["codex", "exec", "--skip-git-repo-check", "-m", "gpt-6.2-sol",
                          "-c", "model_reasoning_effort=high", "-s", "read-only", "-i", "{image}", "-"],
@@ -111,7 +125,8 @@ def ask(judge, case):
         ans = json.loads(path.read_text())
         if ans.get("latex", case["latex"]) == case["latex"]:      # a rebuilt set may read a crop anew
             return ans
-    prompt = PROMPT.format(latex=case["latex"])
+    prompt = (LINE if case.get("kind") == "line" else PROMPT).format(latex=case["latex"])
+    case = {**case, "image": str(ROOT / case["image"])}                  # a path in the project, or absolute
     cmd = [a.replace("{image}", case["image"]) for a in JUDGES[judge]] if isinstance(JUDGES[judge], list) else []
     if judge.startswith("claude"):
         prompt = f"Read the image at {case['image']}.\n\n" + prompt
@@ -265,6 +280,7 @@ def fix(fixer, case, verdict):
         return json.loads(path.read_text())["latex"]
     critique = verdict["answer"].split("\ncodex\n")[-1].strip()[-2500:]      # the judge's reply, not its header
     prompt = FIX.format(latex=case["latex"], critique=critique)
+    case = {**case, "image": str(ROOT / case["image"])}                  # a path in the project, or absolute
     cmd = [a.replace("{image}", case["image"]) for a in JUDGES[fixer]]
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
     text = ANSI.sub("", r.stdout + r.stderr)
