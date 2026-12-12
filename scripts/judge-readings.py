@@ -56,7 +56,8 @@ Is this reading exactly the line in the image? Every word, number and punctuatio
 (a word hyphenated at the line's end keeps its hyphen; straight or curly quotes do not matter). Every piece of
 mathematics, down to a single italic letter, must be set between dollar signs, and each formula must be exactly
 the one printed: every symbol, subscript, superscript, accent and bar. Spacing does not matter, nor does a mark
-in a word of the text written as plain text (weak* for weak$^*$).
+in a word of the text written as plain text (weak* for weak$^*$), or a bare number in the text, inside dollar
+signs or not.
 List every error you find, saying where it is.
 End with one line, exactly VERDICT: right or VERDICT: wrong.
 Answer from the image only; do not run any tools."""
