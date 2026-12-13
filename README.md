@@ -272,6 +272,12 @@ over papers. It cuts and reads each paragraph's lines on the CPU
 (`line-ocr.py region-lines`) and lines the teacher's reading up with them. It
 writes `state/inline/NAME/` (`crops/`; `lines.jsonl`, every kept line) and the
 judge's cases, `state/judges/NAME.jsonl`, which hold the lines with maths.
+`python3 scripts/inline-lines.py keep --judge gpt-6.1-terra-high` (in the dev
+container) writes the training set `state/equations/inline-v1`. It holds the
+maths lines passed so far and the maths-free lines, each as one canonical LaTeX
+line with its text in `\text{...}`. Rerun it, then `queue-train.py stage`, to
+add the lines Codex passes later. The equation reader trains on it in the
+`inline1` mix (run22).
 
 ## Typesetting pages as LaTeX
 

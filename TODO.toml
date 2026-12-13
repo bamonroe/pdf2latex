@@ -228,7 +228,7 @@ tags = ["equations"]
 [[task]]
 id = "read-inline-maths-on-scanned-pages"
 title = "Read inline maths on scanned pages"
-description = " In progress (2026-12-12): scripts/inline-lines.py built inline-v1 from 1,000 scanned pages: 27,321 lines kept, 13,920 with maths, judged by Codex gpt-6.1-terra-high (unit codex-inline, log state/logs/judge-inline-v1-gpt-6.1-terra-high.log); the 172-line trial passed 73%. Next: train a line reader on the passed lines (owner's go-ahead first)."
+description = " 2026-12-13: run22 (from run21, mix inline1 = taught7 + inline-v1's 18,981 lines at weight 8) queued with the first 10,367 judged; refresh with inline-lines.py keep + queue-train.py stage as Codex finishes. Next: read scanned lines with the reader in the typesetter (detokenize \\text back to prose, maths to $...$)."
 status = "in-progress"
 level = "task"
 category = "feature"

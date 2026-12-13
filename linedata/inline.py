@@ -131,3 +131,35 @@ def judged(line, target):
     if not b or SequenceMatcher(None, a, b, autojunk=False).ratio() < SIMILAR:
         return None
     return line, target
+
+
+LEAD = re.compile(r"[,.;:)\]!?\s]*")
+TEXT_UNSAFE = re.compile(r"[\\{}&%#^_~]")
+
+
+def as_latex(line):
+    """A line's reading (text and $...$ maths) as one canonical LaTeX line for the equation reader, its text
+    in \\text{...}; None when its maths is beyond the grammar or its text holds a character LaTeX's text
+    would need escaped."""
+    from equations.papers import canonical
+    parts, at = [], 0
+    for m in MATHS.finditer(line):
+        parts += [text_part(line[at:m.start()])]
+        parts.append(m.group(0)[1:-1])
+        at = m.end()
+    parts.append(text_part(line[at:]))
+    if any(p is None for p in parts):
+        return None
+    source = " ".join(p for p in parts if p.strip())
+    return canonical(source, 1, 2000) if source else None
+
+
+def text_part(text):
+    """A stretch of text as \\text{...}, its leading punctuation (", the" after a formula) set before it as
+    symbols: the grammar takes no \\text that starts with one."""
+    text = " ".join(text.split())
+    if TEXT_UNSAFE.search(text):
+        return None
+    lead = LEAD.match(text).group(0)
+    rest = text[len(lead):].strip()
+    return " ".join(list(lead.replace(" ", "")) + (["\\text{" + rest + "}"] if rest else []))

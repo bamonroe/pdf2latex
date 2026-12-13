@@ -100,3 +100,10 @@ def test_inline_split_drops_a_formula_broken_over_lines_and_lines_past_the_end()
     assert split(teacher, ["Some words here", "and x there", "more text the teacher left out"]) == [
         ("Some words here", "Some words here"), ("and x there", "and $x$ there"), None]
     assert split("", ["a line"]) is None
+
+
+def test_inline_as_latex_sets_text_in_text_and_punctuation_before_it():
+    from linedata.inline import as_latex
+    assert as_latex("payment is 0 to $i$.") == r"\text { payment is 0 to } i ."
+    assert as_latex("If $i>1$, the") == r"\text { If } i > 1 , \text { the }"
+    assert as_latex("a {brace} here") is None

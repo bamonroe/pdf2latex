@@ -557,6 +557,21 @@ text and `$...$` maths together.
 - **Judging:** lines with maths go to a Codex judge (`judge-readings.py`'s
   line prompt, cases with `"kind": "line"`). Maths-free lines are kept
   unjudged when the recognizer's reading is 0.95 alike the teacher's.
+- **Training** (`inline-lines.py keep`, `linedata.inline.as_latex`): each
+  line becomes one canonical LaTeX line for the equation reader, which already
+  spells `\text{...}` a character at a time. Text goes in `\text`, maths is
+  canonical, and leading punctuation sits before the `\text`, since the
+  grammar takes no `\text` that starts with it. Lines with text LaTeX would
+  need escaped are dropped.
+  - A line's size comes from the line finder's framing, as the typesetter's
+    scanned lines do.
+  - Lines from papers held out of the teacher sets (the judged test's crops)
+    are the validation split.
+  - First set (2026-12-13, 10,367 of the 13,920 maths lines judged): 18,981
+    train and 252 validation lines. Every token is already in run21's
+    vocabulary, and every line fits the reader's 1,600-pixel width.
+  - run22 (from run21's step 10,000, run21's recipe) trains on `inline1`:
+    `taught7` with these lines at weight 8.
 
 run1 trained the full 600,000 steps (2026-11-19/20); its best checkpoint (step
 570,000) reads the test lines at 0.12% character error and 97.6% exact clean,

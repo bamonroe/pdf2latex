@@ -249,3 +249,9 @@ def collate(batch):
 MIXES["taught7"] = {**MIXES["long"], **{name: (root, 4) for name, root in TAUGHT3.items()},
                     **{name: (root, 2) for name, root in {**PJM, **DIGITAL}.items()},
                     **{name: (root, 1) for name, root in BOOKS.items()}}
+
+# taught7 with scanned text lines read whole, their inline maths in canonical LaTeX and their text in \text{...}
+# (scripts/inline-lines.py: the teacher's paragraphs cut into our lines, the maths lines passed by Codex): the
+# reader learns to read a line of prose and maths together (run22)
+INLINE = {"inline": "state/equations/inline-v1"}
+MIXES["inline1"] = {**MIXES["taught7"], **{name: (root, 8) for name, root in INLINE.items()}}

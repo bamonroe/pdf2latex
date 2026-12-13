@@ -8,6 +8,11 @@ usage: scripts/dev.sh run python3 scripts/inline-lines.py cases [--pages N] [--s
   target, maths) and the
   judge's cases, state/judges/NAME.jsonl: the lines with maths, for `judge-readings.py run --cases NAME`
   (a line with no maths whose reading agrees with the teacher's, AGREE, needs no judge).
+usage: python3 scripts/inline-lines.py keep --judge JUDGE [--name NAME] [--out DIR]
+  The training set (DIR, default state/equations/NAME, the reader's layout: split/<n>.tar of crop and JSON):
+  the maths lines the judge has passed so far and every maths-free line, each as one canonical LaTeX line,
+  its text in \text{...} (linedata.inline.as_latex). Lines from papers whose crops are held out of training
+  (the teacher sets' validation split, which scripts/judged-bench.py tests on) are the validation split.
 """
 import argparse
 import json
@@ -115,6 +120,61 @@ def cases(a):
           f"to judge (state/judges/{a.name}.jsonl)")
 
 
+HELD = ("state/equations/taught-pjm2-v1", "state/equations/taught-books-v1", "state/equations/taught-v3")
+SHARDS = 16
+
+
+def held_out():
+    """The documents of the teacher sets' validation splits."""
+    from common.shards import samples, shards
+    return {meta.get("document") for root in HELD for tar in shards(ROOT / root, "val")
+            for _, _, meta in samples(tar)}
+
+
+def line_size(png):
+    """A line crop's font size in points: the crop is framed as the typesetter's scanned lines are
+    (typeset.scanned.font_box), its font box BOX_SIZE times the font size, at 300 dpi."""
+    import io
+    from PIL import Image
+    from linedata.crop import PAD_Y
+    from lineocr.pagelines import CROP_BOX, FONT_BOX
+    from typeset.scanned import BOX_SIZE
+    h = Image.open(io.BytesIO(png)).height / (1 + 2 * PAD_Y) * FONT_BOX / CROP_BOX
+    return round(h / BOX_SIZE * 72 / 300, 2)
+
+
+def keep(a):
+    import io
+    import tarfile
+    passed = set((ROOT / "state/judges" / f"{a.name}-passed-{a.judge}.txt").read_text().split())
+    held, out = held_out(), ROOT / (a.out or f"state/equations/{a.name}")
+    rows = [json.loads(l) for l in (ROOT / "state/inline" / a.name / "lines.jsonl").read_text().splitlines()]
+    counts, dst = {}, {}
+    for split, n in (("train", SHARDS), ("val", 1)):
+        (out / split).mkdir(parents=True, exist_ok=True)
+        dst[split] = [tarfile.open(out / split / f"{i}.tar", "w") for i in range(n)]
+    for r in rows:
+        latex = inline.as_latex(r["target"])
+        if latex is None or (r["maths"] and r["id"] not in passed):
+            continue
+        doc, page = map(int, r["id"].split("-")[:2])
+        split = "val" if doc in held else "train"
+        png = (ROOT / r["crop"]).read_bytes()
+        meta = {"latex": latex, "renderer": "page", "size": line_size(png), "dpi": 300, "document": doc,
+                "page": page, "teacher": r["target"], "judge": a.judge if r["maths"] else None}
+        tar = dst[split][counts.get(split, 0) % len(dst[split])]
+        for name, data in ((f"{r['id']}.png", png),
+                           (f"{r['id']}.json", json.dumps(meta).encode())):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        counts[split] = counts.get(split, 0) + 1
+    for tars in dst.values():
+        for t in tars:
+            t.close()
+    print(f"{out.relative_to(ROOT)}: {counts} of {len(rows)} lines")
+
+
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
@@ -122,8 +182,12 @@ def main(argv):
     c.add_argument("--pages", type=int, default=200)
     c.add_argument("--seed", type=int, default=1)
     c.add_argument("--name", default="inline-v1")
+    k = sub.add_parser("keep")
+    k.add_argument("--judge", required=True)
+    k.add_argument("--name", default="inline-v1")
+    k.add_argument("--out")
     a = p.parse_args(argv)
-    cases(a)
+    (cases if a.command == "cases" else keep)(a)
 
 
 if __name__ == "__main__":
