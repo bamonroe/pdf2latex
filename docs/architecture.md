@@ -888,6 +888,14 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
     - `title` becomes `\section*`, and `abandon` is left out. That covers
       running heads and page numbers, but not footnotes, which the detector
       labels `abandon` too.
+    - **Running lines** (`typeset/running.py`): a one-line paragraph within
+      12% of the page's top or bottom is left out, whatever its label, when
+      it is a bare page number, or when its letters are 0.8 alike such a
+      line on another page. Running heads and feet repeat; headings don't.
+      This catches the feet the detector labels `plain text` ("168 The
+      American Statistician, …" on Casella & George 1992, read into the
+      sentence above it), and keeps the feet it labels `abandon` out of the
+      footnotes, where "170 The American …" had passed for footnote 170.
     - **Footnotes** (`typeset/footnotes.py`): an `abandon` paragraph is a
       footnote when it starts in the lower half of the page, is set smaller
       than the page's commonest size, and starts with its mark. The mark is

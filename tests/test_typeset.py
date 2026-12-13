@@ -315,3 +315,20 @@ def test_scanned_thin_lines():
              (54, 487, 461, 491), (53, 487, 461, 501), (53, 502, 97, 510)]   # Hastings 1970 page 9
     assert thin(boxes) == [True, False, True, False, True, False, False]
     assert thin([]) == []
+
+
+def test_running_lines_repeat_at_page_edges():
+    """A one-line paragraph at a page's edge that recurs on another page, or a bare page number, is running."""
+    from types import SimpleNamespace as P
+    from typeset import running
+    run = lambda t: [P(text=t)]  # noqa: E731
+    def para(text, top, lines=1):
+        return P(runs=run(text), lines=lines, top=top)
+    box = lambda p: (0, p.top, 100, p.top + 10 * p.lines)  # noqa: E731
+    one = [para("168 The American Statistician, August 1992, Vol. 46, No. 3", 750), para("Thus, by taking", 100, 9)]
+    two = [para("The American Statistician, August 1992, Vol. 46, No. 3 169", 752), para("can be obtained", 90, 9),
+           para("7", 20)]
+    three = [para("A heading that is only here", 760), para("text", 100, 9), para("a line mid-page", 400)]
+    pages = [running.edges(ps, box, 792) for ps in (one, two, three)]
+    got = running.running(pages)
+    assert {id(one[0]), id(two[0]), id(two[2])} == got

@@ -20,7 +20,7 @@ import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
-from typeset import fonts, footnotes, graphics, latex, tables
+from typeset import fonts, footnotes, graphics, latex, running, tables
 from typeset import formulas as formula_blocks
 from typeset import teacher as taught_readings
 from eqbench.crops import page_image
@@ -87,9 +87,9 @@ def tag_text(text):
     return text.strip().strip("()").strip()
 
 
-def page_items(got, regions, page, out_dir, pdf):
+def page_items(got, regions, page, out_dir, pdf, skip=frozenset()):
     """([Item] in reading order, [footnotes.Note]) for one prepared page (build.Prepared); regions are its
-    layout regions [(label, box in points)]."""
+    layout regions [(label, box in points)]; skip, the ids of paragraphs left out (running heads and feet)."""
     displays = []
     for k, box in enumerate(got.art.formulas):
         if k in got.shown:
@@ -101,6 +101,8 @@ def page_items(got, regions, page, out_dir, pdf):
               + [Item("table", box, name) for name, box in got.tables])
     texts, dropped = [], []
     for p in got.ps:
+        if id(p) in skip:
+            continue
         box = para_box(p)
         label = label_of(box, regions)
         item = Item("para", box, latex.text(p), para=p, page=page)
@@ -284,15 +286,17 @@ def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False, 
     formulas}; read the equation reader; scanned reads the pages' text with the line recognizer; tabled {page: the teacher's tables} (typeset.teacher.formulas(..., ("table",)))."""
     from typeset import build
     out_dir = Path(out_dir)
-    got, items, notes = [], [], []
+    got, items, notes, labelled = [], [], [], []
     for page in pages:
         rs = regions.get(page, [])
         boxes = lambda label: [b for l, b in rs if l == label]  # noqa: E731
         g = build.prepare(pdf, page, out_dir, boxes("isolate_formula"), read, boxes("figure"),
                           (taught or {}).get(page, []), rs if scanned else None, tables=boxes("table"))
-        pts = [(l, b) for (l, _), b in zip(rs, build.points_boxes(g.pg, [b for _, b in rs]))]
         got.append(g)
-        made, found = page_items(g, pts, page, out_dir, pdf)
+        labelled.append([(l, b) for (l, _), b in zip(rs, build.points_boxes(g.pg, [b for _, b in rs]))])
+    skip = running.running([running.edges(g.ps, para_box, g.pg.height) for g in got])
+    for page, g, pts in zip(pages, got, labelled):
+        made, found = page_items(g, pts, page, out_dir, pdf, skip)
         set_tables(made, pdf, page, g, (tabled or {}).get(page, []), scanned)
         items += made
         notes += found
