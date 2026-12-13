@@ -131,6 +131,9 @@ def bands(mask):
         return []
     typical = float(np.median([b - a for a, b in runs if b - a > 2] or [b - a for a, b in runs]))   # specks aside
     runs = join_thin(runs, typical)
+    # measured again once the specks are joined: a paragraph thick with inline maths has so many (dots,
+    # primes, bars, scripts) that the first median is a third of a line, and every line was split in two
+    typical = float(np.median([b - a for a, b in runs]))
     runs = [part for run in runs for part in split_tall(run, rows, typical)]
     return grow(runs, mask, max(3, FAINT * busy))
 

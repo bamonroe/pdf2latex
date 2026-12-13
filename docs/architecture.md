@@ -505,7 +505,17 @@ memory, usable on the CPU).
   regions merged, read top to bottom and column by column between
   full-width regions. A line's core is its busy rows, mostly the x-height.
   It is grown through the ink above and below in the core's own columns,
-  so specks don't stretch it. Rules and solid bars are not lines. A rule
+  so specks don't stretch it.
+  - Cores under 0.45 of a typical line are joined to a neighbour, and those
+    over 1.75 are cut at their faintest row. The typical height is measured
+    again after the joining. A paragraph thick with inline maths (dots,
+    primes, bars, scripts) has so many specks that the first median was a
+    third of a line. Every line of Hastings 1970's page 7 was cut in two and
+    read as nonsense ("Ull8Dl w8 Ildv" for "then we may"). With the second
+    measure, the paper's word score rose from 0.391 to 0.447. On the line
+    benchmark, the junk read from found lines fell (heavy scans 17.1% to
+    13.5%), and heavy scans' words went from 98.9% to 98.5%.
+  - Rules and solid bars are not lines. A rule
   is a row inked across 70% of its region in one unbroken stroke: heavy
   type set close fills as much of a row, but in pieces. A line found in two
   overlapping regions is kept once; it must share more width with the
