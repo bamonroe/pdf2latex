@@ -236,3 +236,42 @@ urgency = "normal"
 order = 360
 created = 2026-12-11
 tags = []
+
+[[task]]
+id = "reflow-heading-alignment"
+title = "Reflow: set headings aligned as the original's (centred on Hastings 1970)"
+description = "Owner's notes on Hastings 1970 converted (2026-12-13): every section heading in the original is centred, ours are LaTeX's default left-aligned \\section*. Take each heading's alignment from its box against the text column (centred when its middle is near the column's) and set it so."
+status = "active"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+urgency = "low"
+order = 370
+created = 2026-12-13
+tags = []
+
+[[task]]
+id = "reflow-original-pages"
+title = "Reflow: break pages where the original does and number them as it does"
+description = "Owner's notes (2026-12-13): our page 2 isn't the original's page 2, and our pages count 1, 2, 3 while Hastings 1970 runs 97-109. Read the original's page numbers from the running heads (typeset/running.py finds and drops them), start LaTeX's count there, and break the page at each original page's end (an option, since a reflowed page holds more or less text than the original's)."
+status = "active"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+urgency = "low"
+order = 380
+created = 2026-12-13
+tags = []
+
+[[task]]
+id = "reflow-running-heads"
+title = "Reflow: keep the original's running heads and title-page journal line"
+description = "Owner's notes (2026-12-13): we drop every header and footer; Hastings 1970 has the page number and author on even pages and page number and title on odd ones, and the journal line on the title page ('Biometrika (1970), 57, 1, p. 97'). Set the running heads found by typeset/running.py with fancyhdr (even and odd), and the first page's journal line as its own head."
+status = "active"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+urgency = "low"
+order = 390
+created = 2026-12-13
+tags = []
