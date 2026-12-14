@@ -58,16 +58,25 @@ def trusted(latex, text):
     """The reading's parts when it holds maths and is like the recognizer's text, else None. A reading whose
     braces do not balance, or whose maths holds a tie (a SPACE token outside \\text: a \\text closed early, its
     words spelled out as maths, ") ~ p r o p o s e d ~ b y }"), or whose text holds a command ("0, 1,\\ldots, S"
-    in \\text) would not compile or would read wrong."""
+    in \\text), or a formula the grammar does not take (parses) would not compile or would read wrong."""
     if not balanced(latex):
         return None
     got = parts(latex)
     if not any(k for k, _ in got) or any(k and "~" in t.split() or not k and "\\" in t for k, t in got):
         return None
+    if any(k and not parses(t) for k, t in got):
+        return None
     mine = plain(" ".join(t if not k else re.sub(r"\\[A-Za-z]+", "", t) for k, t in got))
     if SequenceMatcher(None, mine, plain(text), autojunk=False).ratio() < LIKE:
         return None
     return got
+
+
+def parses(maths):
+    """Whether a formula is one the equation grammar takes (equations.papers.canonical): a reading may set a
+    script on nothing ("^ { c }") or one twice, which TeX refuses."""
+    from equations.papers import canonical
+    return canonical(maths, 1, 2000) is not None
 
 
 def read_lines(drawn, got, read, box_size):

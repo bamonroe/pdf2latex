@@ -346,6 +346,7 @@ def test_scanned_inline_maths():
     assert scanmaths.trusted(r"\text { Something else } y", "Let x 5 1") is None           # the reader lost its way
     assert scanmaths.trusted(r"\text { Let ( x } ) ~ b e }", "Let (x) be") is None          # a \text closed early
     assert scanmaths.trusted(r"\text { states 0, 1,\ldots, S and } y", "states 0, 1, S and y") is None
+    assert scanmaths.trusted(r"\text { Let } ^ { c } x", "Let c x") is None                 # a script on nothing
     assert scanmaths.line_points(60, scanned.BOX_SIZE) > 0
     ws = scanned.words("ignored", (0, 0, 100, 14.8), scanmaths.parts(r"\text { Let } x _ { k } \text { be. }"))
     assert [w.text for w in ws] == ["Let", "x _ { k }", "be."] and ws[1].latex == "x _ { k }" and not ws[0].latex
