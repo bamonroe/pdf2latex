@@ -582,6 +582,10 @@ text and `$...$` maths together.
     vocabulary, and every line fits the reader's 1,600-pixel width.
   - run22 (from run21's step 10,000, run21's recipe) trains on `inline1`:
     `taught7` with these lines at weight 8.
+  - Second set (2026-12-14, 13,225 judged, 10,408 passed, 695 left waiting
+    on Codex's usage limit): 20,908 train and 274 validation lines.
+    run23 is run22 again on it (from run21's step 10,000, the same recipe),
+    so the two differ only in the passed lines.
 
 run1 trained the full 600,000 steps (2026-11-19/20); its best checkpoint (step
 570,000) reads the test lines at 0.12% character error and 97.6% exact clean,
