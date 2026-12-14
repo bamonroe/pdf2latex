@@ -332,3 +332,23 @@ def test_running_lines_repeat_at_page_edges():
     pages = [running.edges(ps, box, 792) for ps in (one, two, three)]
     got = running.running(pages)
     assert {id(one[0]), id(two[0]), id(two[2])} == got
+
+
+def test_scanned_inline_maths():
+    from typeset import inline, latex, paragraphs, scanmaths, scanned
+    from typeset.source import Block, Line
+    got = r"\text { If we choose } x _ { k } \in B _ { k } \text { for } k = 1 , 2 \text { then } S . \text { , the }"
+    assert scanmaths.parts(got) == [(False, "If we choose"), (True, r"x _ { k } \in B _ { k }"), (False, "for"),
+                                    (True, "k = 1 , 2"), (False, "then"), (True, "S ."), (False, ", the")]
+    assert scanmaths.parts(r"\text { a } , \text { b }") == [(False, "a,"), (False, "b")]
+    assert scanmaths.trusted(r"\text { Hello world }", "Hello world") is None            # no maths: the recognizer's
+    assert scanmaths.trusted(r"\text { Let } x = 1", "Let x 5 1") is not None
+    assert scanmaths.trusted(r"\text { Something else } y", "Let x 5 1") is None           # the reader lost its way
+    assert scanmaths.trusted(r"\text { Let ( x } ) ~ b e }", "Let (x) be") is None          # a \text closed early
+    assert scanmaths.trusted(r"\text { states 0, 1,\ldots, S and } y", "states 0, 1, S and y") is None
+    assert scanmaths.line_points(60, scanned.BOX_SIZE) > 0
+    ws = scanned.words("ignored", (0, 0, 100, 14.8), scanmaths.parts(r"\text { Let } x _ { k } \text { be. }"))
+    assert [w.text for w in ws] == ["Let", "x _ { k }", "be."] and ws[1].latex == "x _ { k }" and not ws[0].latex
+    p = paragraphs.paragraph([Line((0, 0, 100, 14.8), ws)], None)
+    assert latex.text(p) == "Let $x _ { k }$ be."
+    assert inline.given(inline.Word("S .", None, True, "latex")) == ("$S$", ".")

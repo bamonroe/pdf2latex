@@ -12,7 +12,8 @@ What a scan cannot give yet:
   them, but the recognizer does not report them.
 - **False lines.** A line much thinner than its block's others is dropped (typeset.scanned.thin).
 - **Sideways text.** A region much taller than wide (a margin stamp) is left out, unread.
-- **Maths.** It reads plain text; display formulas are left to the teacher or the equation reader.
+- **Maths.** The recognizer reads plain text; each line is read again by the equation reader for its inline
+  maths (typeset.scanmaths), and display formulas are left to the teacher or the equation reader.
 """
 import json
 import os
@@ -25,6 +26,7 @@ from eqbench.crops import DPI, page_image
 from layoutbench.degrade import rotate_point
 from linedata.crop import PAD_X, PAD_Y
 from lineocr.pagelines import CROP_BOX, FONT_BOX
+from typeset import scanmaths
 from typeset.source import Block, Font, Line, Page, Word
 
 MODEL = "state/models/lineocr/run1/best.pt"
@@ -66,17 +68,21 @@ def unstraighten(box, got, scale):
     return ((cx - hw) * scale, (cy - hh) * scale, (cx + hw) * scale, (cy + hh) * scale)
 
 
-def words(text, box):
-    """The line's words, each given the share of its width its characters (and a space each) take."""
-    parts = text.split()
-    if not parts:
+def words(text, box, maths=None):
+    """The line's words, each given the share of its width its characters (and a space each) take: text's, or,
+    given maths (typeset.scanmaths.parts: [(is maths, text)]), its text's words and each formula one word
+    carrying its LaTeX, as wide as its plain characters."""
+    pieces = []                                     # (characters it is as wide as, its LaTeX if a formula)
+    for k, t in maths or [(False, text)]:
+        pieces += [(scanmaths.plain(t, True) or t, t)] if k else [(w, None) for w in t.split()]
+    if not pieces:
         return []
     x0, y0, x1, y1 = box
-    per = (x1 - x0) / max(sum(len(p) for p in parts) + len(parts) - 1, 1)
+    per = (x1 - x0) / max(sum(len(p) for p, _ in pieces) + len(pieces) - 1, 1)
     size = (y1 - y0) / BOX_SIZE
     out, at = [], x0
-    for p in parts:
-        out.append(Word(p, (at, y0, at + len(p) * per, y1), Font(FONT, size, "#000000")))
+    for p, latex in pieces:
+        out.append(Word(latex or p, (at, y0, at + len(p) * per, y1), Font(FONT, size, "#000000"), latex=latex))
         at += (len(p) + 1) * per
     return out
 
@@ -114,7 +120,7 @@ def to_page(number, width, height, got):
         lines, boxes = zip(*[(l, b) for l, b, t in zip(lines, boxes, thin(boxes)) if not t]) if boxes else ((), ())
         boxes = snapped(list(boxes))
         for line, box in zip(lines, boxes):
-            ws = words(line["text"], box)
+            ws = words(line["text"], box, line.get("latex") and scanmaths.trusted(line["latex"], line["text"]))
             made += [Line(box, ws)] if ws else []
         if made:
             blocks.append(Block((min(l.box[0] for l in made), min(l.box[1] for l in made),
@@ -129,15 +135,18 @@ def sideways(box, width, height):
     return h > UPRIGHT * w
 
 
-def read(pdf, page, regions, model=MODEL):
+def read(pdf, page, regions, model=MODEL, maths=None):
     """The Page for one scanned page, its lines read in DocLayout-YOLO's regions [(label, 0-1000 box)], leaving
-    out sideways ones."""
+    out sideways ones; maths, a reader ([(image, points)] -> [LaTeX], typeset.readings.reader), reads each line
+    again for its inline maths (typeset.scanmaths)."""
     with tempfile.TemporaryDirectory(prefix="scan-page-") as tmp:
         img = Path(tmp) / "page.png"
         drawn = page_image(pdf, page)
         drawn.save(img)
         kept = [r for r in regions if not sideways(r[1], *drawn.size)]
         got = recognize([(img, kept)], model)[0]
+    if maths:
+        scanmaths.read_lines(drawn, got, maths, BOX_SIZE)
     # the page's size as displayed (after /Rotate), as its regions are; pdftotext gives the unrotated size
     return to_page(page, drawn.size[0] * 72 / DPI, drawn.size[1] * 72 / DPI, got)
 

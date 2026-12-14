@@ -17,7 +17,7 @@ from pathlib import Path
 
 from corpus.db import ROOT
 from typeset import formulas as formula_blocks
-from typeset import compare, graphics, latex, paragraphs, readings, scanned, source
+from typeset import compare, graphics, latex, paragraphs, readings, scanmaths, scanned, source
 from typeset import teacher as taught_readings
 
 CACHE = ROOT / "state" / "cache" / "texmf-var"
@@ -219,7 +219,8 @@ def prepare(pdf, page, out_dir, formulas=(), read=None, figures=(), taught=(), s
     text left out, for the reflowing mode, which sets them as graphics."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    pg = scanned.read(pdf, page, scan) if scan is not None else source.read(pdf, page)
+    pg = (scanned.read(pdf, page, scan, maths=readings.reader(scanmaths.MODEL, threads=8)) if scan is not None
+          else source.read(pdf, page))
     formulas = formula_blocks.distinct(formulas)
     figures = [f for f in formula_blocks.distinct(figures) if f != formula_blocks.EMPTY]
     art = page_art(pdf, page, pg, out_dir, formulas, figures, drawings=scan is None)

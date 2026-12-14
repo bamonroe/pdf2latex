@@ -865,6 +865,20 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
     - The page size is the rendered image's, the page as displayed. On a
       page with `/Rotate`, pdftotext gives the unrotated size, which put a
       spread's text in the wrong place.
+  - **Inline maths** (`typeset/scanmaths.py`, from 2026-12-13): every line
+    is read again by the equation reader trained on scanned lines (run22,
+    `--mix inline1`), cut from the straightened page at the box the
+    recognizer read and read at the size its height gives, all of a page's
+    lines in one call (about half a second a line on the CPU).
+    - The reading is text in `\text { ... }` with maths between. A line
+      takes it only when it holds maths and its letters and digits are at
+      least 0.5 alike the recognizer's; otherwise the recognizer's reading
+      stays, since the reader has seen far fewer lines of prose and a
+      reader lost on a line reads something else entirely.
+    - Each formula becomes one word carrying its LaTeX (`source.Word.latex`),
+      a run of its own (`Run.latex`), set as it is in `$...$`
+      (`typeset.inline.given`), with the punctuation it ends with set after
+      it. Punctuation alone between two stretches of text joins the text.
   - **Left out** (`typeset.scanned`), since the recognizer reads both as
     nonsense that ended up in paragraphs, headings and footnotes:
     - regions over three times taller than wide: sideways text, like the
@@ -1778,7 +1792,8 @@ across hardware or runtime versions without verifying it.
   font mapping, paragraphs, display formulas, maths characters as LaTeX
   commands (`maths_commands.tsv`, generated), the original's drawings and
   figures (`graphics.py`), the teacher's formulas (`teacher.py`), scanned
-  pages from the line recognizer (`scanned.py`), the fitted LaTeX, the
+  pages from the line recognizer (`scanned.py`, inline maths by the equation
+  reader in `scanmaths.py`), the fitted LaTeX, the
   reflowing mode (`reflow.py`, with `footnotes.py` and `tables.py`), compiling, and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools (and the full grammar, which adds the

@@ -132,15 +132,12 @@ def held_out():
 
 
 def line_size(png):
-    """A line crop's font size in points: the crop is framed as the typesetter's scanned lines are
-    (typeset.scanned.font_box), its font box BOX_SIZE times the font size, at 300 dpi."""
+    """A line crop's font size in points, as the typesetter reads its scanned lines (typeset.scanmaths)."""
     import io
     from PIL import Image
-    from linedata.crop import PAD_Y
-    from lineocr.pagelines import CROP_BOX, FONT_BOX
+    from typeset.scanmaths import line_points
     from typeset.scanned import BOX_SIZE
-    h = Image.open(io.BytesIO(png)).height / (1 + 2 * PAD_Y) * FONT_BOX / CROP_BOX
-    return round(h / BOX_SIZE * 72 / 300, 2)
+    return line_points(Image.open(io.BytesIO(png)).height, BOX_SIZE)
 
 
 def keep(a):

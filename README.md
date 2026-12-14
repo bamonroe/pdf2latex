@@ -345,7 +345,10 @@ layout detector's regions from the corpus database. For `sample`, it picks
 random scanned pages rather than born-digital ones (`--jobs 4` is plenty: each
 page runs its own recognizer). Scans get no drawings layer, since that would be
 the whole scan, but their figures are still cut out. Every word is set in
-roman, since the recognizer reads no bold or italic. Add `--equations` to read
+roman, since the recognizer reads no bold or italic. Each line is also read by
+the equation reader trained on scanned lines (`state/models/eqreader/run22/last.pt`),
+whose reading replaces the recognizer's where it finds maths in the line, so
+inline maths comes out as `$...$`; that adds about half a second a line. Add `--equations` to read
 their display formulas. The words score compares against the text layer, so
 it is 0 on a scan without an OCR layer.
 

@@ -35,6 +35,9 @@ def words(runs):
     """The runs split at their spaces into Words, each keeping its run."""
     out = []
     for r in runs:
+        if r.latex:                                 # a formula read as LaTeX: one word, kept whole
+            out.append(Word(r.text, r, r.space, "latex"))
+            continue
         for k, t in enumerate(r.text.split(" ")):
             if t:
                 out.append(Word(t, r, r.space if k == 0 else True))
@@ -62,7 +65,7 @@ def kind(w):
 def mark(ws):
     """Set each word's kind: strong words alone, then neutral ones (and scripts) next to a stretch are maths."""
     for w in ws:
-        w.kind = kind(w)
+        w.kind = w.kind if w.kind == "latex" else kind(w)
     changed = True
     while changed:
         changed = False
@@ -80,16 +83,28 @@ def mark(ws):
 
 
 def stretches(ws):
-    """[(is maths, [Word])]: the words in maximal stretches of maths and of text. A maths stretch ends after a
+    """[(is maths, [Word])]: the words in maximal stretches of maths and of text, a formula read as LaTeX a
+    stretch of its own ("latex"). A maths stretch ends after a
     word with trailing punctuation, unless it is a comma or semicolon and maths follows: V(S, R)."""
     out = []
     for w in ws:
         maths = w.kind == "strong"
+        if w.kind == "latex":
+            out.append(("latex", [w]))
+            continue
         if out and out[-1][0] == maths and not (maths and ends(out[-1][1][-1])):
             out[-1][1].append(w)
         else:
             out.append((maths, [w]))
     return out
+
+
+def given(w):
+    """(A formula read as LaTeX as one $...$, the punctuation it ends with (", then" read as symbols) left out)."""
+    tokens, tail = w.text.split(), ""
+    while len(tokens) > 1 and tokens[-1] in TRAILING:
+        tail = tokens.pop() + tail
+    return f"${' '.join(tokens)}$", tail
 
 
 def ends(w):

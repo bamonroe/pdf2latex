@@ -35,6 +35,7 @@ class Word:
     font: Font = None
     fonts: list = None          # each character's font, where the word mixes them (ϕ(F: maths italic, roman)
     starts: list = None         # ... and the left edge of the run each character is in
+    latex: str = None           # a formula read as LaTeX (a scanned line's inline maths, typeset.scanmaths)
 
 
 @dataclass

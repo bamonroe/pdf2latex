@@ -32,6 +32,7 @@ class Run:
     sub: bool = False
     space: bool = True       # a space before it
     display: bool = False    # a display formula's large operator: set \displaystyle
+    latex: bool = False      # the text is a formula's LaTeX (source.Word.latex), set as it is in $...$
 
 
 @dataclass
@@ -98,11 +99,12 @@ def words(lines):
     out = []
     for i, line in enumerate(lines):
         for j, w in enumerate(line.words):
-            if j == 0 and out and out[-1][1] and w.text[:1].islower():
+            if j == 0 and out and out[-1][1] and w.text[:1].islower() and not w.latex:
                 prev = out[-1][0]
                 out[-1] = (type(prev)(prev.text[:-1] + w.text, prev.box, prev.font), False)
                 continue
-            hyphen = j == len(line.words) - 1 and i < len(lines) - 1 and len(w.text) > 2 and w.text.endswith("-")
+            hyphen = (j == len(line.words) - 1 and i < len(lines) - 1 and len(w.text) > 2 and w.text.endswith("-")
+                      and not w.latex)
             out.append((w, hyphen))
     return [w for w, _ in out]
 
@@ -160,11 +162,14 @@ def runs(ws, size, lines):
     out = []
     for w in ws:
         script, space = place.get(id(w), (None, True))
+        if w.latex:
+            out.append(Run(w.latex, space=space and bool(out), latex=True))
+            continue
         for k, (text, font) in enumerate(segments(w)):
             (bold, italic), color = style_of(font)
             gap = space and k == 0
             key = (bold, italic, color, script == "sup", script == "sub")
-            if out and (out[-1].bold, out[-1].italic, out[-1].color, out[-1].sup, out[-1].sub) == key:
+            if out and not out[-1].latex and (out[-1].bold, out[-1].italic, out[-1].color, out[-1].sup, out[-1].sub) == key:
                 out[-1].text += (" " if gap else "") + text
             else:
                 out.append(Run(text, bold, italic, color, script == "sup", script == "sub", gap and bool(out)))

@@ -120,6 +120,10 @@ def text(p):
     out = ""
     for maths, ws in inline.stretches(inline.mark(inline.words(p.runs))):
         gap = " " if out and ws[0].space else ""
+        if maths == "latex":
+            f, tail = inline.given(ws[0])
+            out += gap + f + escape(tail)
+            continue
         if maths:
             f, tail = inline.formula(ws)
             out += gap + f + escape(tail)
