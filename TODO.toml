@@ -228,7 +228,7 @@ tags = ["equations"]
 [[task]]
 id = "read-inline-maths-on-scanned-pages"
 title = "Read inline maths on scanned pages"
-description = " 2026-12-13: run22 (from run21, mix inline1 = taught7 + inline-v1's 18,981 lines at weight 8) queued with the first 10,367 judged; refresh with inline-lines.py keep + queue-train.py stage as Codex finishes. Next: read scanned lines with the reader in the typesetter (detokenize \\text back to prose, maths to $...$)."
+description = "2026-12-13: run22 (from run21, mix inline1 = taught7 + inline-v1's 18,981 lines at weight 8) trained to 10,000: inline val 74% exact (token error 1.1%), displays level with run21. The typesetter now reads every scanned line with run22 too (typeset/scanmaths.py) and sets its maths as $...$ where trusted. Hastings words 0.447 -> 0.469; Casella & George 0.480 -> 0.458 only because JSTOR's OCR layer has the same '5 for =' garble. Left: lines run22 doesn't trust keep garble ('1P 5 n1Pj'); a caption's k = 10 read as 70; retrain once Codex finishes inline-v1 (inline-lines.py keep + queue-train.py stage, needs the owner's go-ahead)."
 status = "in-progress"
 level = "task"
 category = "feature"
@@ -273,5 +273,17 @@ parent = "reconstruct-academic-papers"
 category = "feature"
 urgency = "low"
 order = 390
+created = 2026-12-13
+tags = []
+
+[[task]]
+id = "score-scanned-conversions-against-a-clean-reference"
+title = "Score scanned conversions against a clean reference"
+description = "The reflow words score compares against the scan's own OCR layer (JSTOR's for Casella & George), which garbles maths ('m 5 500'), so correct inline maths lowers the score. Score maths-bearing scans against the teacher's paragraph readings or a hand-checked text instead."
+status = "active"
+level = "task"
+category = "test"
+urgency = "low"
+order = 400
 created = 2026-12-13
 tags = []
