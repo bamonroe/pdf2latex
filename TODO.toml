@@ -228,7 +228,7 @@ tags = ["equations"]
 [[task]]
 id = "read-inline-maths-on-scanned-pages"
 title = "Read inline maths on scanned pages"
-description = " 2026-12-18: run23 scored: a draw with run22. Inline val 74% exact both (token error 1.13% -> 1.00%), displays level, taught 63% -> 61%; reflowed Hastings words 0.469 -> 0.468, Casella & George 0.458 both (typeset.py --lines picks the reader). It sets a few more lines as maths, some better (densities, 'irreducible'), some worse (equation numbers like (2.9) set as maths, words run together). The typesetter keeps run22. The 50-line inline val is too small to tell runs apart. Next: a bigger held-out inline set, or a cleaner score than the OCR-layer words (see score-scanned-conversions-against-a-clean-reference), before another retrain; Codex's 695 waiting lines."
+description = " 2026-12-19: scored against the teacher's LaTeX (typeset.py score, typeset/latexscore.py), inline maths is a clear gain: maths tokens recovered Hastings 0.39 -> 0.78, Casella & George 0.52 -> 0.82 (text 0.01-0.03 lower); run23 level with run22 (0.780/0.829 vs 0.779/0.822). Next: a bigger held-out inline set before another retrain; Codex's 695 waiting lines; equation numbers like (2.9) set as maths."
 status = "in-progress"
 level = "task"
 category = "feature"
@@ -277,13 +277,13 @@ created = 2026-12-13
 tags = []
 
 [[task]]
-id = "score-scanned-conversions-against-a-clean-reference"
-title = "Score scanned conversions against a clean reference"
-description = "The reflow words score compares against the scan's own OCR layer (JSTOR's for Casella & George), which garbles maths ('m 5 500'), so correct inline maths lowers the score. Score maths-bearing scans against the teacher's paragraph readings or a hand-checked text instead."
+id = "proofread-the-teacher-s-reference-for-the-reflow-score"
+title = "Proofread the teacher's reference for the reflow score"
+description = "typeset/latexscore.py scores reflows against the teacher's reading of the pages, which has its own mistakes, and the line reader learned from the teacher's readings, so the score leans toward them. Have a Codex judge correct the teacher's reading against each page image (Hastings 1970's 13 pages, Casella & George's 9), store the corrected text, and score against it; the owner spot-checks a few pages at the review desk."
 status = "active"
 level = "task"
 category = "test"
 urgency = "low"
 order = 400
-created = 2026-12-13
-tags = []
+created = 2026-12-19
+tags = ["equations"]

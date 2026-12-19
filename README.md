@@ -325,6 +325,16 @@ scripts/dev.sh run python3 scripts/typeset.py reflow paper.pdf 3,5-7 --equations
 It prints how many of the original's words came back in order. It needs the
 layout detector's regions from the corpus database, so its PDF must be a corpus
 file.
+
+Where the teacher (PaddleOCR-VL) has read the pages, `reflow` also prints a
+LaTeX-to-LaTeX score against its reading. The score gives text words and maths
+tokens apart: how many of each came back in order, and the share of ours that
+isn't in the teacher's. Use it on scans, where the words score compares against
+the scan's own OCR layer, which garbles maths. To score a document already made:
+
+```sh
+scripts/dev.sh run python3 scripts/typeset.py score paper.pdf 1-13 scratch/reflow/document.tex
+```
 - **Structure:** headings become `\section*`, paragraphs come in reading
   order, and display formulas become `equation*` with their number as a
   `\tag`.

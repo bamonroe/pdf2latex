@@ -17,6 +17,17 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "score-scanned-conversions-against-a-clean-reference"
+title = "Score scanned conversions against a clean reference"
+description = "The reflow words score compares against the scan's own OCR layer (JSTOR's for Casella & George), which garbles maths ('m 5 500'), so correct inline maths lowers the score. Score maths-bearing scans against the teacher's paragraph readings or a hand-checked text instead."
+status = "finished"
+level = "task"
+category = "test"
+created = 2026-12-13
+completed = 2026-12-19
+tags = []
+
+[[task]]
 id = "drop-scans-vertical-margin-stamps-from-the-text"
 title = "Drop scans' vertical margin stamps from the text"
 description = "Converting Hastings 1970 whole (scratch/reflow/hastings), the 'Downloaded from http://biomet.oxfordjournals.org' stamp running up the right margin of every page is read as garbage text ('A1a r 1 1- - D_ Ap ...'), turning up in paragraphs, a heading and a footnote. Leave out text regions that are tall and narrow at the page edge, or whose lines are vertical."

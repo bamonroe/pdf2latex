@@ -883,6 +883,38 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       a run of its own (`Run.latex`), set as it is in `$...$`
       (`typeset.inline.given`), with the punctuation it ends with set after
       it. Punctuation alone between two stretches of text joins the text.
+  - **Scored against the teacher** (`typeset/latexscore.py`, from
+    2026-12-19), since the words score compares against the scan's own OCR
+    layer, which garbles maths ('m 5 500'), so correct inline maths loses.
+    - The reference is the teacher's reading of the pages, its blocks in its
+      reading order, with running heads, page numbers, margin text and
+      formula numbers left out as reflow leaves them out.
+    - Both sides are split into text words (lower case) and maths tokens.
+      Maths is made canonical where the grammar can say it, then braces,
+      `\left`/`\right`, sizes, fonts, spacing and `\tag` go, so two ways of
+      writing one formula score alike. Floats (cuts of the original) and
+      escaped `\$` don't count.
+    - The score is the share of the reference's text words, maths tokens and
+      both recovered in order, and the share of ours not in it (extra).
+      `reflow` prints it; `typeset.py score` scores a document already made.
+    - The teacher is not ground truth, and the reader learned from its
+      readings, so the score leans toward the teacher's own mistakes.
+
+    Reflowed with `--scanned --equations` (2026-12-19):
+
+    | paper, inline maths by   | text  | maths | all   | maths extra |
+    |--------------------------|-------|-------|-------|-------------|
+    | Hastings, none           | 0.985 | 0.386 | 0.698 | 0.167       |
+    | Hastings, run22          | 0.977 | 0.779 | 0.866 | 0.155       |
+    | Hastings, run23          | 0.977 | 0.780 | 0.866 | 0.155       |
+    | Casella & George, none   | 0.944 | 0.520 | 0.812 | 0.115       |
+    | Casella & George, run22  | 0.918 | 0.822 | 0.881 | 0.163       |
+    | Casella & George, run23  | 0.918 | 0.829 | 0.883 | 0.156       |
+
+    Inline maths doubles the maths recovered on Hastings and lifts Casella &
+    George's from 0.52 to 0.82, which the words score had marked as a loss.
+    Text drops a little (0.01 to 0.03), from words taken into maths. run23
+    is level with run22.
   - **Left out** (`typeset.scanned`), since the recognizer reads both as
     nonsense that ended up in paragraphs, headings and footnotes:
     - regions over three times taller than wide: sideways text, like the
@@ -1797,7 +1829,7 @@ across hardware or runtime versions without verifying it.
   commands (`maths_commands.tsv`, generated), the original's drawings and
   figures (`graphics.py`), the teacher's formulas (`teacher.py`), scanned
   pages from the line recognizer (`scanned.py`, inline maths by the equation
-  reader in `scanmaths.py`), the fitted LaTeX, the
+  reader in `scanmaths.py`), the fitted LaTeX, scoring a reflow against the teacher (`latexscore.py`), the
   reflowing mode (`reflow.py`, with `footnotes.py` and `tables.py`), compiling, and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools (and the full grammar, which adds the
