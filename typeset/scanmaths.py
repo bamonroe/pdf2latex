@@ -11,6 +11,7 @@ LaTeX (source.Word.latex), set as $...$ (typeset.latex.text); its text, words as
 A line is cut from the straightened page at the box the recognizer read, as the training crops were
 (lineocr.regionlines), and read at the font size its height gives (line_points).
 """
+import os
 import re
 from difflib import SequenceMatcher
 
@@ -19,7 +20,7 @@ from linedata.inline import plain
 from lineocr.pagelines import CROP_BOX, FONT_BOX, straighten
 from typeset.readings import balanced
 
-MODEL = "state/models/eqreader/run22/last.pt"
+MODEL = os.environ.get("TYPESET_LINE_READER", "state/models/eqreader/run22/last.pt")  # --lines sets it
 LIKE = 0.5              # least likeness of the reader's and the recognizer's readings' plain characters
 TEXT = re.compile(r"\\text \{ (.*?) \}")
 PUNCTUATION = {",", ".", ";", ":"}

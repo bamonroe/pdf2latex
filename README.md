@@ -348,7 +348,8 @@ the whole scan, but their figures are still cut out. Every word is set in
 roman, since the recognizer reads no bold or italic. Each line is also read by
 the equation reader trained on scanned lines (`state/models/eqreader/run22/last.pt`),
 whose reading replaces the recognizer's where it finds maths in the line, so
-inline maths comes out as `$...$`; that adds about half a second a line. Add `--equations` to read
+inline maths comes out as `$...$`; that adds about half a second a line. `--lines MODEL`
+reads the lines with another checkpoint instead, to compare runs. Add `--equations` to read
 their display formulas. The words score compares against the text layer, so
 it is 0 on a scan without an OCR layer.
 

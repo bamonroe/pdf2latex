@@ -3,14 +3,14 @@
 (see docs/architecture.md#typesetting).
 
 usage: scripts/dev.sh run python3 scripts/typeset.py COMMAND ...
-  page PDF PAGES [--out DIR] [--equations [MODEL]] [--teacher] [--scanned]
+  page PDF PAGES [--out DIR] [--equations [MODEL]] [--teacher] [--scanned] [--lines MODEL]
                     typeset pages (1-based, comma-separated) to DIR/page-NNN.tex and .pdf, and score each
                     against the original (ink overlap, words read back); DIR/overlay-NNN.png shows both
-  reflow PDF PAGES [--out DIR] [--equations [MODEL]] [--teacher] [--scanned]
+  reflow PDF PAGES [--out DIR] [--equations [MODEL]] [--teacher] [--scanned] [--lines MODEL]
                     the pages (e.g. 3-7,9) as one ordinary LaTeX document, DIR/document.tex and .pdf: headings,
                     paragraphs in reading order, display formulas, figures and tables as cuts of the original;
                     running heads and page numbers left out; words scored against the original's
-  sample [--pages N] [--seed S] [--jobs N] [--out DIR] [--maths K] [--equations [MODEL]] [--teacher] [--scanned]
+  sample [--pages N] [--seed S] [--jobs N] [--out DIR] [--maths K] [--equations [MODEL]] [--teacher] [--scanned] [--lines MODEL]
                     typeset N random born-digital corpus pages, one per document, and summarize the scores;
                     with --maths, only pages with at least K display formulas, also scored inside them;
                     with --scanned, scanned pages, their text read by the line recognizer (typeset/scanned.py)
@@ -22,18 +22,22 @@ where it has run and the LaTeX compiles, before the reader's (typeset/teacher.py
 reader (MODEL, default state/models/eqreader/run21/last.pt) and sets every reading that compiles; readings
 whose ink overlaps the original's little are flagged to review (scripts/review.py equations).
 
+--lines reads scanned lines' inline maths with MODEL (default state/models/eqreader/run22/last.pt;
+typeset/scanmaths.py), for --scanned.
+
 DIR defaults to scratch/typeset. Needs the corpus database for sample.
 """
 import argparse
 import subprocess
 import json
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus import db  # noqa: E402
 from layoutbench import textscore  # noqa: E402
-from typeset import bench, build, compare, readings, reflow, teacher  # noqa: E402
+from typeset import bench, build, compare, readings, reflow, scanmaths, teacher  # noqa: E402
 
 
 def corpus_document(pdf):
@@ -94,6 +98,7 @@ def main(argv):
     a.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
     a.add_argument("--teacher", action="store_true", help="set the teacher's LaTeX for display formulas first")
     a.add_argument("--scanned", action="store_true", help="read the text with the line recognizer, not the text layer")
+    a.add_argument("--lines", metavar="MODEL", help="read scanned lines' inline maths with this model")
     r = sub.add_parser("reflow")
     r.add_argument("pdf")
     r.add_argument("pages", help="1-based, comma-separated, with ranges: 3-7,9")
@@ -101,6 +106,7 @@ def main(argv):
     r.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
     r.add_argument("--teacher", action="store_true", help="set the teacher's LaTeX for display formulas first")
     r.add_argument("--scanned", action="store_true", help="read the text with the line recognizer, not the text layer")
+    r.add_argument("--lines", metavar="MODEL", help="read scanned lines' inline maths with this model")
     s = sub.add_parser("sample")
     s.add_argument("--pages", type=int, default=40)
     s.add_argument("--seed", type=int, default=0)
@@ -110,7 +116,10 @@ def main(argv):
     s.add_argument("--equations", nargs="?", const=readings.MODEL, help="read display formulas with this model")
     s.add_argument("--teacher", action="store_true", help="set the teacher's LaTeX for display formulas first")
     s.add_argument("--scanned", action="store_true", help="scanned pages, read by the line recognizer")
+    s.add_argument("--lines", metavar="MODEL", help="read scanned lines' inline maths with this model")
     args = p.parse_args(argv)
+    if args.lines:
+        os.environ["TYPESET_LINE_READER"] = scanmaths.MODEL = args.lines
     if args.command == "reflow":
         reflow_command(args)
     elif args.command == "page":
