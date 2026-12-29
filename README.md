@@ -284,14 +284,16 @@ To test readers on lines from papers no training set may hold
 
 ```sh
 scripts/dev.sh run python3 scripts/inline-lines.py cases --held --pages 300 --name inline-held-v1
-CASES=inline-held-v1 JOBS=4 scripts/judge-taught.sh gpt-6.1-terra-high - -    # on the host, as above
-python3 scripts/judge-readings.py fix --fixer gpt-6.2-sol-high --judge gpt-6.1-terra-high --cases inline-held-v1
-CASES=fixed-gpt-6.2-sol-high-inline-held-v1 JOBS=4 scripts/judge-taught.sh gpt-6.1-terra-high - -
-scripts/dev.sh run python3 scripts/inline-lines.py test --judge gpt-6.1-terra-high --fixer gpt-6.2-sol-high
-scripts/dev.sh run python3 scripts/inline-lines.py compare run22 run23    # on the CPU
+systemd-run --user --unit=held-test --working-directory=$PWD --setenv=JOBS=4 --setenv=PATH="$PATH" \
+  scripts/held-test.sh inline-held-v1 gpt-6.1-terra-high gpt-6.2-sol-high run22 run23   # once, on the host
+scripts/dev.sh run python3 scripts/inline-lines.py compare run23 run24    # later readers, on the CPU
 ```
 
-`compare` prints each reader's scores and the difference with its 95% interval.
+`held-test.sh` has Codex judge the maths lines, a stronger Codex model correct
+the failed ones and the judge check those, waiting out Codex's usage limit. It
+then builds the test (`state/inline/NAME/test.jsonl`) and compares the two
+readers; its log is `state/logs/held-test-NAME.log`. `compare` prints each
+reader's scores and the difference with its 95% interval.
 
 ## Typesetting pages as LaTeX
 
