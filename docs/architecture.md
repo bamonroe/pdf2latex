@@ -586,6 +586,26 @@ text and `$...$` maths together.
     on Codex's usage limit): 20,908 train and 274 validation lines.
     run23 is run22 again on it (from run21's step 10,000, the same recipe),
     so the two differ only in the passed lines.
+- **Held-out test** (`inline-held-v1`, from 2026-12-29): the validation split
+  has 274 lines, of which the queue's scoring reads 50, too few to tell two
+  runs apart.
+  - **Held papers** (`linedata/held_papers.txt`, `linedata/held.py`): the 78
+    scanned papers with inline maths that no reader had trained on by run23,
+    28 of the owner's and 50 from the Pacific Journal of Mathematics. Copies
+    of trained papers are left out. The builders of training sets put these
+    papers, and every copy of them, in validation, never in training.
+  - **Hard lines stay in:** Codex fails about a fifth of the teacher's maths
+    lines, and a test of only the passed ones would be the easy ones. A
+    stronger Codex model corrects the failed lines and the judge judges
+    them again (`judge-readings.py fix --cases`).
+  - **Comparing** (`linedata/linetest.py`, `inline-lines.py compare`): two
+    readers on the same lines, by whole line exact, its maths exact and
+    token error. The 95% intervals resample papers, not lines, since lines
+    of one paper share its type and notation.
+  - Its limits: a line is in it only if the teacher's reading lined up with
+    ours, so lines both lost, and formulas broken over two lines, are not
+    tested. The maths-free lines are the ones the recognizer and the teacher
+    agreed on.
 
 run1 trained the full 600,000 steps (2026-11-19/20); its best checkpoint (step
 570,000) reads the test lines at 0.12% character error and 97.6% exact clean,
@@ -913,6 +933,10 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
 
     Inline maths doubles the maths recovered on Hastings and lifts Casella &
     George's from 0.52 to 0.82, which the words score had marked as a loss.
+    **Both papers are in run22's and run23's training lines** (`inline-v1`:
+    45 lines of Casella & George, 68 of Hastings's two copies; found
+    2026-12-29), so these gains may flatter the readers. Judge readers on
+    the [held-out lines](#inline-maths-lines) instead.
     Text drops a little (0.01 to 0.03), from words taken into maths. run23
     is level with run22.
   - **Left out** (`typeset.scanned`), since the recognizer reads both as

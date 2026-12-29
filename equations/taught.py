@@ -151,10 +151,12 @@ def build(con, out, say=print, since_run=0, jobs=1, by_page=False, kinds=SCANNED
     from multiprocessing import Pool
     from pathlib import Path
     from equations.build import add
+    from linedata import held
     counts, n, tars, out = Counter(), Counter(), {}, Path(out)
+    never = held.documents(con)
     with Pool(jobs) as pool:
         for doc, page, keep, unlike in pool.imap(page_crops, tasks(con, since_run, kinds, verdicts), chunksize=4):
-            split = split_of(doc, page if by_page else None)
+            split = "val" if doc in never else split_of(doc, page if by_page else None)
             counts["kept"] += len(keep)
             counts["unlike"] += unlike
             for key, png, meta in keep:

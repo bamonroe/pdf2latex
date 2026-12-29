@@ -13,6 +13,12 @@ usage: python3 scripts/inline-lines.py keep --judge JUDGE [--name NAME] [--out D
   the maths lines the judge has passed so far and every maths-free line, each as one canonical LaTeX line,
   its text in \text{...} (linedata.inline.as_latex). Lines from papers whose crops are held out of training
   (the teacher sets' validation split, which scripts/judged-bench.py tests on) are the validation split.
+usage: scripts/dev.sh run python3 scripts/inline-lines.py test --judge JUDGE [--fixer FIXER] [--name NAME]
+  The held-out test (linedata/linetest.py) from lines cut with `cases --held`: state/inline/NAME/test.jsonl, the
+  maths lines the judge passed, those it passed as FIXER corrected them, and the maths-free lines.
+usage: scripts/dev.sh run python3 scripts/inline-lines.py compare RUN [RUN] [--name NAME]
+  Read the test with each reader (state/models/eqreader/RUN/last.pt, on the CPU; readings kept in
+  state/inline/NAME/read-RUN.jsonl) and score them, the second against the first with 95% intervals.
 """
 import argparse
 import json
@@ -25,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus.db import ROOT, connect  # noqa: E402
 from eqbench.crops import page_image  # noqa: E402
-from linedata import inline  # noqa: E402
+from linedata import held, inline, linetest  # noqa: E402
 
 PYTHON = "/opt/doclayout-yolo/bin/python"
 AGREE = 0.95            # a maths-free line kept unjudged when the recognizer's reading is this like the teacher's
@@ -37,11 +43,13 @@ BLOCKS = """SELECT r.id, r.x0, r.y0, r.x1, r.y1, r.extra FROM regions r JOIN run
             WHERE u.stage = 'layout:paddle-vl' AND r.label = 'text' AND r.document_id = ? AND r.page = ?"""
 
 
-def sample(con, n, seed):
-    """n (document, page) pairs, spread over papers: a page from each in turn, in a random order."""
-    by_doc = {}
+def sample(con, n, seed, test=False):
+    """n (document, page) pairs, spread over papers: a page from each in turn, in a random order; from the held
+    papers (linedata.held) for a test set, else from all the others."""
+    by_doc, kept_out = {}, held.documents(con)
     for doc, page in con.execute(PAGES):
-        by_doc.setdefault(doc, []).append(page)
+        if (doc in kept_out) == test:
+            by_doc.setdefault(doc, []).append(page)
     rng = random.Random(seed)
     docs = sorted(by_doc)
     rng.shuffle(docs)
@@ -108,7 +116,7 @@ def kept(teacher, regions):
 def cases(a):
     con = connect()
     out = ROOT / "state/inline" / a.name
-    picks = sample(con, a.pages, a.seed)
+    picks = sample(con, a.pages, a.seed, a.held)
     teacher = manifest(con, picks, out)
     rows = kept(teacher, lines(out))
     (out / "lines.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
@@ -125,9 +133,9 @@ SHARDS = 16
 
 
 def held_out():
-    """The documents of the teacher sets' validation splits."""
+    """The held papers' documents and those of the teacher sets' validation splits."""
     from common.shards import samples, shards
-    return {meta.get("document") for root in HELD for tar in shards(ROOT / root, "val")
+    return held.documents(connect()) | {meta.get("document") for root in HELD for tar in shards(ROOT / root, "val")
             for _, _, meta in samples(tar)}
 
 
@@ -144,7 +152,7 @@ def keep(a):
     import io
     import tarfile
     passed = set((ROOT / "state/judges" / f"{a.name}-passed-{a.judge}.txt").read_text().split())
-    held, out = held_out(), ROOT / (a.out or f"state/equations/{a.name}")
+    val, out = held_out(), ROOT / (a.out or f"state/equations/{a.name}")
     rows = [json.loads(l) for l in (ROOT / "state/inline" / a.name / "lines.jsonl").read_text().splitlines()]
     counts, dst = {}, {}
     for split, n in (("train", SHARDS), ("val", 1)):
@@ -155,7 +163,7 @@ def keep(a):
         if latex is None or (r["maths"] and r["id"] not in passed):
             continue
         doc, page = map(int, r["id"].split("-")[:2])
-        split = "val" if doc in held else "train"
+        split = "val" if doc in val else "train"
         png = (ROOT / r["crop"]).read_bytes()
         meta = {"latex": latex, "renderer": "page", "size": line_size(png), "dpi": 300, "document": doc,
                 "page": page, "teacher": r["target"], "judge": a.judge if r["maths"] else None}
@@ -172,6 +180,70 @@ def keep(a):
     print(f"{out.relative_to(ROOT)}: {counts} of {len(rows)} lines")
 
 
+def judged_ids(cases, judge):
+    return set((ROOT / "state/judges" / f"{cases}-passed-{judge}.txt").read_text().split())
+
+
+def test(a):
+    out, fixed = ROOT / "state/inline" / a.name, {}
+    if a.fixer:
+        mended = f"fixed-{a.fixer}-{a.name}"
+        good = judged_ids(mended, a.judge)
+        for line in (ROOT / "state/judges" / f"{mended}.jsonl").read_text().splitlines():
+            c = json.loads(line)
+            key = c["id"].split("/", 1)[1]
+            if key in good:
+                fixed[key] = c["latex"]
+    rows = [json.loads(l) for l in (out / "lines.jsonl").read_text().splitlines()]
+    got = linetest.items(rows, judged_ids(a.name, a.judge), fixed, lambda crop: line_size((ROOT / crop).read_bytes()))
+    (out / "test.jsonl").write_text("".join(json.dumps(i, ensure_ascii=False) + "\n" for i in got))
+    n = sum(i["maths"] for i in got)
+    print(f"{len(got)} of {len(rows)} lines from {len({i['document'] for i in got})} papers: {n} of "
+          f"{sum(r['maths'] for r in rows)} with maths, {sum(i['fixed'] for i in got)} of them corrected")
+
+
+def readings(out, items, run):
+    """run's readings of the test's lines, kept in read-RUN.jsonl and read again when the model or a crop's
+    list has changed."""
+    model, got = ROOT / "state/models/eqreader" / run / "last.pt", out / f"read-{run}.jsonl"
+    test_file = out / "test.jsonl"
+    if not got.exists() or got.stat().st_mtime < max(model.stat().st_mtime, test_file.stat().st_mtime):
+        manifest = out / f"read-{run}.manifest"
+        manifest.write_text("".join(json.dumps({"image": str(ROOT / i["crop"]), "points": i["points"]}) + "\n"
+                                    for i in items))
+        text = subprocess.run([PYTHON, str(ROOT / "scripts/equation-reader.py"), "read", "--cpu", "--model", str(model),
+                               "--manifest", str(manifest)], stdout=subprocess.PIPE, text=True, check=True).stdout
+        got.write_text(text)
+        manifest.unlink()
+    return [json.loads(l)["latex"] for l in got.read_text().splitlines()]
+
+
+def compare(a):
+    out = ROOT / "state/inline" / a.name
+    items = [json.loads(l) for l in (out / "test.jsonl").read_text().splitlines()]
+    pjm = {d for (d,) in connect().execute("SELECT document_id FROM files WHERE path LIKE 'data/pjm/%'")}
+    marks = {run: [linetest.marks(i, x) for i, x in zip(items, readings(out, items, run), strict=True)]
+             for run in a.runs}
+    groups = {"maths lines": lambda i: i["maths"], "  passed as read": lambda i: i["maths"] and not i["fixed"],
+              "  corrected": lambda i: i["fixed"], "  Pacific J. Math": lambda i: i["maths"] and i["document"] in pjm,
+              "  other papers": lambda i: i["maths"] and i["document"] not in pjm,
+              "maths-free lines": lambda i: not i["maths"]}
+    for name, member in groups.items():
+        at = [k for k, i in enumerate(items) if member(i)]
+        if not at:
+            continue
+        print(f"{name.strip()}: {len(at)} lines, {len({items[k]['document'] for k in at})} papers")
+        for run in a.runs:
+            s = linetest.summary([marks[run][k] for k in at])
+            print(f"  {run:8} exact {s['exact']:.3f}  maths exact {s['maths']:.3f}  token error {s['ter']:.4f}")
+        if len(a.runs) == 2:
+            one, two = ([marks[run][k] for k in at] for run in a.runs)
+            for key in ("exact", "maths", "ter"):
+                low, high = linetest.interval([items[k] for k in at], one, two, key)
+                d = linetest.summary(two)[key] - linetest.summary(one)[key]
+                print(f"    {a.runs[1]} - {a.runs[0]} {key:6} {d:+.4f}  95% [{low:+.4f}, {high:+.4f}]")
+
+
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
@@ -179,12 +251,20 @@ def main(argv):
     c.add_argument("--pages", type=int, default=200)
     c.add_argument("--seed", type=int, default=1)
     c.add_argument("--name", default="inline-v1")
+    c.add_argument("--held", action="store_true", help="pages of the held papers (linedata/held.py), for a test set")
     k = sub.add_parser("keep")
     k.add_argument("--judge", required=True)
     k.add_argument("--name", default="inline-v1")
     k.add_argument("--out")
+    t = sub.add_parser("test")
+    t.add_argument("--judge", required=True)
+    t.add_argument("--fixer")
+    t.add_argument("--name", default="inline-held-v1")
+    m = sub.add_parser("compare")
+    m.add_argument("runs", nargs="+", help="one reader to score, or two to compare")
+    m.add_argument("--name", default="inline-held-v1")
     a = p.parse_args(argv)
-    (cases if a.command == "cases" else keep)(a)
+    {"cases": cases, "keep": keep, "test": test, "compare": compare}[a.command](a)
 
 
 if __name__ == "__main__":

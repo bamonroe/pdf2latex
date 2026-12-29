@@ -257,30 +257,50 @@ and change only what the image shows to be wrong; keep the rest of the reading a
 End with the corrected LaTeX alone in one ```latex fenced block.
 Answer from the image only; do not run any tools."""
 
+FIX_LINE = """The attached image is one line of text cut from a scanned paper. An OCR system read it as this text, with
+its mathematics in LaTeX between dollar signs:
 
-def fixes(fixer, judge, limit, jobs):
-    """The teacher's readings the judge failed, corrected by fixer (a Codex judge's command) from the crop and
-    the judge's critique: cases state/judges/fixed-<fixer>.jsonl, ids fixed-<fixer>/<key>, canonical LaTeX."""
-    rows = [json.loads(line) for line in (OUT / "taught.jsonl").read_text().splitlines()]
+{latex}
+
+A reviewer compared the reading with the image and found these problems:
+
+{critique}
+
+Write exactly the line in the image. Check each problem against the image yourself and change only what the image
+shows to be wrong; keep the rest of the reading as it is. Every word, number and punctuation mark must be there as
+printed (a word hyphenated at the line's end keeps its hyphen; a word misprinted stays misprinted), and every piece
+of mathematics, down to a single italic letter, in LaTeX between single dollar signs.
+End with the corrected line alone, on one line, in one ```latex fenced block.
+Answer from the image only; do not run any tools."""
+
+
+def fixes(fixer, judge, limit, jobs, cases="taught"):
+    """The readings of a case file the judge failed, corrected by fixer (a Codex judge's command) from the crop and
+    the judge's critique: cases state/judges/fixed-<fixer>.jsonl (fixed-<fixer>-<cases> for others than taught),
+    ids <that name>/<key>, canonical LaTeX (a text line's as text with its maths in $...$)."""
+    name = f"fixed-{fixer}" + ("" if cases == "taught" else f"-{cases}")
+    rows = [json.loads(line) for line in (OUT / f"{cases}.jsonl").read_text().splitlines()]
     failed = [(c, a) for c in rows if (p := OUT / judge / (c["id"].replace("/", "__") + ".json")).exists()
               and (a := json.loads(p.read_text()))["verdict"] == "wrong"][:limit or None]
     with cf.ThreadPoolExecutor(jobs) as ex:
         got = list(ex.map(lambda ca: fix(fixer, *ca), failed))
-    out = [{**c, "id": f"fixed-{fixer}/{c['id'].split('/', 1)[1]}", "latex": latex, "teacher_latex": c["latex"]}
+    out = [{**c, "id": f"{name}/{c['id'].split('/', 1)[1]}", "latex": latex, "teacher_latex": c["latex"]}
            for (c, _), latex in zip(failed, got) if latex]
-    (OUT / f"fixed-{fixer}.jsonl").write_text("".join(json.dumps(c) + "\n" for c in out))
-    print(f"{fixer}: {len(out)} of {len(failed)} failed readings corrected to LaTeX the grammar can say")
+    (OUT / f"{name}.jsonl").write_text("".join(json.dumps(c) + "\n" for c in out))
+    print(f"{name}: {len(out)} of {len(failed)} failed readings corrected to LaTeX the grammar can say")
 
 
 def fix(fixer, case, verdict):
     """fixer's canonical correction of one reading (cached in state/judges/<fixer>-fix/), or None."""
     sys.path.insert(0, str(ROOT))
     from equations.papers import canonical
+    from linedata.inline import as_latex
+    line = case.get("kind") == "line"
     path = OUT / f"{fixer}-fix" / (case["id"].replace("/", "__") + ".json")
     if path.exists():
         return json.loads(path.read_text())["latex"]
     critique = verdict["answer"].split("\ncodex\n")[-1].strip()[-2500:]      # the judge's reply, not its header
-    prompt = FIX.format(latex=case["latex"], critique=critique)
+    prompt = (FIX_LINE if line else FIX).format(latex=case["latex"], critique=critique)
     case = {**case, "image": str(ROOT / case["image"])}                  # a path in the project, or absolute
     cmd = [a.replace("{image}", case["image"]) for a in JUDGES[fixer]]
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=900)
@@ -289,7 +309,7 @@ def fix(fixer, case, verdict):
     if not blocks:
         return None                                  # refused or rate-limited: not cached, asked again later
     raw = blocks[-1].strip()
-    latex = canonical(raw, 3, 200)
+    latex = (" ".join(raw.split()) if as_latex(raw) else None) if line else canonical(raw, 3, 200)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"latex": latex, "raw": raw, "answer": text[-4000:]}))
     return latex
@@ -335,6 +355,7 @@ def main(argv):
     f.add_argument("--judge", required=True, choices=list(JUDGES))
     f.add_argument("--limit", type=int, default=0)
     f.add_argument("--jobs", type=int, default=2)
+    f.add_argument("--cases", default="taught", help="the case set whose failed readings to correct")
     k = sub.add_parser("keep")
     k.add_argument("--judge", required=True, choices=list(JUDGES))
     k.add_argument("--root", default="state/equations/taught-v1")
@@ -355,7 +376,7 @@ def main(argv):
     elif a.command == "passed":
         passed(a.judge, a.cases)
     elif a.command == "fix":
-        fixes(a.fixer, a.judge, a.limit, a.jobs)
+        fixes(a.fixer, a.judge, a.limit, a.jobs, a.cases)
     elif a.command == "cases":
         cases()
     elif a.command == "run":

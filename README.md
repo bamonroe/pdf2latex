@@ -279,6 +279,20 @@ line with its text in `\text{...}`. Rerun it, then `queue-train.py stage`, to
 add the lines Codex passes later. The equation reader trains on it in the
 `inline1` mix (run22).
 
+To test readers on lines from papers no training set may hold
+(`linedata/held_papers.txt`), and compare two on the same lines:
+
+```sh
+scripts/dev.sh run python3 scripts/inline-lines.py cases --held --pages 300 --name inline-held-v1
+CASES=inline-held-v1 JOBS=4 scripts/judge-taught.sh gpt-6.1-terra-high - -    # on the host, as above
+python3 scripts/judge-readings.py fix --fixer gpt-6.2-sol-high --judge gpt-6.1-terra-high --cases inline-held-v1
+CASES=fixed-gpt-6.2-sol-high-inline-held-v1 JOBS=4 scripts/judge-taught.sh gpt-6.1-terra-high - -
+scripts/dev.sh run python3 scripts/inline-lines.py test --judge gpt-6.1-terra-high --fixer gpt-6.2-sol-high
+scripts/dev.sh run python3 scripts/inline-lines.py compare run22 run23    # on the CPU
+```
+
+`compare` prints each reader's scores and the difference with its 95% interval.
+
 ## Typesetting pages as LaTeX
 
 To typeset born-digital pages as LaTeX, with each block of text a paragraph

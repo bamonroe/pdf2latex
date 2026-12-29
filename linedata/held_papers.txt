@@ -1,0 +1,80 @@
+# Papers no training set may hold (linedata/held.py): the scanned papers with inline maths that no reader
+# had trained on by run23 (2026-12-29), copies of trained papers left out. Never remove one to train on it.
+data/1 The Market.pdf
+data/1952 - Markowitz - The Utility of Wealth.pdf
+data/1961 - Ellsberg = Risk, Ambiguity, and the Savage Axioms.pdf
+data/1969 - Miller, Meyer & Lanzetta = Choice Among Equal Expected Value Alternatives- Sequential Effects of Winning Probability Level on Risk Preferences.pdf
+data/1979 - Grether & Plott = Economic Theory of Choice and the Preference Reversal Phenomenon.pdf
+data/1979 - Jon Elster = Ulysses and the Sirens, A theory of imperfect rationality.pdf
+data/1982 - Cox, Roberson & Smith = Theory and Behavior of Single Object Auctions.pdf
+data/1982 - Schoemaker = The Expected Utility Model- Its Variants, Purposes, Evidence and Limitations.pdf
+data/1990 - Chu & Chu = The Subsidence of Preference Reversals in Simplified and Marketlike Experimentsl Settings -- A Note.pdf
+data/1994 - Machina = Reviewed work(s)- Generalized Expected Utility Theory- The Rank-Dependent Model.pdf
+data/1995 - Andreoni = Cooperation in Public-Goods Experiments -- Kindness or Confusion.pdf
+data/1996 - McCloskey & Ziliak = The Standard Error of Regressions.pdf
+data/1999 - Croson & Buchan = Gender and Culture- International Experimental Evidence from Trust Games.pdf
+data/2000 - Hersch = Gender, Income Levels, and the Demand for Cigarettes.pdf
+data/2001 - Fershtman & Gneezy = Discrimination in a segmented society.pdf
+data/2001 - Hey = Does Repetition Improve Consistency.pdf
+data/2002 - Barr & Packard = Revealed preference and self insurance - can we learn from the self employed in Chile.pdf
+data/2002 - Glaeser, Laibson, Scheinkman, Soutter = Measuring Trust.pdf
+data/2003 - Higgens et al = Measuring Inconsistency in Meta-Analyses.pdf
+data/2005 - Bijmolt, van Heerde & Pieters = New Empirical Generalizations on the Determinants of Price Elasticity.pdf
+data/2005 - Holt Laury = Risk Aversion and Incentive Effects- New Data without Order Effects.pdf
+data/2008 - Gigerenzer = Why Heuristics Work.pdf
+data/2008 - Harrison, Lau & Williams = Estimating Individual Discount Rates in Denmark- A Field Experiment.pdf
+data/2010 - Almas, Cappelen, Soresen & Tungodden = Fairness and the Development of Inequality Acceptance.pdf
+data/2011 - Heukelom = What to Conclude from Psychological Experiments- The Contrasting Cases of Experimental and Behavioral Economics.pdf
+data/2014 - Deck and Schlesinger = Consistency of Higher Order Risk Preferences.pdf
+data/2014 - Noussair, Trautmann and van de Kuilen = Higher Order Risk Attitudes, Demographics, and Financial Decisions.pdf
+data/BinaryRelations.pdf
+data/pjm/1951/pjm-v1-n3-p08.pdf
+data/pjm/1953/pjm-v3-n3-p11.pdf
+data/pjm/1954/pjm-v4-n1-p04.pdf
+data/pjm/1955/pjm-v5-n2-p05.pdf
+data/pjm/1956/pjm-v6-n3-p03.pdf
+data/pjm/1956/pjm-v6-n4-p14.pdf
+data/pjm/1958/pjm-v8-n2-p14.pdf
+data/pjm/1958/pjm-v8-n3-p18.pdf
+data/pjm/1960/pjm-v10-n4-p06.pdf
+data/pjm/1963/pjm-v13-n4-p23.pdf
+data/pjm/1964/pjm-v14-n1-p17.pdf
+data/pjm/1964/pjm-v14-n2-p33.pdf
+data/pjm/1964/pjm-v14-n4-p11.pdf
+data/pjm/1966/pjm-v17-n2-p17.pdf
+data/pjm/1966/pjm-v18-n3-p02.pdf
+data/pjm/1967/pjm-v20-n1-p03.pdf
+data/pjm/1967/pjm-v22-n1-p16.pdf
+data/pjm/1967/pjm-v23-n1-p08.pdf
+data/pjm/1968/pjm-v25-n3-p07.pdf
+data/pjm/1970/pjm-v32-n1-p05.pdf
+data/pjm/1970/pjm-v33-n2-p05.pdf
+data/pjm/1970/pjm-v35-n1-p13.pdf
+data/pjm/1970/pjm-v35-n3-p28.pdf
+data/pjm/1971/pjm-v38-n2-p08.pdf
+data/pjm/1972/pjm-v41-n3-p09.pdf
+data/pjm/1972/pjm-v42-n2-p13.pdf
+data/pjm/1972/pjm-v43-n2-p25.pdf
+data/pjm/1972/pjm-v43-n3-p09.pdf
+data/pjm/1973/pjm-v48-n2-p04.pdf
+data/pjm/1974/pjm-v50-n1-p08.pdf
+data/pjm/1974/pjm-v52-n2-p08.pdf
+data/pjm/1977/pjm-v68-n1-p19.pdf
+data/pjm/1977/pjm-v69-n1-p21.pdf
+data/pjm/1978/pjm-v74-n1-p11.pdf
+data/pjm/1978/pjm-v77-n2-p10.pdf
+data/pjm/1979/pjm-v85-n2-p13.pdf
+data/pjm/1980/pjm-v86-n2-p23.pdf
+data/pjm/1981/pjm-v93-n2-p03.pdf
+data/pjm/1981/pjm-v94-n2-p14.pdf
+data/pjm/1982/pjm-v100-n1-p07.pdf
+data/pjm/1982/pjm-v99-n2-p17.pdf
+data/pjm/1983/pjm-v107-n1-p04.pdf
+data/pjm/1985/pjm-v116-n1-p12.pdf
+data/pjm/1985/pjm-v120-n2-p09.pdf
+data/pjm/1985/pjm-v120-n2-p19.pdf
+data/pjm/1986/pjm-v122-n1-p14.pdf
+data/pjm/1987/pjm-v128-n1-p10.pdf
+data/pjm/1993/pjm-v157-n2-p04.pdf
+data/pjm/1994/pjm-v166-n2-p11.pdf
+data/pjm/1996/pjm-v172-n1-p11.pdf
