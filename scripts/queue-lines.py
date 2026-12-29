@@ -34,7 +34,7 @@ cd /w && for run in "$@"; do
     mv /tmp/got "/out/$run.jsonl"
 done
 """
-SIZE = {"cpus": 2, "min_ram_gb": 2.5, "min_vram_gb": 2}   # declared, so the job runs beside others on a busy machine
+SIZE = {"cpus": 2, "min_ram_gb": 3.5, "min_vram_gb": 2}   # declared, so the job runs beside others on a busy machine
 
 
 def gpuq(*args, stdin=None):

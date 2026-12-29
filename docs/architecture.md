@@ -606,15 +606,29 @@ text and `$...$` maths together.
     passed when its judging stopped (2,142 of 3,799 judged, no failed line
     corrected yet, so an easier test than planned):
 
-    | lines              | papers | run22 exact | run23 exact | difference, 95% interval |
-    |--------------------|--------|-------------|-------------|--------------------------|
-    | all 1,375          | 73     | 0.623       | 0.643       | +0.020 [+0.008, +0.031]  |
-    | Pacific J. 1,247   | 49     | 0.649       | 0.670       | +0.021 [+0.008, +0.033]  |
-    | other papers, 128  | 24     | 0.375       | 0.383       | +0.008 [-0.030, +0.047]  |
+    | lines                   | papers | run22 exact | run23 exact | difference, 95% interval |
+    |-------------------------|--------|-------------|-------------|--------------------------|
+    | maths, all 1,375        | 73     | 0.627       | 0.647       | +0.020 [+0.008, +0.031]  |
+    | maths, Pacific J. 1,247 | 49     | 0.654       | 0.674       | +0.019 [+0.007, +0.031]  |
+    | maths, the owner's, 128 | 24     | 0.359       | 0.383       | +0.023 [-0.015, +0.064]  |
+    | plain text, 5,837       | 77     | 0.892       | 0.884       | -0.008 [-0.012, -0.005]  |
 
-    run23 is a little better, which the 50-line validation (74% for both)
-    could not show. Exact counts a spacing command or `\left` as an error,
-    so it understates both readers alike.
+    (Read on the GPU queue. A first reading on the CPU gave the maths lines
+    0.623 and 0.643.) run23 is a little better at maths, which the 50-line
+    validation (74% for both) could not show, and a little worse at plain
+    text. Exact counts a spacing command or `\left` as an error, so it
+    understates both.
+
+    After the typesetter's own rule for taking a reading (`scanmaths.trusted`),
+    run23 gets 27 more maths lines right (882 against 855) and 27 fewer plain
+    ones (5,161 against 5,188):
+    - About a third of the 30 plain lines only run23 loses are right: it sets
+      a lone `x`, `S` or `c` as maths that the teacher left as text.
+    - About as many only set a bracket, a year or a number as maths.
+    - The rest are damage, mostly an ordinary word set as maths
+      (`I n s t r u c t i o n s`).
+    - On the owner's papers run23 is 3 maths lines up and 15 plain ones
+      down, so run22 stays until the rule refuses words set as maths.
   - Its limits: a line is in it only if the teacher's reading lined up with
     ours, so lines both lost, and formulas broken over two lines, are not
     tested. The maths-free lines are the ones the recognizer and the teacher
