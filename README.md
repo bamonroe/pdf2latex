@@ -285,8 +285,9 @@ To test readers on lines from papers no training set may hold
 ```sh
 scripts/dev.sh run python3 scripts/inline-lines.py cases --held --pages 300 --name inline-held-v1
 systemd-run --user --unit=held-test --working-directory=$PWD --setenv=JOBS=4 --setenv=PATH="$PATH" \
-  scripts/held-test.sh inline-held-v1 gpt-6.1-terra-high gpt-6.2-sol-high run22 run23   # once, on the host
-scripts/dev.sh run python3 scripts/inline-lines.py compare run23 run24    # later readers, on the CPU
+  scripts/held-test.sh inline-held-v1 gpt-6.1-terra-high gpt-6.2-sol-high run22/10000 run23/10000   # once, on the host
+python3 scripts/queue-lines.py run23/10000 run24/10000    # later readers: read the lines on the GPU queue
+scripts/dev.sh run python3 scripts/inline-lines.py compare run23 run24
 ```
 
 `held-test.sh` has Codex judge the maths lines, a stronger Codex model correct
@@ -294,8 +295,8 @@ the failed ones and the judge check those, waiting out Codex's usage limit. It
 then builds the test (`state/inline/NAME/test.jsonl`) and compares the two
 readers; its log is `state/logs/held-test-NAME.log`. `compare` prints each
 reader's scores and the difference with its 95% interval.
-It keeps each line's reading, so a stopped run carries on; `--maths` reads only
-the lines with maths.
+`queue-lines.py` keeps each line's reading, so a grown test
+reads only its new lines; `compare --maths` scores only the lines with maths.
 
 ## Typesetting pages as LaTeX
 

@@ -17,8 +17,7 @@ usage: scripts/dev.sh run python3 scripts/inline-lines.py test --judge JUDGE [--
   The held-out test (linedata/linetest.py) from lines cut with `cases --held`: state/inline/NAME/test.jsonl, the
   maths lines the judge passed, those it passed as FIXER corrected them, and the maths-free lines.
 usage: scripts/dev.sh run python3 scripts/inline-lines.py compare RUN [RUN] [--maths] [--name NAME]
-  Read the test with each reader (state/models/eqreader/RUN/last.pt, on the CPU; readings kept in
-  state/inline/NAME/read-RUN.jsonl) and score them, the second against the first with 95% intervals.
+  Score each reader's readings of the test (read on the GPU queue first: scripts/queue-lines.py), the second against the first with 95% intervals.
 """
 import argparse
 import json
@@ -203,10 +202,9 @@ def test(a):
 
 
 def readings(out, items, run):
-    """run's readings of the test's lines, kept in read-RUN.jsonl."""
+    """run's readings of the test's lines, kept in read-RUN.jsonl by scripts/queue-lines.py."""
     model = ROOT / "state/models/eqreader" / run / "last.pt"
-    return linereadings.readings(items, out / f"read-{run}.jsonl", linereadings.stamp(model),
-                                 linereadings.command(PYTHON, ROOT, model))
+    return linereadings.readings(items, out / f"read-{run}.jsonl", linereadings.stamp(model))
 
 
 def compare(a):

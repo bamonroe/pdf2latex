@@ -5,28 +5,25 @@ from linedata import linereadings
 
 
 def items(n):
-    return [{"id": str(k), "points": 10.0, "crop": f"{k}.png"} for k in range(n)]
+    return [{"id": str(k), "points": 10.0} for k in range(n)]
 
 
-def test_only_new_lines_are_read_and_order_is_kept(tmp_path):
-    seen = []
-
-    def read(batch):
-        seen.extend(i["id"] for i in batch)
-        return ["x _ { " + i["id"] + " }" for i in batch]
-    path, quiet = tmp_path / "read.jsonl", lambda m: None
-    linereadings.readings(items(60), path, "a", read, quiet)
+def test_only_new_lines_are_missing_and_order_is_kept(tmp_path):
+    path = tmp_path / "read.jsonl"
+    linereadings.add(items(3), ["a", "b", "c"], path, "m")
     with open(path, "a") as f:
-        f.write('{"id": "6')                       # a write cut short by a stop
-    seen.clear()
-    got = linereadings.readings(items(100), path, "a", read, quiet)
-    assert sorted(seen, key=int) == [str(k) for k in range(60, 100)]
-    assert got == ["x _ { " + str(k) + " }" for k in range(100)]
-    seen.clear()
-    linereadings.readings(items(3), path, "b", read, quiet)          # another checkpoint reads them again
-    assert len(seen) == 3
+        f.write('{"id": "3')                                   # a write cut short by a stop
+    new = linereadings.missing(items(5), path, "m")
+    assert [i["id"] for i in new] == ["3", "4"]
+    linereadings.add(new, ["d", "e"], path, "m")
+    assert linereadings.readings(items(5)[::-1], path, "m") == ["e", "d", "c", "b", "a"]
+    assert len(linereadings.missing(items(5), path, "other checkpoint")) == 5
 
 
-def test_a_batch_missing_a_reading_is_an_error(tmp_path):
+def test_a_reading_short_is_an_error_and_so_is_scoring_unread_lines(tmp_path):
+    path = tmp_path / "read.jsonl"
     with pytest.raises(ValueError):
-        linereadings.readings(items(2), tmp_path / "read.jsonl", "a", lambda b: ["x"], lambda m: None)
+        linereadings.add(items(2), ["a"], path, "m")
+    assert not path.exists()
+    with pytest.raises(LookupError):
+        linereadings.readings(items(2), path, "m")

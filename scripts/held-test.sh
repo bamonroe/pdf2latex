@@ -2,7 +2,7 @@
 # Finish a held-out line test once `inline-lines.py cases --held --name NAME` has cut its lines: judge the maths
 # lines, correct the failed ones, judge the corrections, build the test and compare two readers on it.
 # Every step keeps its answers, so rerun it after a stop. Run on the host, detached (see README).
-#   scripts/held-test.sh NAME JUDGE FIXER RUN RUN
+#   scripts/held-test.sh NAME JUDGE FIXER RUN/STEP RUN/STEP
 set -eu
 name=$1 judge=$2 fixer=$3 one=$4 two=$5 jobs=${JOBS:-4}
 cd "$(dirname "$0")/.."
@@ -28,5 +28,6 @@ while :; do
 done
 CASES=$mended JOBS=$jobs scripts/judge-taught.sh "$judge" - -
 scripts/dev.sh run python3 scripts/inline-lines.py test --judge "$judge" --fixer "$fixer" --name "$name" >> "$log" 2>&1
-scripts/dev.sh run python3 scripts/inline-lines.py compare "$one" "$two" --name "$name" >> "$log" 2>&1
+python3 scripts/queue-lines.py "$one" "$two" --name "$name" >> "$log" 2>&1       # on the GPU queue
+scripts/dev.sh run python3 scripts/inline-lines.py compare "${one%/*}" "${two%/*}" --name "$name" >> "$log" 2>&1
 echo "$(date) done" >> "$log"
