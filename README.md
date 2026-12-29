@@ -294,6 +294,8 @@ the failed ones and the judge check those, waiting out Codex's usage limit. It
 then builds the test (`state/inline/NAME/test.jsonl`) and compares the two
 readers; its log is `state/logs/held-test-NAME.log`. `compare` prints each
 reader's scores and the difference with its 95% interval.
+It keeps each line's reading, so a stopped run carries on; `--maths` reads only
+the lines with maths.
 
 ## Typesetting pages as LaTeX
 

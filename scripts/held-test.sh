@@ -28,10 +28,5 @@ while :; do
 done
 CASES=$mended JOBS=$jobs scripts/judge-taught.sh "$judge" - -
 scripts/dev.sh run python3 scripts/inline-lines.py test --judge "$judge" --fixer "$fixer" --name "$name" >> "$log" 2>&1
-# Read with both at once (each keeps its readings), then compare them.
-scripts/dev.sh run python3 scripts/inline-lines.py compare "$one" --name "$name" > /dev/null 2>> "$log" &
-first=$!
-scripts/dev.sh run python3 scripts/inline-lines.py compare "$two" --name "$name" > /dev/null 2>> "$log"
-wait "$first"
-scripts/dev.sh run python3 scripts/inline-lines.py compare "$one" "$two" --name "$name" | tee -a "$log"
+scripts/dev.sh run python3 scripts/inline-lines.py compare "$one" "$two" --name "$name" >> "$log" 2>&1
 echo "$(date) done" >> "$log"

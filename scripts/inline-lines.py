@@ -16,7 +16,7 @@ usage: python3 scripts/inline-lines.py keep --judge JUDGE [--name NAME] [--out D
 usage: scripts/dev.sh run python3 scripts/inline-lines.py test --judge JUDGE [--fixer FIXER] [--name NAME]
   The held-out test (linedata/linetest.py) from lines cut with `cases --held`: state/inline/NAME/test.jsonl, the
   maths lines the judge passed, those it passed as FIXER corrected them, and the maths-free lines.
-usage: scripts/dev.sh run python3 scripts/inline-lines.py compare RUN [RUN] [--name NAME]
+usage: scripts/dev.sh run python3 scripts/inline-lines.py compare RUN [RUN] [--maths] [--name NAME]
   Read the test with each reader (state/models/eqreader/RUN/last.pt, on the CPU; readings kept in
   state/inline/NAME/read-RUN.jsonl) and score them, the second against the first with 95% intervals.
 """
@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus.db import ROOT, connect  # noqa: E402
 from eqbench.crops import page_image  # noqa: E402
-from linedata import held, inline, linetest  # noqa: E402
+from linedata import held, inline, linereadings, linetest  # noqa: E402
 
 PYTHON = "/opt/doclayout-yolo/bin/python"
 AGREE = 0.95            # a maths-free line kept unjudged when the recognizer's reading is this like the teacher's
@@ -203,24 +203,16 @@ def test(a):
 
 
 def readings(out, items, run):
-    """run's readings of the test's lines, kept in read-RUN.jsonl and read again when the model or a crop's
-    list has changed."""
-    model, got = ROOT / "state/models/eqreader" / run / "last.pt", out / f"read-{run}.jsonl"
-    test_file = out / "test.jsonl"
-    if not got.exists() or got.stat().st_mtime < max(model.stat().st_mtime, test_file.stat().st_mtime):
-        manifest = out / f"read-{run}.manifest"
-        manifest.write_text("".join(json.dumps({"image": str(ROOT / i["crop"]), "points": i["points"]}) + "\n"
-                                    for i in items))
-        text = subprocess.run([PYTHON, str(ROOT / "scripts/equation-reader.py"), "read", "--cpu", "--model", str(model),
-                               "--manifest", str(manifest)], stdout=subprocess.PIPE, text=True, check=True).stdout
-        got.write_text(text)
-        manifest.unlink()
-    return [json.loads(l)["latex"] for l in got.read_text().splitlines()]
+    """run's readings of the test's lines, kept in read-RUN.jsonl."""
+    model = ROOT / "state/models/eqreader" / run / "last.pt"
+    return linereadings.readings(items, out / f"read-{run}.jsonl", linereadings.stamp(model),
+                                 linereadings.command(PYTHON, ROOT, model))
 
 
 def compare(a):
     out = ROOT / "state/inline" / a.name
     items = [json.loads(l) for l in (out / "test.jsonl").read_text().splitlines()]
+    items = [i for i in items if i["maths"] or not a.maths]
     pjm = {d for (d,) in connect().execute("SELECT document_id FROM files WHERE path LIKE 'data/pjm/%'")}
     marks = {run: [linetest.marks(i, x) for i, x in zip(items, readings(out, items, run), strict=True)]
              for run in a.runs}
@@ -262,6 +254,7 @@ def main(argv):
     t.add_argument("--name", default="inline-held-v1")
     m = sub.add_parser("compare")
     m.add_argument("runs", nargs="+", help="one reader to score, or two to compare")
+    m.add_argument("--maths", action="store_true", help="only the lines with maths")
     m.add_argument("--name", default="inline-held-v1")
     a = p.parse_args(argv)
     {"cases": cases, "keep": keep, "test": test, "compare": compare}[a.command](a)
