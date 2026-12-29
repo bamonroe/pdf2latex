@@ -602,6 +602,19 @@ text and `$...$` maths together.
     readers on the same lines, by whole line exact, its maths exact and
     token error. The 95% intervals resample papers, not lines, since lines
     of one paper share its type and notation.
+  - **run22 against run23** (2026-12-29), on the 1,375 maths lines Codex had
+    passed when its judging stopped (2,142 of 3,799 judged, no failed line
+    corrected yet, so an easier test than planned):
+
+    | lines              | papers | run22 exact | run23 exact | difference, 95% interval |
+    |--------------------|--------|-------------|-------------|--------------------------|
+    | all 1,375          | 73     | 0.623       | 0.643       | +0.020 [+0.008, +0.031]  |
+    | Pacific J. 1,247   | 49     | 0.649       | 0.670       | +0.021 [+0.008, +0.033]  |
+    | other papers, 128  | 24     | 0.375       | 0.383       | +0.008 [-0.030, +0.047]  |
+
+    run23 is a little better, which the 50-line validation (74% for both)
+    could not show. Exact counts a spacing command or `\left` as an error,
+    so it understates both readers alike.
   - Its limits: a line is in it only if the teacher's reading lined up with
     ours, so lines both lost, and formulas broken over two lines, are not
     tested. The maths-free lines are the ones the recognizer and the teacher
