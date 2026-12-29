@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read the held-out line test (scripts/inline-lines.py test) with equation readers, as one short GPU queue job.
 
-    python3 scripts/queue-lines.py run22/10000 run23/10000 [--name inline-held-v1]
+    python3 scripts/queue-lines.py run22/10000 run23/10000 [--name inline-held-v1] [--runner potato]
 
 Run on the host. Each reader is a chunk of a run (scripts/queue-train.py), pulled to state/models/eqreader/RUN. The
 lines a reader has no kept reading of go up with their crops to the volume pdf2latex-NAME; the job reads them, a
@@ -25,11 +25,16 @@ READ = """set -e
 mkdir -p /w && for f in /code/*; do ln -s "$f" /w/; done
 mkdir -p /tmp/crops && tar -xf /lines/crops.tar -C /tmp/crops
 cd /w && for run in "$@"; do
-    python scripts/equation-reader.py read --model "/model/$run/last.pt" --manifest "/lines/$run.manifest" > /tmp/got
+    rm -f /tmp/part.* /tmp/got
+    split -l 800 -d -a 4 "/lines/$run.manifest" /tmp/part.      # the reader holds all of a manifest's images in RAM
+    for part in /tmp/part.*; do
+        python scripts/equation-reader.py read --model "/model/$run/last.pt" --manifest "$part" >> /tmp/got
+        echo "$run $(wc -l < /tmp/got) of $(wc -l < "/lines/$run.manifest")"
+    done
     mv /tmp/got "/out/$run.jsonl"
-    wc -l "/out/$run.jsonl"
 done
 """
+SIZE = {"cpus": 2, "min_ram_gb": 2.5, "min_vram_gb": 2}   # declared, so the job runs beside others on a busy machine
 
 
 def gpuq(*args, stdin=None):
@@ -54,10 +59,11 @@ def push(todo, volume):
     return batch
 
 
-def job(steps, volume, batch):
+def job(steps, volume, batch, runner=None):
     models = [{"volume": f"pdf2latex-{run}", "path": step, "target": f"/model/{run}"} for run, step in steps.items()]
     return {"name": f"pdf2latex held lines: {' '.join(steps)}", "image": IMAGE, "tags": ["personal"],
-            "command": ["sh", "-c", READ, "read", *steps], "retry_on_loss": True,
+            "command": ["sh", "-c", READ, "read", *steps], "retry_on_loss": True, **SIZE,
+            **({"runner": runner} if runner else {}),
             "mounts": [{"volume": "pdf2latex-code", "path": "train", "target": "/code"}, *models,
                        {"volume": volume, "path": f"in/{batch}", "target": "/lines"},
                        {"volume": volume, "path": f"out/{batch}", "target": "/out", "output": True}]}
@@ -67,6 +73,7 @@ def main(argv):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("readers", nargs="+", help="RUN/STEP")
     p.add_argument("--name", default="inline-held-v1")
+    p.add_argument("--runner", help="pickle or potato (default: whichever is free)")
     a = p.parse_args(argv)
     here, volume = ROOT / "state/inline" / a.name, f"pdf2latex-{a.name}"
     items = [json.loads(line) for line in (here / "test.jsonl").read_text().splitlines()]
@@ -79,7 +86,7 @@ def main(argv):
         return
     todo = {run: todo[run] for run in steps}
     batch = push(todo, volume)
-    queued = gpuq("submit", "-", stdin=json.dumps(job(steps, volume, batch)))["id"]
+    queued = gpuq("submit", "-", stdin=json.dumps(job(steps, volume, batch, a.runner)))["id"]
     print(f"job {queued}: {', '.join(f'{run} {len(x)} lines' for run, x in todo.items())}", flush=True)
     if subprocess.run(["gpuq", "wait", queued], stdout=subprocess.DEVNULL).returncode:
         sys.exit(f"job {queued} did not complete; see gpuq logs {queued}")
