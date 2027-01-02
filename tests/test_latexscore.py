@@ -40,3 +40,8 @@ def test_reference_keeps_body_blocks_in_reading_order():
     con.executemany("INSERT INTO regions VALUES (?, 1, 7, ?, ?, ?)",
                     [(i, p, label, json.dumps({"content": c})) for i, p, label, c in rows])
     assert latexscore.reference(con, 7, {1}) == "First $a$\n\n$$ b $$"
+
+
+def test_a_footnote_mark_scores_as_the_teachers():
+    teacher = latexscore.tokens(r"so. $^{16}$ We")
+    assert latexscore.tokens(r"so.\textsuperscript{16} We") == latexscore.tokens(r"so.\fn{16}{} We") == teacher

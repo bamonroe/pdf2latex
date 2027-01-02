@@ -30,6 +30,7 @@ NOISE = {r"\left", r"\right", r"\bigl", r"\bigr", r"\Bigl", r"\Bigr", r"\biggl",
 TAG = re.compile(r"\\(tag|label)\*?\s*\{[^{}]*\}")
 FLOATS = re.compile(r"\\begin\{(figure|table)\*?\}.*?\\end\{\1\*?\}", re.S)
 COMMAND = re.compile(r"\\[A-Za-z]+\*?(\[[^\]]*\])?")
+RAISED = re.compile(r"\\textsuperscript\{([^{}$]*)\}|\\fn(?:text)?\{([^{}$]*)\}(?=\{)")     # a footnote's mark
 WORD = re.compile(r"[A-Za-z]+|\d+")
 
 
@@ -65,8 +66,9 @@ def text_words(text):
 
 
 def tokens(tex):
-    """[(is maths, token)] of a LaTeX text, in order (an escaped \\$ is a dollar sign, not a delimiter)."""
-    tex = tex.replace(r"\$", " ")
+    """[(is maths, token)] of a LaTeX text, in order (an escaped \\$ is a dollar sign, not a delimiter).
+    A raised mark is maths, as the teacher writes one ("$^{8}$")."""
+    tex = RAISED.sub(lambda m: f"$^{{{m.group(1) or m.group(2) or ''}}}$", tex.replace(r"\$", " "))
     out, at = [], 0
     for m in MATHS.finditer(tex):
         out += [(False, w) for w in text_words(tex[at:m.start()])]
