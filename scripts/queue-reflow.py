@@ -21,7 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VOLUME = "pdf2latex-reflow"
 IMAGE = "pickle.bam.net:5000/pdf2latex-dev:2026-12-07"      # as scripts/queue-corpus.py's
-MODELS = ["lineocr/run1/best.pt", "eqreader/run21/last.pt", "eqreader/run23/last.pt"]   # typeset's defaults
+LINE_OCR = "run1"                                           # typeset.scanned's line recognizer
+MODELS = ["eqreader/run21/last.pt", "eqreader/run23/last.pt"]   # typeset's default equation readers
 OPTIONS = ["--scanned", "--equations", "--teacher"]
 SIZE = {"gpu": False, "cpus": 8, "min_ram_gb": 10}
 REFLOW = """set -eo pipefail
@@ -64,20 +65,21 @@ def extract(source, pdf, target):
     con.close()
 
 
-def stage(pdf, folder):
+def stage(pdf, folder, line_ocr):
     """Everything the job reads, in folder: the committed code, the PDF, its database and the models."""
     (folder / "code").mkdir()
     archive = subprocess.run(["git", "archive", "HEAD"], cwd=ROOT, capture_output=True, check=True).stdout
     subprocess.run(["tar", "-x", "-C", str(folder / "code")], input=archive, check=True)
-    for path in [pdf, *(f"state/models/{m}" for m in MODELS)]:
+    for path in [pdf, *(f"state/models/{m}" for m in [f"lineocr/{line_ocr}/best.pt", *MODELS])]:
         (folder / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / path, folder / path)
     extract(ROOT / "state/corpus.sqlite", pdf, folder / "state/corpus.sqlite")
 
 
-def job(name, pdf, pages, options, runner=None):
+def job(name, pdf, pages, options, runner=None, line_ocr=LINE_OCR):
     return {"name": f"pdf2latex reflow {name}", "image": IMAGE, "tags": ["personal"], "retry_on_loss": True, **SIZE,
             **({"runner": runner} if runner else {}),
+            "env": {"TYPESET_LINE_OCR": f"state/models/lineocr/{line_ocr}/best.pt"},
             "command": ["bash", "-c", REFLOW, "reflow", pdf, pages, *options],
             "mounts": [{"volume": VOLUME, "path": f"in/{name}", "target": "/in"},
                        {"volume": VOLUME, "path": f"out/{name}", "target": "/out", "output": True}]}
@@ -91,6 +93,7 @@ def main(argv):
     s.add_argument("pages", help="1-based, comma-separated, with ranges: 1-14")
     s.add_argument("--name", required=True)
     s.add_argument("--runner", default="pickle", help="default pickle, which has the 31 GB dev image; any: whichever is free")
+    s.add_argument("--line-ocr", default=LINE_OCR, help="the line recognizer's run (default %(default)s)")
     s.add_argument("options", nargs="*", help="reflow's options, after --")
     g = sub.add_parser("pull")
     g.add_argument("name")
@@ -99,10 +102,10 @@ def main(argv):
         print(gpuq("pull", VOLUME, f"out/{a.name}", str(ROOT / "scratch/reflow" / a.name), "--overwrite"))
         return
     with tempfile.TemporaryDirectory(dir=ROOT / "state/queue") as tmp:
-        stage(a.pdf, Path(tmp))
+        stage(a.pdf, Path(tmp), a.line_ocr)
         gpuq("push", tmp, VOLUME, f"in/{a.name}", "--replace")
     runner = None if a.runner == "any" else a.runner
-    print("job", gpuq("submit", "-", stdin=json.dumps(job(a.name, a.pdf, a.pages, a.options or OPTIONS, runner)))["id"])
+    print("job", gpuq("submit", "-", stdin=json.dumps(job(a.name, a.pdf, a.pages, a.options or OPTIONS, runner, a.line_ocr)))["id"])
 
 
 if __name__ == "__main__":

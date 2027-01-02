@@ -30,7 +30,7 @@ from lineocr.pagelines import CROP_BOX, FONT_BOX
 from typeset import remember, scanmaths
 from typeset.source import Block, Font, Line, Page, Word
 
-MODEL = "state/models/lineocr/run1/best.pt"
+MODEL = os.environ.get("TYPESET_LINE_OCR", "state/models/lineocr/run1/best.pt")
 PYTHON = "/opt/doclayout-yolo/bin/python"
 BOX_SIZE = 1.48          # the line finder's font box over the font size (median of 11 born-digital pages, 0.92-1.6)
 MARK_SIZE = 0.7          # a footnote mark's size over its line's

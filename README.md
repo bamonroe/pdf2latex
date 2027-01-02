@@ -241,6 +241,8 @@ scripts/dev.sh run python3 scripts/line-data.py clean      # about a minute
 python3 scripts/queue-lineocr.py stage                     # push code, data and run1's weights
 python3 scripts/queue-lineocr.py submit run2 --until 120000 -- --init run1 --steps 120000 --lr 3e-4
 python3 scripts/queue-lineocr.py pull run2                 # the newest finished chunk
+python3 scripts/queue-lineocr.py compare run1 run2         # one CPU job: both read the test split and the held-out papers' paragraphs
+python3 scripts/queue-lineocr.py compared run1 run2        # when it has ended: both runs' scores
 ```
 
 `train` writes `state/models/lineocr/run1/` (`--out DIR` for another run):
@@ -400,6 +402,7 @@ on the queue, from the committed code (run on the host):
 ```sh
 python3 scripts/queue-reflow.py submit "data/paper.pdf" 1-14 --name paper   # prints the job's id
 python3 scripts/queue-reflow.py pull paper                                  # when it has ended, to scratch/reflow/paper
+# --line-ocr run2 reads the text with another run of the line recognizer (the job sets TYPESET_LINE_OCR, which typeset.py obeys)
 ```
 
 It reflows with `--scanned --equations --teacher`; put other options after `--`.

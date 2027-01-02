@@ -43,3 +43,8 @@ def test_extract_keeps_one_paper_and_every_run(corpus, tmp_path):
 def test_extract_refuses_a_paper_outside_the_corpus(corpus, tmp_path):
     with pytest.raises(SystemExit):
         queue_reflow.extract(corpus, "data/c.pdf", tmp_path / "one.sqlite")
+
+
+def test_a_job_reads_with_the_line_recognizer_it_was_given():
+    assert queue_reflow.job("a", "data/a.pdf", "1", [])["env"] == {"TYPESET_LINE_OCR": "state/models/lineocr/run1/best.pt"}
+    assert "run2" in queue_reflow.job("a", "data/a.pdf", "1", [], line_ocr="run2")["env"]["TYPESET_LINE_OCR"]
