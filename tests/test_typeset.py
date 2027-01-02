@@ -467,6 +467,7 @@ def test_a_numbers_digits_are_set_together():
     from typeset import scanmaths
     assert scanmaths.tight("z = 3 . 7 7 2") == "z = 3.772"
     assert scanmaths.tight(r"x _ { 1 2 } + 3 , 4") == r"x _ { 12 } + 3 , 4"
+    assert scanmaths.tight(r"8 ' '") == "8 ''" and scanmaths.tight(r"x ' ^ { 2 }") == r"x '^ { 2 }"
 
 
 def test_a_dropped_note_as_large_as_the_text_is_told_by_its_mark():

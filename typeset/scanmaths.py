@@ -143,7 +143,9 @@ def upright(maths, text):
 
 
 def tight(maths):
-    """A formula with its numbers' digits together: "z = 3 . 7 7 2" is "z = 3.772"."""
+    """A formula with its numbers' digits together: "z = 3 . 7 7 2" is "z = 3.772"; and its primes with the prime or
+    power after them, which TeX takes for a second superscript when a space stands between ("8 ' '")."""
+    maths = re.sub(r"' (?=['^])", "'", maths)
     return re.sub(r"(?<![\\\w])\d(?: \d)*(?: \.(?: \d)+)?(?!\w)", lambda m: m.group(0).replace(" ", ""), maths)
 
 
