@@ -964,6 +964,13 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       reflow can hang its footnote there. Any other script takes the lone
       letter or number before it as its base ("risk z" and `_ { 1 }`). A line
       with neither is still refused.
+    - Digits, brackets and commas alone (`[ 1 9 9 3 ]`, `7 - 1 0`) are text
+      where the recognizer reads the same (`numerals`): years, citations and
+      page ranges. A line of a reference list (`CITED`: pages, a month and
+      year), or holding a question, whose mark the reader has no symbol for
+      and reads as a letter, stays the recognizer's. With these, run23's
+      exact maths lines on the held-out test go from 911 to 917 of 1,375
+      and plain ones from 5,175 to 5,183 of 5,837 (2027-01-02).
     - Each formula becomes one word carrying its LaTeX (`source.Word.latex`),
       a run of its own (`Run.latex`), set as it is in `$...$`
       (`typeset.inline.given`), with the punctuation it ends with set after
@@ -1056,7 +1063,11 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
         page or the pages before. This keeps the original's numbers.
       - If no mark is found, for instance because it was read into a
         formula, the footnote goes at the end of its page's last paragraph
-        with `\fntext`.
+        with `\fntext`. Before that, a mark read as a plain number after a
+        sentence or clause ("the public good. 3 If") is taken, if only one
+        place on its page could be it (`bare`). A scan's first footnote
+        whose raised 1 was read as a speck ("' See Andreoni") is found by
+        the raised 1 in the text (`first_marked`).
       - **Footnotes the detector calls plain text** (`among`, from
         2027-01-02), about a third of scans' footnotes, by the
         teacher's labels: a marked paragraph in the lower half at the foot of its
@@ -1076,6 +1087,16 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
         footnote at its column's foot: put there, ours score 0.877 again.
       - On Smith's "Theory and experiment" (pages 6–8), all six footnotes
         went to their marks, and words read back rose from 0.856 to 0.879.
+    - **Scans' slips** (`typeset/mend.py`, scanned documents only): brackets
+      read as `Ž` and a full stop (five Elsevier and Kluwer papers among the
+      recognizer's training data draw them in a font poppler gives so: 1,360
+      of its 530,561 training lines), words cut at a line's end whose hyphen it missed
+      ("pre dicted", when the document has "predicted" and no other
+      "dicted"), and a section number its neighbours contradict ("V."
+      between "III." and "V.").
+    - A paragraph with a hanging indent (an entry of a reference list) is
+      never joined to the next. A page's first paragraph that starts in
+      lower case always goes on with the last page's.
     - Figure and table captions go to the nearest float of their kind,
       within three line spacings.
     - An equation number (`formula_caption`) becomes the `\tag` of the

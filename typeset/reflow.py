@@ -16,11 +16,12 @@ top. A paragraph whose last line runs full into the next block (Paragraph.runs_o
 paragraph, across columns and pages; a paragraph after a display that starts flush left goes on the same
 paragraph as the text before the display.
 """
+import re
 import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
-from typeset import fonts, footnotes, graphics, latex, running, tables
+from typeset import fonts, footnotes, graphics, latex, mend, running, tables
 from typeset import formulas as formula_blocks
 from typeset import teacher as taught_readings
 from eqbench.crops import page_image
@@ -117,6 +118,7 @@ def page_items(got, regions, page, out_dir, pdf, skip=frozenset()):
             continue
         item.kind = "heading" if label == "title" else "para"
         texts.append(item)
+    footnotes.first_marked([t for t in texts if t.kind == "para"])
     sure = footnotes.among(texts, displays + floats, got.pg.height)
     texts = [t for t in texts if not any(t is s for s in sure)]
     found = footnotes.notes(page, dropped + sure, texts, got.pg.height, sure)
@@ -128,6 +130,21 @@ def full(p, right):
     knows (Paragraph.runs_on); a one-line one, like each line of a double-spaced manuscript, which the text
     layer gives as a block of its own, reaches it."""
     return p.runs_on if p.lines > 1 else p.x + p.width >= right - p.size
+
+
+def hanging(p):
+    """Whether a paragraph's later lines are set in from its first: an entry of a list of references, whole as it
+    is, though it and the next start flush left as a paragraph's second part does."""
+    return p.hang > p.size / 2
+
+
+def run_on(a, b):
+    """Two parts of a paragraph as one text, a word cut at a hyphen between them made whole. A last half alone on
+    its line may be read with a capital ("reciproc-", "Ity.")."""
+    first = re.match(r"[A-Za-z]+", b)
+    if re.search(r"[a-z]{2}-$", a) and first and (b[0].islower() or len(first.group(0)) + 1 >= len(b)):
+        return a[:-1] + b[0].lower() + b[1:]
+    return a + " " + b
 
 
 def joined(texts):
@@ -143,13 +160,14 @@ def joined(texts):
     out = []
     for it in texts:
         prev = out[-1] if out else None
-        if prev and prev.kind == it.kind == "para" and overlaps_x(prev.box, it.box):
+        if prev and prev.kind == it.kind == "para" and overlaps_x(prev.box, it.box) and not (
+                hanging(prev.para) or hanging(it.para)):
             col = [t.box for t in texts if t.kind == "para" and overlaps_x(t.box, it.box)]
             left, right = min(b[0] for b in col), max(b[2] for b in col)
             p, q = prev.para, it.para
             gap = it.box[1] - prev.box[3]
             if (indented or full(p, right)) and q.x + q.indent <= left + q.size / 2 and -q.size < gap <= 2 * max(p.skip, q.skip):
-                prev.body += " " + it.body
+                prev.body = run_on(prev.body, it.body)
                 prev.box = (min(prev.box[0], it.box[0]), prev.box[1], max(prev.box[2], it.box[2]), it.box[3])
                 prev.para = q if q.lines > 1 else prev.para    # the last part decides whether it runs on further
                 continue
@@ -157,7 +175,9 @@ def joined(texts):
     first = next((t for t in out if t.kind in ("para", "heading")), None)
     if first is not None and first.kind == "para" and indented:
         q = first.para
-        first.continues = q.x + q.indent <= left_of(first) + q.size / 2
+        first.continues = q.x + q.indent <= left_of(first) + q.size / 2 and not hanging(q)
+    if first is not None and first.kind == "para" and re.match("[a-z]{2}", first.body):
+        first.continues = True                  # no paragraph starts in lower case
     return out
 
 
@@ -207,14 +227,14 @@ def body(items, width):
         if it.kind == "para":
             p = it.para
             if out and prev in ("para", "display") and (joining or it.continues or (prev == "display" and not p.indent)):
-                out[-1] += (" " if joining or it.continues else "\n") + it.body
+                out[-1] = run_on(out[-1], it.body) if joining or it.continues else out[-1] + "\n" + it.body
                 last = len(out) - 1
             elif it.continues and last is not None:
-                out[last] += " " + it.body              # over the page break, past any float set between
+                out[last] = run_on(out[last], it.body)  # over the page break, past any float set between
             else:
                 out.append(it.body)
                 last = len(out) - 1
-            joining = p.runs_on
+            joining = p.runs_on and not hanging(p)
         elif it.kind == "display":
             if out and prev in ("para", "display"):
                 out[-1] += "\n" + display(it)          # a display inside its paragraph
@@ -303,6 +323,10 @@ def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False, 
         set_tables(made, pdf, page, g, (tabled or {}).get(page, []), scanned)
         items += made
         notes += found
+    if scanned:
+        mend.mend(items)
+        for n in notes:
+            n.body = mend.brackets(n.body)
     footnotes.place(items, notes)
     tex = document(got, items)
     (out_dir / "document.tex").write_text(tex)

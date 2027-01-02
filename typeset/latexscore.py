@@ -33,6 +33,8 @@ COMMAND = re.compile(r"\\[A-Za-z]+\*?(\[[^\]]*\])?")
 RAISED = re.compile(r"\\textsuperscript\{([^{}$]*)\}|\\fn(?:text)?\{([^{}$]*)\}(?=\{)")     # a footnote's mark
 WORD = re.compile(r"[A-Za-z]+|\d+")
 
+PRICE = re.compile(r"(?<![\\$])\$(?=\d[\d,]*(?:\.\d+)?(?:[,;:)]|\.?(?:\s|$)))(?!\d+\s*\$)")    # the teacher's "$0.50", a sum of money
+
 
 def reference(con, doc, pages):
     """The teacher's reading of the pages as one LaTeX text, its kept blocks in its reading order."""
@@ -40,6 +42,7 @@ def reference(con, doc, pages):
     for page, label, extra in con.execute(QUERY, (doc,)):
         if page in pages and label in KEPT:
             text = json.loads(extra or "{}").get("content") or ""
+            text = text if label == "display_formula" else PRICE.sub(r"\\$", text)
             out.append(f"$${text.strip().strip('$')}$$" if label == "display_formula" else text)
     return "\n\n".join(out)
 

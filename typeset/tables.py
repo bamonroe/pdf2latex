@@ -195,7 +195,7 @@ def from_words(pg, box, img):
 
 
 class _Html(HTMLParser):
-    """The teacher's <table>: rows of (text, colspan)."""
+    """The teacher's <table>: rows of (text, colspan, rowspan)."""
     def __init__(self):
         super().__init__()
         self.rows, self.cell = [], None
@@ -204,12 +204,12 @@ class _Html(HTMLParser):
         if tag == "tr":
             self.rows.append([])
         elif tag in ("td", "th"):
-            self.cell = ["", int(dict(attrs).get("colspan") or 1)]
+            self.cell = ["", *(int(dict(attrs).get(k) or 1) for k in ("colspan", "rowspan"))]
 
     def handle_endtag(self, tag):
         if tag in ("td", "th") and self.cell is not None:
             self.rows[-1:] = self.rows[-1:] or [[]]
-            self.rows[-1].append((self.cell[0].strip(), self.cell[1]))
+            self.rows[-1].append((self.cell[0].strip(), *self.cell[1:]))
             self.cell = None
 
     def handle_data(self, data):
@@ -224,11 +224,38 @@ def teacher_cell(text):
         if len(parts) % 2 == 1 else latex.escape(text)
 
 
+def filled(rows):
+    """Rows of (text, colspan, rowspan) as rows of (text, colspan), each place a cell above reaches down into an
+    empty cell: without it the row's own cells would slide left under the wrong headings."""
+    out, reach = [], {}                     # reach: {column: rows still to cover}
+    for r in rows:
+        row, col, cells = [], 0, list(r)
+        while cells or any(n and c >= col for c, n in reach.items()):
+            if reach.get(col):
+                row.append(("", 1))
+                reach[col] -= 1
+                col += 1
+            elif cells:
+                text, span, down = cells.pop(0)
+                row.append((text, span))
+                reach.update({c: down - 1 for c in range(col, col + span)})
+                col += span
+            else:
+                row.append(("", 1))
+                col += 1
+        out.append(row)
+    return out
+
+
 def from_html(html):
-    """The teacher's HTML table as a booktabs tabular, or None when it is no table."""
+    """The teacher's HTML table as a booktabs tabular, or None when it is no table. Its heading is the first row and
+    those the first row's cells reach down into."""
     parser = _Html()
     parser.feed(html)
     rows = [r for r in parser.rows if r]
+    head = max((down for _, _, down in rows[0]), default=1) if rows else 1
+    head = head if head < len(rows) else 1
+    rows = filled(rows)
     n = max((sum(span for _, span in r) for r in rows), default=0)
     if n < 2 or len(rows) < 2:
         return None
@@ -237,5 +264,5 @@ def from_html(html):
         parts = [teacher_cell(t) if span == 1 else rf"\multicolumn{{{span}}}{{c}}{{{teacher_cell(t)}}}" for t, span in r]
         parts += [""] * (n - sum(span for _, span in r))
         lines.append(" & ".join(parts) + r" \\")
-    return ("\\begin{tabular}{l" + "c" * (n - 1) + "}\n\\toprule\n" + lines[0] + "\n\\midrule\n"
-            + "\n".join(lines[1:]) + "\n\\bottomrule\n\\end{tabular}")
+    return ("\\begin{tabular}{l" + "c" * (n - 1) + "}\n\\toprule\n" + "\n".join(lines[:head]) + "\n\\midrule\n"
+            + "\n".join(lines[head:]) + "\n\\bottomrule\n\\end{tabular}")

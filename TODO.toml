@@ -287,3 +287,15 @@ urgency = "low"
 order = 400
 created = 2026-12-19
 tags = ["equations"]
+
+[[task]]
+id = "retrain-the-line-recognizer-without-the-papers-whose-brackets-are-garbled"
+title = "Retrain the line recognizer without the papers whose brackets are garbled"
+description = "Five training papers (corpus documents 240, 245, 246, 263, 280: Kluwer and Elsevier PDFs) draw ( and ) in a font poppler gives as Z-caron and a full stop, and italic v as a diaeresis: 1,360 of 530,561 lines. The recognizer learned it and reads some scans' brackets so; typeset/mend.py patches the output. Teach linedata's gate to refuse such lines (or map them) and retrain on the queue."
+status = "active"
+level = "task"
+category = "bug"
+urgency = "normal"
+order = 410
+created = 2027-01-02
+tags = []

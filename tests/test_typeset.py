@@ -390,3 +390,65 @@ def test_scanned_inline_maths():
     p = paragraphs.paragraph([Line((0, 0, 100, 14.8), ws)], None)
     assert latex.text(p) == "Let $x _ { k }$ be."
     assert inline.given(inline.Word("S .", None, True, "latex")) == ("$S$", ".")
+
+
+def test_a_teacher_table_cell_over_two_rows_keeps_the_columns_under_their_headings():
+    from typeset import tables
+    got = tables.from_html("<table><tr><td rowspan=2>Condition</td><td colspan=2>Round</td></tr>"
+                           "<tr><td>1</td><td>All</td></tr><tr><td>Rank</td><td>32.7</td><td>12.55</td></tr></table>")
+    assert got == ("\\begin{tabular}{lcc}\n\\toprule\nCondition & \\multicolumn{2}{c}{Round} \\\\\n & 1 & All \\\\\n"
+                   "\\midrule\nRank & 32.7 & 12.55 \\\\\n\\bottomrule\n\\end{tabular}")
+    last = tables.filled([[("a", 1, 1), ("b", 1, 2)], [("c", 1, 1)]])
+    assert last == [[("a", 1), ("b", 1)], [("c", 1), ("", 1)]]
+
+
+def test_footnote_marks_read_as_plain_numbers():
+    from typeset import footnotes
+    body = "the public good. 3 If 3 of them paid."
+    assert footnotes.bare(body, "3", "N") == r"the public good.\fn{3}{N} If 3 of them paid."
+    assert footnotes.bare("lowest payment. $5$ If", "5", "N") == r"lowest payment.\fn{5}{N} If"
+    assert footnotes.bare("(Andreoni, 1993). 10 This", "10", "N") == r"(Andreoni, 1993).\fn{10}{N} This"
+    assert footnotes.bare("One. 3 If. Two. 3 But", "3", "N") is None             # which of them?
+    assert footnotes.bare("in round 3 of it", "3", "N") is None
+    page = _note_item([], 100, 10)
+    page.body = "No mark; the page ends in a counterpro-"
+    assert footnotes.place([page], [footnotes.Note(1, "4", "Four.")]) == []
+    assert page.body == r"No mark; the page ends in a\fntext{4}{Four.} counterpro-"
+
+
+def test_a_raised_one_read_as_a_speck_marks_the_first_footnote():
+    from typeset import footnotes
+    R = paragraphs.Run
+    body, note = _note_item([R("Large sums.")], 100, 10), _note_item([R("' See Andreoni.")], 600, 8)
+    footnotes.first_marked([body, note])
+    assert note.body == "' See Andreoni."                                         # no raised 1 on the page
+    body.body = r"Large sums.\textsuperscript{1}"
+    footnotes.first_marked([body, note])
+    assert note.body == "1 See Andreoni." and footnotes.marked(note.para)[0] == "1"
+
+
+def test_scanned_numbers_and_references_are_not_maths():
+    from typeset import scanmaths
+    assert scanmaths.numerals("[ 1 9 9 3 ]", "Holt [1993] and") == "[1993]"
+    assert scanmaths.numerals("1 9 8 8 b , 3 7 ( 3 )", "December 1988b, 37(3), pp.") == "1988b, 37(3)"
+    assert scanmaths.numerals("7 - 1 0", "rounds 7-10 the") == "7-10"
+    assert scanmaths.numerals("z = 3", "z = 3") is None and scanmaths.numerals("- 1", "-1") is None
+    assert scanmaths.numerals("1 2", "the 1.2 and 123") is None
+    assert scanmaths.trusted(r"\text { Experiments } \gamma", "Experiments?") is None
+    assert scanmaths.trusted(r"\text { the map } T : W \rightarrow W", "the map T: W ? W") is not None
+    assert scanmaths.trusted(r"\text { Review, June 1989, } x ( 3 ) \text { , pp. 335-84. }",
+                             "Review, June 1989, 79(3), pp. 335-84.") is None
+
+
+def test_parts_of_a_paragraph_join_over_a_hyphen_and_references_stay_apart():
+    from typeset import reflow
+    assert reflow.run_on("the counterpro-", "posals, again") == "the counterproposals, again"
+    assert reflow.run_on("on reciproc-", "Ity.") == "on reciprocity."
+    assert reflow.run_on("the Pareto-", "Nash case") == "the Pareto- Nash case"
+    def entry(top, hang):
+        p = paragraphs.Paragraph(72, top + 10, 200, 2, 10, 12, "times", hang=hang, runs=[paragraphs.Run("Entry")])
+        return reflow.Item("para", reflow.para_box(p), "Entry", para=p)
+    new = paragraphs.Paragraph(72, 60, 200, 1, 10, 12, "times", indent=10, runs=[paragraphs.Run("Indented")])
+    new = reflow.Item("para", reflow.para_box(new), "Indented", para=new)
+    assert len(reflow.joined([new, entry(100, 0), entry(124, 0)])) == 2
+    assert len(reflow.joined([new, entry(100, 9), entry(124, 9)])) == 3

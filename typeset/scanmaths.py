@@ -33,6 +33,12 @@ BASE = re.compile(r"(?:^|(?<= ))([A-Za-z]|\d+)$")
 WORD = 4                # letters in a row that make a word; fewer may be a product or a name (z y x, B d D, s g n)
 SHORT = set("a and any are as at but by can for get has if in is it let not of on or set so that the then to we".split())
 
+NUMERALS = re.compile(r"(?=.*\d)[\d\[(][\d\[\](),. \-]*(?:(?<=\d) [a-z](?: [\[\](),.\-\d]+)*)?(?: [\d\[\](),. \-]+)*")
+MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+CITED = re.compile(rf"\bpp?\.\s*\d+\s*[-–]|\b(?:{MONTHS})\s+(?:1[89]|20)\d\d\w?\s*,")       # a reference's pages, its issue
+
+ASKED = re.compile(r"[A-Za-z]{2,}\?(?=[\s\"”’')]|$)")     # a question, not the "?" the recognizer puts for a symbol
+
 
 def line_points(height, box_size):
     """A line crop's font size in points from its height in pixels at 300 dpi: the crop is CROP_BOX ink heights
@@ -110,6 +116,17 @@ def unspelled(maths, text):
     return out
 
 
+def numerals(maths, text):
+    """A formula of digits, brackets and commas alone ("[ 1 9 9 3 ]", "1 9 8 8 b , 3 7 ( 3 )", "7 - 1 0") as the
+    recognizer's text has it, when it has it: a year, a citation or a page range, not maths. Else None."""
+    if not NUMERALS.fullmatch(" ".join(t for t in maths.split() if t not in SPACING)):
+        return None
+    tokens = [t for t in maths.split() if t not in SPACING]
+    m = re.search(r"(?<![\d.])" + r"\s*".join("[-–—]" if t == "-" else re.escape(c) for t in tokens for c in t)
+                  + r"(?!\d)", text)
+    return m.group(0) if m else None
+
+
 def based(got):
     """Parts with each script that stands on nothing put right: a raised number or note sign alone beside text is a
     footnote mark (a part of kind MARK, its plain characters); any other takes the lone letter or number the text
@@ -144,13 +161,17 @@ def joined(got):
 
 
 def trusted(latex, text):
-    """The reading's parts, its spelled-out words made text (unspelled) and its bare scripts put right (based), when it holds maths and is like the recognizer's text, else None. A reading whose
+    """The reading's parts, its spelled-out words made text (unspelled), its plain numbers too
+    (numerals) and its bare scripts put right (based), when it holds maths and is like the recognizer's text, else
+    None. A line of a list of references (CITED), or with a question (ASKED), whose mark the reader has no symbol for
+    and reads as some letter, stays the recognizer's. A reading whose
     braces do not balance, or whose maths holds a tie (a SPACE token outside \\text: a \\text closed early, its
     words spelled out as maths, ") ~ p r o p o s e d ~ b y }"), or whose text holds a command ("0, 1,\\ldots, S"
     in \\text), or a formula the grammar does not take (parses) would not compile or would read wrong."""
-    if not balanced(latex):
+    if not balanced(latex) or CITED.search(text) or ASKED.search(text) and "?" not in latex:
         return None
     got = [p for k, t in parts(latex) for p in (unspelled(t, text) if k else [(k, t)])]
+    got = [(False, said) if k and (said := numerals(t, text)) else (k, t) for k, t in got]
     got = based(got)
     if not any(k for k, _ in got) or any(k and "~" in t.split() or not k and "\\" in t for k, t in got):
         return None

@@ -31,6 +31,7 @@ SMALLER = 0.97      # and is set at most this share of the page's commonest text
 WORDS = 3           # an unmarked one, at least this many words (a page number or running foot has fewer)
 MARK = re.compile(r"^\s*(\d{1,3}|[*†‡§¶]{1,3})(\.?)(?=\s*[^\s\d.,)%])")
 DOTTED = re.compile(r"\s*\d{1,3}\.")
+SPECK = re.compile(r"\s*['‘’`|lI!]\s+(?=[A-Z])")          # a raised 1 as the line recognizer may read it
 ALONE = re.compile(r"\s*(\d{1,3}|[*†‡§¶]{1,3})\s*")
 MACROS = (r"\newcommand\fn[2]{{\renewcommand\thefootnote{#1}\footnote{#2}}}" "\n"
           r"\newcommand\fntext[2]{{\renewcommand\thefootnote{#1}\footnotetext{#2}}}" "\n")
@@ -56,6 +57,20 @@ def marked(p):
     rest = first.text[m.end():].lstrip()
     runs = ([dataclasses.replace(first, text=rest)] if rest else []) + p.runs[1:]
     return (m.group(1), dataclasses.replace(p, runs=runs)) if runs else None
+
+
+def first_marked(texts):
+    """A scanned page's paragraphs (Items) whose first line starts with a speck, with 1 in its place, where the
+    text has a raised 1 and no paragraph starts with it. In place."""
+    if any((got := marked(t.para)) and got[0] == "1" for t in texts) or \
+            not any(anchored(t.body, "1", "") is not None for t in texts):
+        return
+    for t in texts:
+        if t.para.runs and not t.para.runs[0].latex and SPECK.match(t.para.runs[0].text):
+            runs = [dataclasses.replace(t.para.runs[0], text=SPECK.sub("1 ", t.para.runs[0].text, count=1)), *t.para.runs[1:]]
+            t.para = dataclasses.replace(t.para, runs=runs)
+            t.body = latex.text(t.para)
+            return
 
 
 def usual(values):
@@ -148,6 +163,23 @@ def anchored(body, mark, note):
     return body[:m.start()] + rf"\fn{{{latex.escape(mark)}}}{{{note}}}" + body[m.end():]
 
 
+def bare(body, mark, note):
+    """body with its footnote mark, read as a plain number after a sentence or clause ("the public good. 3 If",
+    "$5$"), made the footnote, or None where no number or more than one could be it."""
+    if not mark.isdigit():
+        return None
+    hits = list(re.finditer(r"(?<=[A-Za-z)”’][.,;:?!)”’]) (?:%s|\$ ?%s ?\$)(?= [A-Z“‘(]|\s*$)" % (mark, mark), body))
+    if len(hits) != 1:
+        return None
+    return body[:hits[0].start()] + rf"\fn{{{mark}}}{{{note}}}" + body[hits[0].end():]
+
+
+def at_end(body, tex):
+    """body with tex after it, or before its last word when that is cut at a hyphen (its other half is to come)."""
+    cut = re.search(r"\s\S*[a-z]-$", body)
+    return body[:cut.start()] + tex + body[cut.start():] if cut else body + tex
+
+
 def place(items, found):
     """Set each note (gathered) in items (reflow.Items with .page): at its mark on its page or before it, else
     after its page's last paragraph. Returns the notes that had no page paragraph to go in."""
@@ -159,9 +191,13 @@ def place(items, found):
                 t.body = made
                 break
         else:
+            read = [(t, made) for t in texts if t.page == n.page and (made := bare(t.body, n.mark, n.body)) is not None]
+            if len(read) == 1:
+                read[0][0].body = read[0][1]
+                continue
             last = [t for t in texts if t.page == n.page]
             if last:
-                last[-1].body += rf"\fntext{{{latex.escape(n.mark)}}}{{{n.body}}}"
+                last[-1].body = at_end(last[-1].body, rf"\fntext{{{latex.escape(n.mark)}}}{{{n.body}}}")
             else:
                 lost.append(n)
     return lost

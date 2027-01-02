@@ -45,3 +45,9 @@ def test_reference_keeps_body_blocks_in_reading_order():
 def test_a_footnote_mark_scores_as_the_teachers():
     teacher = latexscore.tokens(r"so. $^{16}$ We")
     assert latexscore.tokens(r"so.\textsuperscript{16} We") == latexscore.tokens(r"so.\fn{16}{} We") == teacher
+
+
+def test_the_teachers_sums_of_money_are_not_maths():
+    def read(text):
+        return latexscore.tokens(latexscore.PRICE.sub(r"\\$", text))
+    assert [t for m, t in read("pay $0.95, then $0.87 and $x$ or $5$ for $1,000.") if m] == ["x", "5"]
