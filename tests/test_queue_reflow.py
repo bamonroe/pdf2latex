@@ -24,6 +24,7 @@ def corpus(tmp_path):
         INSERT INTO files VALUES ('data/a.pdf', 1), ('data/b.pdf', 2);
         INSERT INTO runs VALUES (7, 'layout'), (8, 'layout');
         INSERT INTO regions VALUES (1, 7, 1), (2, 7, 2), (3, 8, 2);
+        PRAGMA user_version = 4;
     """)
     con.close()
     return tmp_path / "corpus.sqlite"
@@ -36,6 +37,7 @@ def test_extract_keeps_one_paper_and_every_run(corpus, tmp_path):
     assert con.execute("SELECT path FROM files").fetchall() == [("data/b.pdf",)]
     assert con.execute("SELECT id FROM regions").fetchall() == [(2,), (3,)]
     assert con.execute("SELECT count(*) FROM runs").fetchone() == (2,)
+    assert con.execute("PRAGMA user_version").fetchone() == (4,)     # or corpus.db would make the tables again
 
 
 def test_extract_refuses_a_paper_outside_the_corpus(corpus, tmp_path):

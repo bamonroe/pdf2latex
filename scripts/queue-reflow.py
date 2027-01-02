@@ -58,6 +58,8 @@ def extract(source, pdf, target):
         elif name == "documents" or "document_id" in columns:
             key = "id" if name == "documents" else "document_id"
             con.execute(f"INSERT INTO main.{name} SELECT * FROM whole.{name} WHERE {key} = ?", row)
+    version = con.execute("PRAGMA whole.user_version").fetchone()[0]     # corpus/db.py migrates by it
+    con.execute(f"PRAGMA main.user_version = {version}")
     con.commit()
     con.close()
 
