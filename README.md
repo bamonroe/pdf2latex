@@ -384,6 +384,17 @@ reads the lines with another checkpoint instead, to compare runs. Add `--equatio
 their display formulas. The words score compares against the text layer, so
 it is 0 on a scan without an OCR layer.
 
+A whole scanned paper takes several minutes of eight cores, so it runs as a CPU job
+on the queue, from the committed code (run on the host):
+
+```sh
+python3 scripts/queue-reflow.py submit "data/paper.pdf" 1-14 --name paper   # prints the job's id
+python3 scripts/queue-reflow.py pull paper                                  # when it has ended, to scratch/reflow/paper
+```
+
+It reflows with `--scanned --equations --teacher`; put other options after `--`.
+`reflow.log` beside the document has the scores.
+
 `--teacher` (either command, with or without `--equations`) sets each display
 formula from PaddleOCR-VL's LaTeX first, on pages where the teacher has run
 (`corpus.py layout --tool paddle-vl`). A formula whose teacher LaTeX doesn't
