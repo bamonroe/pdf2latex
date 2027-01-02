@@ -33,6 +33,8 @@ class Run:
     space: bool = True       # a space before it
     display: bool = False    # a display formula's large operator: set \displaystyle
     latex: bool = False      # the text is a formula's LaTeX (source.Word.latex), set as it is in $...$
+    box: tuple = None        # a formula's word's box on its page, points
+    picture: str = None      # LaTeX setting a formula as a picture, its reading refused by TeX (typeset.rescue)
 
 
 @dataclass
@@ -163,7 +165,7 @@ def runs(ws, size, lines):
     for w in ws:
         script, space = place.get(id(w), (None, True))
         if w.latex:
-            out.append(Run(w.latex, space=space and bool(out), latex=True))
+            out.append(Run(w.latex, space=space and bool(out), latex=True, box=w.box))
             continue
         for k, (text, font) in enumerate(segments(w)):
             (bold, italic), color = style_of(font)

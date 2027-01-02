@@ -143,15 +143,16 @@ def choose(pdf, page, pg, paras, loose, groups, formulas, read, art=None, inputs
                            "review": {k: shown[k] for k in shown if ink.get(k, 1) < REVIEW}}
 
 
-def compile_tex(tex, out, inputs=None):
-    """Compile tex to out (a .pdf path), finding its graphics in the folder inputs; returns the log."""
+def compile_tex(tex, out, inputs=None, halt=True):
+    """Compile tex to out (a .pdf path), finding its graphics in the folder inputs; returns the log. halt False goes
+    on past errors, for a document that comes out whatever is wrong with it."""
     CACHE.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "TEXMFVAR": str(CACHE)}
     if inputs:
         env["TEXINPUTS"] = f"{Path(inputs).resolve()}//:"
     with tempfile.TemporaryDirectory(prefix="typeset-") as tmp:
         (Path(tmp) / "page.tex").write_text(tex)
-        subprocess.run(["lualatex", "-interaction=nonstopmode", "-halt-on-error", "page.tex"], cwd=tmp, env=env,
+        subprocess.run(["lualatex", "-interaction=nonstopmode", *["-halt-on-error"] * halt, "page.tex"], cwd=tmp, env=env,
                        capture_output=True, timeout=600)
         log = (Path(tmp) / "page.log").read_text(errors="replace")
         if (Path(tmp) / "page.pdf").exists():

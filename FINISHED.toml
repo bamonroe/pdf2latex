@@ -17,6 +17,18 @@ finish_work = "Tasks arrive here via `scripts/todo.sh done <id>`; newest first, 
 growth = "This file only grows; nothing is removed from it."
 
 [[task]]
+id = "formulas-tex-refuses-as-pictures"
+title = "Reflow: set formulas and tables TeX refuses as pictures, flagged"
+description = "One misread formula stopped a whole paper compiling; find the refused pieces, set each as a cut of the original and flag it (typeset/rescue.py)."
+status = "finished"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+created = 2027-01-02
+completed = 2027-01-02
+tags = []
+
+[[task]]
 id = "score-scanned-conversions-against-a-clean-reference"
 title = "Score scanned conversions against a clean reference"
 description = "The reflow words score compares against the scan's own OCR layer (JSTOR's for Casella & George), which garbles maths ('m 5 500'), so correct inline maths lowers the score. Score maths-bearing scans against the teacher's paragraph readings or a hand-checked text instead."

@@ -121,6 +121,9 @@ def text(p):
     for maths, ws in inline.stretches(inline.mark(inline.words(p.runs))):
         gap = " " if out and ws[0].space else ""
         if maths == "latex":
+            if ws[0].run.picture:                   # its punctuation is in the picture
+                out += gap + ws[0].run.picture
+                continue
             f, tail = inline.given(ws[0])
             out += gap + f + escape(tail)
             continue

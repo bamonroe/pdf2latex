@@ -15,13 +15,15 @@ A float or display goes before the first paragraph, in reading order, of its col
 top. A paragraph whose last line runs full into the next block (Paragraph.runs_on) is joined to the next
 paragraph, across columns and pages; a paragraph after a display that starts flush left goes on the same
 paragraph as the text before the display.
+
+A document that does not compile has the formulas and tables to blame set as pictures (typeset.rescue).
 """
 import re
 import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
-from typeset import fonts, footnotes, graphics, latex, mend, running, tables
+from typeset import fonts, footnotes, graphics, inline, latex, mend, rescue, running, tables
 from typeset import formulas as formula_blocks
 from typeset import teacher as taught_readings
 from eqbench.crops import page_image
@@ -198,13 +200,17 @@ def ordered(texts, others):
     return out
 
 
+def tabular(item):
+    return f"\\begin{{tabular}}{{@{{}}c@{{}}}}{item.tex}\\end{{tabular}}"
+
+
 def graphic(item, width):
     r"""A float's LaTeX: the cut graphic (or a table's tabular), no wider than the text, and its caption under it
     (above it, for a table)."""
     if item.tex:
         caption = f"{{\\small {item.caption}}}\\par\\smallskip\n" if item.caption else ""
         return (f"\\begin{{table}}[H]\\centering{caption}\\begin{{adjustbox}}{{max width=\\linewidth}}\n"
-                f"\\begin{{tabular}}{{@{{}}c@{{}}}}{item.tex}\\end{{tabular}}\n\\end{{adjustbox}}\n\\end{{table}}")
+                f"{tabular(item)}\n\\end{{adjustbox}}\n\\end{{table}}")
     scale = min(1.0, (item.box[2] - item.box[0]) / max(width, 1))
     env = "table" if item.kind == "table" else "figure"
     caption = f"\n\\par\\smallskip{{\\small {item.caption}}}" if item.caption else ""
@@ -288,9 +294,10 @@ def document(pages, items):
             + body(items, width) + "\n\\end{document}\n")
 
 
-def set_tables(items, pdf, page, got, taught, scanned=False):
+def set_tables(items, pdf, page, got, taught, scanned=False, refused=frozenset()):
     """Give the page's table Items their tabulars (typeset.tables): the teacher's (taught: [(0-1000 box, HTML)])
-    where it read the table, else from the text layer; a scanned page's only from the teacher."""
+    where it read the table, else from the text layer; a scanned page's only from the teacher. One whose tabular is in refused stays a
+    cut."""
     mine = [it for it in items if it.kind == "table"]
     if not mine:
         return
@@ -301,6 +308,7 @@ def set_tables(items, pdf, page, got, taught, scanned=False):
     for k, it in enumerate(mine):
         it.tex = (tables.from_html(read[k]) if k in read else None) or \
             (tables.from_words(got.pg, it.box, img) if img is not None else None) or ""
+        it.tex = "" if it.tex in refused else it.tex
 
 
 def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False, tabled=None):
@@ -309,7 +317,7 @@ def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False, 
     formulas}; read the equation reader; scanned reads the pages' text with the line recognizer; tabled {page: the teacher's tables} (typeset.teacher.formulas(..., ("table",)))."""
     from typeset import build
     out_dir = Path(out_dir)
-    got, items, notes, labelled = [], [], [], []
+    got, labelled = [], []
     for page in pages:
         rs = regions.get(page, [])
         boxes = lambda label: [b for l, b in rs if l == label]  # noqa: E731
@@ -317,10 +325,33 @@ def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False, 
                           (taught or {}).get(page, []), rs if scanned else None, tables=boxes("table"))
         got.append(g)
         labelled.append([(l, b) for (l, _), b in zip(rs, build.points_boxes(g.pg, [b for _, b in rs]))])
+    make = lambda refused=frozenset(): assemble(pdf, pages, got, labelled, out_dir, scanned, tabled or {}, refused)  # noqa: E731
+    made = out_dir / "document.pdf"
+    made.unlink(missing_ok=True)
+    items = make()
+    tex = document(got, items)
+    log = build.compile_tex(tex, made, out_dir)
+    if not made.exists():
+        flags, refused = pictured(pdf, pages, got, items, tex, out_dir)
+        if flags:
+            tex = rescue.header(document(got, make(refused)), flags)
+            log = build.compile_tex(tex, made, out_dir)
+        if not made.exists():                   # something else is wrong: a document with its errors beats none
+            log = build.compile_tex(tex, made, out_dir, halt=False)
+    (out_dir / "document.tex").write_text(tex)
+    return (made if made.exists() else None), log
+
+
+def assemble(pdf, pages, got, labelled, out_dir, scanned, tabled, refused=frozenset()):
+    """The document's Items: the prepared pages' (got) in order, mended, the footnotes at their marks. labelled is
+    each page's layout regions in points; refused, the tabulars that do not compile."""
+    items, notes = [], []
     skip = running.running([running.edges(g.ps, para_box, g.pg.height) for g in got])
     for page, g, pts in zip(pages, got, labelled):
         made, found = page_items(g, pts, page, out_dir, pdf, skip)
-        set_tables(made, pdf, page, g, (tabled or {}).get(page, []), scanned)
+        set_tables(made, pdf, page, g, tabled.get(page, []), scanned, refused)
+        for it in made:
+            it.page = page
         items += made
         notes += found
     if scanned:
@@ -328,9 +359,32 @@ def reflow(pdf, pages, out_dir, regions, read=None, taught=None, scanned=False, 
         for n in notes:
             n.body = mend.brackets(n.body)
     footnotes.place(items, notes)
-    tex = document(got, items)
-    (out_dir / "document.tex").write_text(tex)
-    made = out_dir / "document.pdf"
-    made.unlink(missing_ok=True)
-    log = build.compile_tex(tex, made, out_dir)
-    return (made if made.exists() else None), log
+    return items
+
+
+def pictured(pdf, pages, got, items, tex, out_dir):
+    """(flags, refused tabulars) for a document (tex, of items) that does not compile: each formula TeX refuses is
+    set to be a picture in the prepared pages (got), so that assembling them again leaves its reading out."""
+    from typeset import build
+    runs = [(page, g, r) for page, g in zip(pages, got) for p in g.ps for r in p.runs if r.latex]
+    inlined = {id(r): inline.given(r)[0] for _, _, r in runs}
+    shown = [it for it in items if it.kind == "display"]
+    tabled = [it for it in items if it.tex]
+    bad = rescue.refused(tex, [*inlined.values(), *map(display, shown), *map(tabular, tabled)],
+                         lambda t: build.compile_tex(t, out_dir / "trial.pdf", out_dir))
+    (out_dir / "trial.pdf").unlink(missing_ok=True)
+    flags, drawn = [], {}
+    for n, (page, g, r) in enumerate([x for x in runs if inlined[id(x[2])] in bad], 1):
+        if page not in drawn:
+            drawn[page] = page_image(pdf, page)
+        r.picture = rescue.cut(pdf, page, g.pg.height, drawn[page], r.box, out_dir / f"page-{page:03d}-inline-{n}.pdf") or latex.escape(r.text)
+        flags.append(rescue.flag(page, "inline formula", r.text))
+    of_page = dict(zip(pages, got))
+    for it in shown:
+        if display(it) in bad:
+            g = of_page[it.page]
+            g.shown = {k: v for k, v in g.shown.items() if g.art.formulas[k] != it.box}
+            flags.append(rescue.flag(it.page, "display", it.body))
+    refused = {it.tex for it in tabled if tabular(it) in bad}
+    flags += [rescue.flag(it.page, "table", it.tex) for it in tabled if it.tex in refused]
+    return flags, refused

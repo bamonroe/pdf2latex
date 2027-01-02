@@ -1128,6 +1128,20 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
   - **Formulas and floats:**
     - Displays are their readings in `equation*`. An unread one is a cut
       of the original.
+    - **Pictures for what TeX refuses** (`typeset/rescue.py`, from 2027-01-02):
+      one misread formula used to stop a whole paper (Markowitz 1952 and
+      McCloskey 1996, both on "8 ' '").
+      - Only when the document fails to compile, every formula, display and
+        tabular is set alone, one after another, in one run that stops at its
+        first error. The last one announced in the log is refused, and the run
+        goes on from the next: one run more than there are bad ones.
+      - A refused display or table falls back to its cut. A refused inline
+        formula is cut from its line (`\unread`, framed in red). Its place is
+        only estimated from the characters before it, so its sides move to the
+        nearest spaces in the page's ink. On 44 sampled formulas of three
+        papers about five cuts were a word off or short.
+      - If it still fails, it is compiled past its errors: a document with
+        errors beats none.
     - Figures and tables are `[H]` floats, so the reading order holds.
       Figures are cuts of the original.
     - **Tables** (`typeset/tables.py`) are tabulars where one can be made,
@@ -1981,7 +1995,7 @@ across hardware or runtime versions without verifying it.
   figures (`graphics.py`), the teacher's formulas (`teacher.py`), scanned
   pages from the line recognizer (`scanned.py`, inline maths by the equation
   reader in `scanmaths.py`), the fitted LaTeX, scoring a reflow against the teacher (`latexscore.py`), the
-  reflowing mode (`reflow.py`, with `footnotes.py` and `tables.py`), compiling, and scoring against the original.
+  reflowing mode (`reflow.py`, with `footnotes.py`, `tables.py` and `rescue.py`), compiling, and scoring against the original.
 - `equations/` makes synthetic display equations: equation trees, their
   canonical LaTeX and StarMath, the random grammar and its symbol pools (and the full grammar, which adds the
   whole symbol table and rarer constructs in a long tail),

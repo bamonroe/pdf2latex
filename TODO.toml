@@ -299,3 +299,16 @@ urgency = "normal"
 order = 410
 created = 2027-01-02
 tags = []
+
+[[task]]
+id = "reflow-table-notes"
+title = "Reflow: attach a table's notes (a, b, *) to the table"
+description = "The small notes under a scanned paper's tables come out as ordinary paragraphs; set them under their table."
+status = "active"
+level = "task"
+parent = "reconstruct-academic-papers"
+category = "feature"
+urgency = "normal"
+order = 420
+created = 2027-01-02
+tags = []

@@ -28,6 +28,7 @@ NOISE = {r"\left", r"\right", r"\bigl", r"\bigr", r"\Bigl", r"\Bigr", r"\biggl",
          r"\mathit", r"\mathsf", r"\text", r"\textrm", r"\rm", r"\bf", r"\it", r"\displaystyle", r"\textstyle",
          r"\,", r"\;", r"\:", r"\!", r"\quad", r"\qquad", r"\ ", "~", r"\nonumber", r"\notag", "&", r"\\"}
 TAG = re.compile(r"\\(tag|label)\*?\s*\{[^{}]*\}")
+UNREAD = re.compile(r"\\unread\{[^{}]*\}\{[^{}]*\}")      # a formula set as a picture (typeset.rescue)
 FLOATS = re.compile(r"\\begin\{(figure|table)\*?\}.*?\\end\{\1\*?\}", re.S)
 COMMAND = re.compile(r"\\[A-Za-z]+\*?(\[[^\]]*\])?")
 RAISED = re.compile(r"\\textsuperscript\{([^{}$]*)\}|\\fn(?:text)?\{([^{}$]*)\}(?=\{)")     # a footnote's mark
@@ -52,7 +53,7 @@ def body(tex):
     left out."""
     start, end = tex.find(r"\begin{document}"), tex.rfind(r"\end{document}")
     tex = tex[start + len(r"\begin{document}") if start >= 0 else 0: end if end >= 0 else len(tex)]
-    return FLOATS.sub(" ", tex)
+    return UNREAD.sub(" ", FLOATS.sub(" ", tex))
 
 
 def maths_tokens(source):

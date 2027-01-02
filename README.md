@@ -354,6 +354,14 @@ scripts/dev.sh run python3 scripts/typeset.py reflow paper.pdf 3,5-7 --equations
 
 `reflow` writes `document.tex` and `document.pdf` into `--out` (default
 `scratch/reflow`), with the figure, table and unread-formula cuts beside them.
+
+If the document does not compile, the formulas and tables TeX refuses are set as pictures of
+the original, an inline one in a red frame, and the rest stays LaTeX. `reflow` prints each
+(`set as a picture: page 7, ...`), and `document.tex` opens with a `% PICTURE` comment for
+each, giving its page and the reading refused, so you can correct it by hand. An inline
+picture's sides are worked out from the spaces in the line, so now and then one is a word
+too wide or short. If anything else is wrong, the PDF is made past the errors, and `reflow`
+prints them (`compiled with errors: ...`).
 It prints how many of the original's words came back in order. It needs the
 layout detector's regions from the corpus database, so its PDF must be a corpus
 file.

@@ -482,3 +482,56 @@ def test_a_dropped_note_as_large_as_the_text_is_told_by_its_mark():
     number = _note_item([R("89 I")], 760, 8)
     assert [(n.mark, n.body) for n in footnotes.notes(1, [apart, number], [body], 792)] == \
         [("*", "Department of Economics.")]
+
+
+def test_a_formulas_picture_is_cut_at_the_spaces_around_it():
+    from PIL import Image, ImageDraw
+    from typeset import rescue
+    img = Image.new("L", (1000, 200), 255)
+    draw = ImageDraw.Draw(img)
+    for x0, x1 in ((100, 200), (230, 300), (308, 400), (430, 600)):     # a word, a formula in two parts, a word
+        draw.rectangle((x0, 80, x1, 110), fill=0)
+    points = lambda *px: tuple(v * 72 / 300 for v in px)  # noqa: E731
+    for left, right in ((230, 400), (212, 385), (250, 425)):              # its place worked out right, and a little off
+        x0, _, x1, _ = rescue.snug(img, points(left, 70, right, 120))
+        assert (round(x0 * 300 / 72), round(x1 * 300 / 72)) == (228, 403)
+
+
+def test_pieces_that_do_not_compile_are_found_one_run_each():
+    from typeset import rescue
+    asked = []
+    def compile_tex(tex):                       # a log that stops at the first piece with "bad" in it
+        asked.append(tex)
+        log = ""
+        for part in tex.split(r"\typeout{")[1:]:
+            log += part.split("}")[0] + "\n"
+            if "bad" in part:
+                return log + "! Double superscript.\n"
+        return log
+    tex = r"\documentclass{article}\begin{document}x\end{document}"
+    assert rescue.refused(tex, ["$a$", "$bad$", "$b$", "$bad$", "$c bad$"], compile_tex) == {"$bad$", "$c bad$"}
+    assert len(asked) == 2
+    assert rescue.refused(tex, ["$a$"], lambda t: "! no such package") == set()
+
+
+def test_a_refused_formula_is_set_as_its_picture_and_flagged():
+    from typeset import latexscore, rescue
+    R = paragraphs.Run
+    p = paragraphs.Paragraph(0, 10, 100, 1, 10, 12, "times", runs=[
+        R("when"), R("x ^ { 2 } ^ { 3 } ,", latex=True, picture=r"\unread{page-001-inline-1.pdf}{3.5bp}"), R("holds")])
+    assert latex.text(p) == r"when \unread{page-001-inline-1.pdf}{3.5bp} holds"
+    tex = rescue.header("\\usepackage{xcolor}\n\\begin{document}\n" + latex.text(p) + "\n\\end{document}\n",
+                        [rescue.flag(1, "inline formula", "x ^ { 2 }\n^ { 3 }")])
+    assert rescue.flags(tex) == ["page 1, inline formula, refused: x ^ { 2 } ^ { 3 }"]
+    assert tex.index(r"\newcommand\unread") < tex.index(r"\begin{document}")
+    assert latexscore.body(tex).split() == ["when", "holds"]
+
+
+@pytest.mark.skipif(not shutil.which("lualatex"), reason="needs TeX")
+def test_tex_names_the_formula_it_refuses(tmp_path):
+    from typeset import rescue
+    tex = "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}x\\end{document}"
+    good, bad = [r"$x^{2}$", "\\[\nx = 1\n\\]", r"\begin{tabular}{cc}a & b\end{tabular}"], \
+        [r"$x^{2}^{3}$", r"$\left( x$", r"$\text{ a $", r"\begin{tabular}{c}a & b\end{tabular}", "$\\nosuch$"]
+    got = rescue.refused(tex, [good[0], *bad, *good[1:]], lambda t: build.compile_tex(t, tmp_path / "t.pdf"))
+    assert got == set(bad)

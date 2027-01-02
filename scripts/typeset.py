@@ -41,7 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus import db  # noqa: E402
 from layoutbench import textscore  # noqa: E402
-from typeset import bench, build, compare, latexscore, readings, reflow, scanmaths, teacher  # noqa: E402
+from typeset import bench, build, compare, latexscore, readings, reflow, rescue, scanmaths, teacher  # noqa: E402
 
 
 def corpus_document(pdf):
@@ -86,6 +86,11 @@ def reflow_command(args):
     if not made:
         print("did not compile:", *[l for l in log.splitlines() if l.startswith("!")][:3])
         return
+    for flagged in rescue.flags(Path(made).with_suffix(".tex").read_text()):
+        print("set as a picture:", flagged[:200])
+    errors = [l for l in log.splitlines() if l.startswith("!")]
+    if errors:
+        print("compiled with errors:", *errors[:3])
     original = "".join(compare.text(args.pdf, p) for p in pages)
     ours = subprocess.run(["pdftotext", "-q", str(made), "-"], capture_output=True, text=True).stdout
     words, extra, _ = textscore.score(original, ours)
