@@ -16,8 +16,9 @@ usage: python3 scripts/inline-lines.py keep --judge JUDGE [--name NAME] [--out D
 usage: scripts/dev.sh run python3 scripts/inline-lines.py test --judge JUDGE [--fixer FIXER] [--name NAME]
   The held-out test (linedata/linetest.py) from lines cut with `cases --held`: state/inline/NAME/test.jsonl, the
   maths lines the judge passed, those it passed as FIXER corrected them, and the maths-free lines.
-usage: scripts/dev.sh run python3 scripts/inline-lines.py compare RUN [RUN] [--maths] [--name NAME]
-  Score each reader's readings of the test (read on the GPU queue first: scripts/queue-lines.py), the second against the first with 95% intervals.
+usage: scripts/dev.sh run python3 scripts/inline-lines.py compare RUN [RUN] [--maths] [--typeset] [--name NAME]
+  Score each reader's readings of the test (read on the GPU queue first: scripts/queue-lines.py), the second against the first with 95% intervals;
+  with --typeset, the lines as the typesetter sets them (typeset.scanmaths.trusted, else the recognizer's text).
 """
 import argparse
 import json
@@ -207,13 +208,28 @@ def readings(out, items, run):
     return linereadings.readings(items, out / f"read-{run}.jsonl", linereadings.stamp(model))
 
 
+def typeset(out, items, latex):
+    """The lines as the typesetter would set them: each reading by its rule (typeset.scanmaths.trusted), or the
+    recognizer's text where the rule refuses it."""
+    from linedata.inline import as_latex
+    from typeset.scanmaths import joined, trusted
+    read = {r["id"]: r["read"] for r in map(json.loads, (out / "lines.jsonl").read_text().splitlines())}
+    took = [trusted(x, read[i["id"]]) for i, x in zip(items, latex, strict=True)]
+    return [joined(t) if t else as_latex(read[i["id"]]) or "" for i, t in zip(items, took)]
+
+
 def compare(a):
     out = ROOT / "state/inline" / a.name
     items = [json.loads(l) for l in (out / "test.jsonl").read_text().splitlines()]
     items = [i for i in items if i["maths"] or not a.maths]
     pjm = {d for (d,) in connect().execute("SELECT document_id FROM files WHERE path LIKE 'data/pjm/%'")}
-    marks = {run: [linetest.marks(i, x) for i, x in zip(items, readings(out, items, run), strict=True)]
-             for run in a.runs}
+
+    def read_by(run):
+        got = readings(out, items, run)
+        return typeset(out, items, got) if a.typeset else got
+
+    marks = {run: [linetest.marks(i, x) for i, x in zip(items, latex, strict=True)]
+             for run in a.runs for latex in [read_by(run)]}
     groups = {"maths lines": lambda i: i["maths"], "  passed as read": lambda i: i["maths"] and not i["fixed"],
               "  corrected": lambda i: i["fixed"], "  Pacific J. Math": lambda i: i["maths"] and i["document"] in pjm,
               "  other papers": lambda i: i["maths"] and i["document"] not in pjm,
@@ -225,10 +241,10 @@ def compare(a):
         print(f"{name.strip()}: {len(at)} lines, {len({items[k]['document'] for k in at})} papers")
         for run in a.runs:
             s = linetest.summary([marks[run][k] for k in at])
-            print(f"  {run:8} exact {s['exact']:.3f}  maths exact {s['maths']:.3f}  token error {s['ter']:.4f}")
+            print(f"  {run:8} exact {s['exact']:.3f}  maths exact {s['maths']:.3f}  characters {s['same']:.3f}  token error {s['ter']:.4f}")
         if len(a.runs) == 2:
             one, two = ([marks[run][k] for k in at] for run in a.runs)
-            for key in ("exact", "maths", "ter"):
+            for key in ("exact", "maths", "same", "ter"):
                 low, high = linetest.interval([items[k] for k in at], one, two, key)
                 d = linetest.summary(two)[key] - linetest.summary(one)[key]
                 print(f"    {a.runs[1]} - {a.runs[0]} {key:6} {d:+.4f}  95% [{low:+.4f}, {high:+.4f}]")
@@ -253,6 +269,7 @@ def main(argv):
     m = sub.add_parser("compare")
     m.add_argument("runs", nargs="+", help="one reader to score, or two to compare")
     m.add_argument("--maths", action="store_true", help="only the lines with maths")
+    m.add_argument("--typeset", action="store_true", help="as the typesetter sets them, not as read")
     m.add_argument("--name", default="inline-held-v1")
     a = p.parse_args(argv)
     {"cases": cases, "keep": keep, "test": test, "compare": compare}[a.command](a)

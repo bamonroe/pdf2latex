@@ -8,12 +8,14 @@ Two readers are compared on the same lines, and the difference's 95% interval co
 lines: lines of one paper share its type and notation, so they are not separate evidence.
 """
 import random
+import re
 
 from common.metrics import distance
 from eqreader.vocab import tokenize
 from linedata.inline import as_latex
 
 DRAWS = 2000
+DRESS = re.compile(r"[\s{}]|\\(?:(?:text|mathrm|quad|qquad)(?![A-Za-z])|[,;:])")
 
 
 def items(rows, passed, fixed, points):
@@ -43,15 +45,23 @@ def maths(tokens):
     return out
 
 
+def characters(latex):
+    """A reading's characters, whichever of them are maths and whatever the spacing."""
+    return DRESS.sub("", latex)
+
+
 def marks(item, reading):
-    """One line's counts under a reading: whole line exact, its maths exact, token errors and tokens."""
+    """One line's counts under a reading: whole line exact, its maths exact, its characters right whichever are
+    maths (the teacher leaves many a lone x as text, so a reader is not wrong to set it), token errors and tokens."""
     ref, got = tokenize(item["latex"]), tokenize(reading)
-    return {"exact": ref == got, "maths": maths(ref) == maths(got), "errors": distance(ref, got), "tokens": len(ref)}
+    return {"exact": ref == got, "maths": maths(ref) == maths(got),
+            "same": characters(item["latex"]) == characters(reading), "errors": distance(ref, got), "tokens": len(ref)}
 
 
 def summary(got):
     n = max(len(got), 1)
     return {"lines": len(got), "exact": sum(m["exact"] for m in got) / n, "maths": sum(m["maths"] for m in got) / n,
+            "same": sum(m["same"] for m in got) / n,
             "ter": sum(m["errors"] for m in got) / max(sum(m["tokens"] for m in got), 1)}
 
 

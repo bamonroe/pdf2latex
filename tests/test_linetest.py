@@ -19,14 +19,16 @@ def test_a_wrong_word_is_not_a_maths_error():
     item = {"latex": r"\text { so } x _ { 1 } \text { is }"}
     right, word, sub = (linetest.marks(item, r) for r in (
         item["latex"], r"\text { sq } x _ { 1 } \text { is }", r"\text { so } x _ { 2 } \text { is }"))
-    assert right["exact"] and right["errors"] == 0
+    assert right["exact"] and right["same"] and right["errors"] == 0 and not word["same"]
+    as_text = linetest.marks(item, r"\text { so } x _ { 1 } i s")
+    assert as_text["same"] and not as_text["exact"]           # the characters are right, which are maths is not
     assert not word["exact"] and word["maths"] and word["errors"] == 1
     assert not sub["maths"] and sub["errors"] == 1
 
 
 def test_the_interval_resamples_papers():
     items = [{"document": d} for d in (1, 1, 1, 2)]
-    wrong, right = ({"exact": e, "maths": e, "errors": not e, "tokens": 1} for e in (False, True))
+    wrong, right = ({"exact": e, "maths": e, "same": e, "errors": not e, "tokens": 1} for e in (False, True))
     low, high = linetest.interval(items, [wrong] * 4, [right, right, right, wrong], "exact")
     assert (low, high) == (0.0, 1.0)          # one paper gains wholly, the other not at all
     assert linetest.interval(items, [wrong] * 4, [wrong] * 4, "exact") == (0.0, 0.0)
