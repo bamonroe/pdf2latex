@@ -15,6 +15,7 @@ from pathlib import Path
 
 from corpus.db import ROOT
 from eqbench.crops import crop, page_image
+from typeset import remember
 
 MODEL = "state/models/eqreader/run21/last.pt"
 PYTHON = "/opt/doclayout-yolo/bin/python"
@@ -29,9 +30,7 @@ def points(pieces):
 
 def reader(model=MODEL, threads=2):
     """A function from [(PIL image, points)] to [LaTeX], calling the reader's command once per call."""
-    def read(items):
-        if not items:
-            return []
+    def ask(items):
         with tempfile.TemporaryDirectory(prefix="readings-") as tmp:
             manifest = Path(tmp) / "manifest.jsonl"
             with manifest.open("w") as f:
@@ -45,6 +44,12 @@ def reader(model=MODEL, threads=2):
                                  check=True).stdout   # a minute an equation on two threads, at most
             out = {r["image"]: r["latex"] for r in map(json.loads, got.splitlines())}
             return [out[str(Path(tmp) / f"{i}.png")] for i in range(len(items))]
+
+    def read(items):
+        if not items:
+            return []
+        keys = [remember.key(img, size) for img, size in items]
+        return remember.answers("equations", ROOT / model, keys, lambda some: ask([items[i] for i in some]))
     return read
 
 

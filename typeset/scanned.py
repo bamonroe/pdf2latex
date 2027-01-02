@@ -27,7 +27,7 @@ from eqbench.crops import DPI, page_image
 from layoutbench.degrade import rotate_point
 from linedata.crop import PAD_X, PAD_Y
 from lineocr.pagelines import CROP_BOX, FONT_BOX
-from typeset import scanmaths
+from typeset import remember, scanmaths
 from typeset.source import Block, Font, Line, Page, Word
 
 MODEL = "state/models/lineocr/run1/best.pt"
@@ -157,7 +157,8 @@ def read(pdf, page, regions, model=MODEL, maths=None):
         drawn = page_image(pdf, page)
         drawn.save(img)
         kept = [r for r in regions if not sideways(r[1], *drawn.size)]
-        got = recognize([(img, kept)], model)[0]
+        got = remember.answers("lines", ROOT / model, [remember.key(drawn, kept)],
+                               lambda _: recognize([(img, kept)], model))[0]
     if maths:
         scanmaths.read_lines(drawn, got, maths, BOX_SIZE)
     # the page's size as displayed (after /Rotate), as its regions are; pdftotext gives the unrotated size

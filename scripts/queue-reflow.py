@@ -26,7 +26,7 @@ OPTIONS = ["--scanned", "--equations", "--teacher"]
 SIZE = {"gpu": False, "cpus": 8, "min_ram_gb": 10}
 REFLOW = """set -eo pipefail
 mkdir -p /w && cp -a /in/code/. /w/ && cp -a /in/data /in/state /w/
-cd /w && export PDF2LATEX_DB=/w/state/corpus.sqlite
+cd /w && export PDF2LATEX_DB=/w/state/corpus.sqlite TYPESET_READINGS=/out/readings
 python3 scripts/typeset.py reflow "$@" --out /out 2>&1 | tee /out/reflow.log
 test -s /out/document.pdf
 """

@@ -394,6 +394,14 @@ python3 scripts/queue-reflow.py pull paper                                  # wh
 
 It reflows with `--scanned --equations --teacher`; put other options after `--`.
 `reflow.log` beside the document has the scores.
+The job also brings back the models' raw readings in `readings/`. After a change to
+the typesetter's rules, set `TYPESET_READINGS` to that folder and `reflow` rebuilds the
+paper in seconds, reading nothing again (the code must see the same page images and models):
+
+```sh
+scripts/dev.sh run env TYPESET_READINGS=scratch/reflow/paper/readings python3 scripts/typeset.py \
+    reflow "data/paper.pdf" 1-14 --scanned --equations --teacher --out scratch/reflow/paper
+```
 
 `--teacher` (either command, with or without `--equations`) sets each display
 formula from PaddleOCR-VL's LaTeX first, on pages where the teacher has run
