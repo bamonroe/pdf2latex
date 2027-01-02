@@ -364,7 +364,8 @@ scripts/dev.sh run python3 scripts/typeset.py score paper.pdf 1-13 scratch/reflo
   teacher's reading with `--teacher` where it read them. A table with much
   maths, or one whose rows don't line up, stays a cut.
 - **Footnotes:** set as `\footnote`s at their marks, keeping the original's
-  numbers (a page range rarely starts at footnote 1).
+  numbers (a page range rarely starts at footnote 1). On scanned pages too, including
+  those the layout detector takes for body text.
 - **Dropped:** running heads and page numbers (the rest of the detector's
   `abandon` regions) are left out.
 - **Options:** `--equations`, `--teacher` and `--scanned` work as for `page`.

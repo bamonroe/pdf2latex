@@ -117,7 +117,10 @@ def page_items(got, regions, page, out_dir, pdf, skip=frozenset()):
             continue
         item.kind = "heading" if label == "title" else "para"
         texts.append(item)
-    return ordered(joined(texts), displays + floats), footnotes.notes(page, dropped, texts, got.pg.height)
+    sure = footnotes.among(texts, displays + floats, got.pg.height)
+    texts = [t for t in texts if not any(t is s for s in sure)]
+    found = footnotes.notes(page, dropped + sure, texts, got.pg.height, sure)
+    return ordered(joined(texts), displays + floats), found
 
 
 def full(p, right):

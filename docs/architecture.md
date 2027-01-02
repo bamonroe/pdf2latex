@@ -1057,6 +1057,23 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       - If no mark is found, for instance because it was read into a
         formula, the footnote goes at the end of its page's last paragraph
         with `\fntext`.
+      - **Footnotes the detector calls plain text** (`among`, from
+        2027-01-02), about a third of scans' footnotes, by the
+        teacher's labels: a marked paragraph in the lower half at the foot of its
+        column counts when it is set smaller (or closer) than the page's
+        text, or its mark stands raised in that text. Reference lists look
+        the same, so marks with a full stop, and small numbered paragraphs
+        under a heading or under more of their kind, stay text.
+      - Checked on 2027-01-02 on born-digital pages against the teacher's
+        footnote labels: no body text taken in 34 pages without footnotes;
+        of 38 pages mostly with a footnote labelled text, 56 blocks found
+        and 9 missed (mostly marks in a block beside their text).
+      - On two scanned pages (Croson & Buchan 1999 p5, Andreoni 1995 p3) all
+        five footnotes came out of the text, four to their marks and one,
+        its mark unread, to the page's end. The score against the teacher
+        (`latexscore`) falls a little for it (text 0.877 to 0.853 on the
+        first), only since it counts words in order and the teacher reads a
+        footnote at its column's foot: put there, ours score 0.877 again.
       - On Smith's "Theory and experiment" (pages 6–8), all six footnotes
         went to their marks, and words read back rose from 0.856 to 0.879.
     - Figure and table captions go to the nearest float of their kind,

@@ -244,6 +244,25 @@ def test_footnotes_are_told_from_running_feet_by_place_size_and_mark():
                                                 ("5", "A mark on its own.")]
 
 
+def test_footnotes_the_detector_calls_text_are_told_from_body_and_references():
+    from typeset import footnotes
+    R = paragraphs.Run
+    body = _note_item([R("Body text, the most of the page. " * 9)], 100, 10)
+    body.body = r"Body text.\textsuperscript{6} And more."
+    six, more = _note_item([R("6 One concern")], 600, 10), _note_item([R("goes on here")], 620, 8)
+    last = _note_item([R("12 percent of them did")], 640, 10)                    # a number, not a mark in the text
+    assert footnotes.among([body, six, more], [], 792) == [six, more]
+    assert footnotes.among([body, six, last], [], 792) == []                     # text under it: not at the foot
+    assert [n.mark for n in footnotes.notes(1, [six, more], [body], 792, [six, more])] == ["6", ""]
+    small = [_note_item([R(f"{k} Smith J. A paper.")], 500 + 20 * k, 8) for k in (1, 2, 3)]
+    assert footnotes.among([body, *small], [], 792) == small
+    title = _note_item([R("References")], 500, 10)
+    title.kind = "heading"
+    assert footnotes.among([body, title, *small], [], 792) == []
+    dotted = _note_item([R("2. Smith J. A paper.")], 600, 8)
+    assert footnotes.among([body, dotted], [], 792) == []
+
+
 def test_footnotes_go_at_their_marks_or_at_the_end_of_their_page():
     from typeset import footnotes
     first = _note_item([], 100, 10, page=1)
