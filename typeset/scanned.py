@@ -17,6 +17,7 @@ What a scan cannot give yet:
 """
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -32,6 +33,7 @@ from typeset.source import Block, Font, Line, Page, Word
 MODEL = "state/models/lineocr/run1/best.pt"
 PYTHON = "/opt/doclayout-yolo/bin/python"
 BOX_SIZE = 1.48          # the line finder's font box over the font size (median of 11 born-digital pages, 0.92-1.6)
+MARK_SIZE = 0.7          # a footnote mark's size over its line's
 FONT = "Times-Roman"
 SAME = (0.7, 1.4)        # line heights, against the block's median, taken to be the median (snapped)
 THIN = 0.45             # a line under this share of its block's usual height is a false one (see thin)
@@ -71,19 +73,30 @@ def unstraighten(box, got, scale):
 def words(text, box, maths=None):
     """The line's words, each given the share of its width its characters (and a space each) take: text's, or,
     given maths (typeset.scanmaths.parts: [(is maths, text)]), its text's words and each formula one word
-    carrying its LaTeX, as wide as its plain characters."""
-    pieces = []                                     # (characters it is as wide as, its LaTeX if a formula)
+    carrying its LaTeX, as wide as its plain characters. A footnote mark is a small raised word, as the text layer
+    of a born-digital page gives one, against the word before it; so is a hyphen's word against a formula
+    ("$R$-module")."""
+    pieces = []                 # (characters it is as wide as, its LaTeX if a formula, a space before it, raised)
     for k, t in maths or [(False, text)]:
-        pieces += [(scanmaths.plain(t, True) or t, t)] if k else [(w, None) for w in t.split()]
+        if k == scanmaths.MARK:
+            pieces.append((t, None, False, True))
+        elif k:
+            pieces.append((scanmaths.plain(t, True) or t, t, True, False))
+        else:
+            after = pieces and (pieces[-1][1] and re.match("-[A-Za-z]", t) or pieces[-1][3] and t[0] in ",.;:")
+            pieces += [(w, None, n > 0 or not after, False) for n, w in enumerate(t.split())]
     if not pieces:
         return []
     x0, y0, x1, y1 = box
-    per = (x1 - x0) / max(sum(len(p) for p, _ in pieces) + len(pieces) - 1, 1)
+    per = (x1 - x0) / max(sum(len(p) for p, *_ in pieces) + len(pieces) - 1, 1)
     size = (y1 - y0) / BOX_SIZE
     out, at = [], x0
-    for p, latex in pieces:
-        out.append(Word(latex or p, (at, y0, at + len(p) * per, y1), Font(FONT, size, "#000000"), latex=latex))
-        at += (len(p) + 1) * per
+    for p, latex, space, raised in pieces:
+        at += per if out and space else 0
+        small = MARK_SIZE if raised else 1
+        out.append(Word(latex or p, (at, y0, at + len(p) * per, y0 + small * (y1 - y0)),
+                        Font(FONT, small * size, "#000000"), latex=latex))
+        at += len(p) * per
     return out
 
 

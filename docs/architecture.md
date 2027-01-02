@@ -644,8 +644,17 @@ text and `$...$` maths together.
       between them are nearly all what is called maths: of the 25 lines only
       run23 loses, about 14 set a lone variable as maths, rightly, where the
       teacher left it as text; most others a bracket, a year or a number.
-    - The rule was written looking at these lines, so its own small gain (4 to
+    - The words rule was written looking at these lines, so its own small gain (4 to
       6 maths lines, 8 to 11 plain) is not a held-out result.
+    - **Footnote marks** (2027-01-02, after the table): on the owner's papers
+      the typesetter kept fewer exact maths lines than run23 read, since it
+      refused every line with a raised footnote number (a script on nothing).
+      Taking them (`scanmaths.based`) gives run23 56 of the owner's 128
+      maths lines against 36, and run22 52 against 33; the Pacific Journal's
+      go from 853 to 855 and plain lines don't change. 18 of the 20 are
+      footnote marks, so this is text set right more than formulas. Most of
+      the owner's remaining misses are the reader's own: of 128 lines it read
+      36 with no maths at all, and left 10 or so with a `\text` badly closed.
   - Its limits: a line is in it only if the teacher's reading lined up with
     ours, so lines both lost, and formulas broken over two lines, are not
     tested. The maths-free lines are the ones the recognizer and the teacher
@@ -949,6 +958,12 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       read as whole words, each of four letters or more (not all capitals)
       or a common short one (`if`, `for`). Shorter ones stay, being as
       likely products or names (`z y x`, `B d D`), as do those with a script.
+    - A script on nothing is put right where it can be (`based`). A raised
+      number, `*` or `†` beside text is a footnote mark, made a small raised
+      word like a born-digital page's, so it is set `\textsuperscript{8}` and
+      reflow can hang its footnote there. Any other script takes the lone
+      letter or number before it as its base ("risk z" and `_ { 1 }`). A line
+      with neither is still refused.
     - Each formula becomes one word carrying its LaTeX (`source.Word.latex`),
       a run of its own (`Run.latex`), set as it is in `$...$`
       (`typeset.inline.given`), with the punctuation it ends with set after

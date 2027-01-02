@@ -355,6 +355,17 @@ def test_scanned_inline_maths():
     for name in ("z y x", "B d D", r"R _ { s p a c e }", "a n n _ { K }"):        # maths, or a name with a script
         assert scanmaths.unspelled(name, "zyx BdD Rspace ann") == [(True, name)]
     assert scanmaths.trusted(r"\text { Let it be } \qquad", "Let it be") is None           # only space: no maths
+    got = scanmaths.trusted(r"\text { some kindness. } ^ { 1 6 } \text { Given } ", "some kindness. 16 Given")
+    assert got == [(False, "some kindness."), (scanmaths.MARK, "16"), (False, "Given")]
+    assert scanmaths.joined(got) == r"\text { some kindness. } ^ { 1 6 } \text { Given }"
+    assert scanmaths.joined(scanmaths.based([(False, "K. LAURY"), (True, r"^ { \dagger }")])) == (
+        r"\text { K. LAURY } ^ { \dagger }")
+    assert scanmaths.based([(False, "risk z"), (True, "_ { 1 }")]) == [(False, "risk"), (True, "z _ { 1 }")]
+    assert scanmaths.based([(True, "^ { 2 }"), (True, "x")])[0] == (True, "^ { 2 }")            # no text beside it
+    line = Line((0, 0, 300, 14.8), scanned.words("", (0, 0, 300, 14.8), got))
+    assert latex.text(paragraphs.paragraph([line], None)) == r"some kindness.\textsuperscript{16} Given"
+    module = scanned.words("", (0, 0, 300, 14.8), [(False, "every"), (True, "R"), (False, "-module is")])
+    assert latex.text(paragraphs.paragraph([Line((0, 0, 300, 14.8), module)], None)) == "every $R$-module is"
     ws = scanned.words("ignored", (0, 0, 100, 14.8), scanmaths.parts(r"\text { Let } x _ { k } \text { be. }"))
     assert [w.text for w in ws] == ["Let", "x _ { k }", "be."] and ws[1].latex == "x _ { k }" and not ws[0].latex
     p = paragraphs.paragraph([Line((0, 0, 100, 14.8), ws)], None)

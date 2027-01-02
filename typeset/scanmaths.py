@@ -26,6 +26,10 @@ LIKE = 0.5              # least likeness of the reader's and the recognizer's re
 TEXT = re.compile(r"\\text \{ (.*?) \}")
 PUNCTUATION = {",", ".", ";", ":"}
 SPACING = {"\\,", "\\:", "\\;", "\\!", "\\quad", "\\qquad"}
+MARK = "mark"           # the kind of a part that is a footnote mark, where others are True (maths) or False (text)
+MARKED = re.compile(r"\^ \{ ((?:\d ?)+(?:[-,] (?:\d ?)+)*|\*(?: \*)*|\\ast|\\dagger|\\ddagger) \}((?: [,.;:])*)")
+SIGNS = {"\\ast": "*", "\\dagger": "†", "\\ddagger": "‡"}
+BASE = re.compile(r"(?:^|(?<= ))([A-Za-z]|\d+)$")
 WORD = 4                # letters in a row that make a word; fewer may be a product or a name (z y x, B d D, s g n)
 SHORT = set("a and any are as at but by can for get has if in is it let not of on or set so that the then to we".split())
 
@@ -106,8 +110,30 @@ def unspelled(maths, text):
     return out
 
 
+def based(got):
+    """Parts with each script that stands on nothing put right: a raised number or note sign alone beside text is a
+    footnote mark (a part of kind MARK, its plain characters); any other takes the lone letter or number the text
+    before it ends with as its base ("risk z" and "_ { 1 }"). One with neither stays, for parses to refuse."""
+    out = []
+    for n, (k, t) in enumerate(got):
+        text = out and out[-1][0] is False
+        if k and (m := MARKED.fullmatch(t)) and (text or not out and got[n + 1:n + 2] and not got[n + 1][0]):
+            out.append((MARK, SIGNS.get(m.group(1), m.group(1).replace(" ", ""))))
+            if m.group(2):
+                out.append((False, m.group(2).replace(" ", "")))
+            continue
+        if k and t[0] in "^_" and text and (m := BASE.search(out[-1][1])):
+            before = out.pop()[1][:m.start()].strip()
+            out += [(False, before)] if before else []
+            t = " ".join(m.group(1)) + " " + t
+        out.append((k, t))
+    return out
+
+
 def joined(got):
     """Parts as one reading again, texts side by side run together."""
+    signs = {sign: command for command, sign in SIGNS.items() if sign != "*"}
+    got = [(True, f"^ {{ {signs.get(t) or ' '.join(t)} }}") if k == MARK else (k, t) for k, t in got]
     out = []
     for k, t in got:
         if out and not k and not out[-1][0]:
@@ -118,16 +144,17 @@ def joined(got):
 
 
 def trusted(latex, text):
-    """The reading's parts, its spelled-out words made text (unspelled), when it holds maths and is like the recognizer's text, else None. A reading whose
+    """The reading's parts, its spelled-out words made text (unspelled) and its bare scripts put right (based), when it holds maths and is like the recognizer's text, else None. A reading whose
     braces do not balance, or whose maths holds a tie (a SPACE token outside \\text: a \\text closed early, its
     words spelled out as maths, ") ~ p r o p o s e d ~ b y }"), or whose text holds a command ("0, 1,\\ldots, S"
     in \\text), or a formula the grammar does not take (parses) would not compile or would read wrong."""
     if not balanced(latex):
         return None
     got = [p for k, t in parts(latex) for p in (unspelled(t, text) if k else [(k, t)])]
+    got = based(got)
     if not any(k for k, _ in got) or any(k and "~" in t.split() or not k and "\\" in t for k, t in got):
         return None
-    if any(k and not parses(t) for k, t in got):
+    if any(k is True and not parses(t) for k, t in got):
         return None
     mine = plain(" ".join(t if not k else re.sub(r"\\[A-Za-z]+", "", t) for k, t in got))
     if SequenceMatcher(None, mine, plain(text), autojunk=False).ratio() < LIKE:
