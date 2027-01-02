@@ -53,3 +53,11 @@ def test_a_shard_is_linked_rewritten_or_left_out(tmp_path):
     assert labels.clean_shard(cut, out / "2.tar", WORDS) == Counter(documents_changed=1, lines_mended=2, lines_refused=1)
     assert [(m["text"], m.get("repeat")) for _, _, m in samples(out / "2.tar")] == [("THE CASE", 4), ("The first", None)]
     assert labels.clean_shard(bad, out / "3.tar", WORDS)["documents_left_out"] == 1 and not (out / "3.tar").exists()
+
+
+def test_a_text_layer_that_drops_line_end_hyphens_is_known():
+    words = Counter({"treated": 90, "increasing": 200, "the": 900, "view": 90})
+    broken = ["the increas", "ing view", "the"] * 5
+    assert labels.unhyphened(broken, words)
+    assert not labels.unhyphened([t.replace("increas", "increas-") for t in broken], words)
+    assert not labels.unhyphened(["the view", "the increasing", "view"] * 5, words)

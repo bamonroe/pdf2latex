@@ -474,6 +474,10 @@ them mended; unchanged documents are hard links. Over all splits:
 - Five papers (documents 240, 245, 246, 263 and 280; 5,217 lines) whose font gives
   brackets as "Ž" and "." are left out whole, since a line with only the closing
   bracket cannot be told from a sound one.
+- Eight papers (documents 596, 773, 776, 782, 790, 933, 1001 and 1017; 6,669 lines)
+  whose text layer drops the hyphen of a word broken over two lines are left out
+  too. Run2, trained with them, dropped it on 1 scanned line in 11 that should end in
+  one. Lines that do end in one are now read three times an epoch (`HYPHENED`).
 
 ## Line recognizer
 

@@ -62,6 +62,11 @@ def test_lines_read_from_a_shard_skip_maths_and_uncovered_text(tmp_path):
     assert got[0][1].shape[0] == data.HEIGHT and np.array_equal(got[0][1], again[0][1])
 
 
+def test_a_line_ending_in_a_broken_word_is_read_more_often():
+    from lineocr import data
+    assert data.BROKEN.search("will come increas-") and not data.BROKEN.search("pages 10-") and not data.BROKEN.search("a-b")
+
+
 def test_error_rates():
     r = metrics.Rates()
     r.add("the cat", "the cut")

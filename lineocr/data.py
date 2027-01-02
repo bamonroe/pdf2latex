@@ -8,6 +8,7 @@ similar width, up to a pixel budget, so little of a batch is padding.
 import hashlib
 import io
 import random
+import re
 
 import numpy as np
 from PIL import Image
@@ -19,6 +20,8 @@ from common.shards import samples, shards
 HEIGHT = 40
 MAX_WIDTH = 2000           # wider lines (after scaling) are left out
 STRIDE = 4                 # image columns per output frame (lineocr.model)
+BROKEN = re.compile(r"[a-z]-$")
+HYPHENED = 3               # times an epoch such a line is read: run2 dropped the hyphen on 1 such scanned line in 11
 PROFILES = (("clean", 0.2), ("light", 0.4), ("heavy", 0.4))
 
 
@@ -42,7 +45,7 @@ def lines(root, split, charset, epoch=0, part=(0, 1), damage=None, shuffle=False
     """(key, image array, label ids, text) for the split's usable plain lines, in shard order. part=(i, n)
     takes every nth shard from the ith; damage fixes the profile (None: chosen per crop). shuffle (training) takes
     the shards in the epoch's own order, so a run resumed in short pieces does not keep to the first ones, and
-    reads a line as many times as its "repeat" says (linedata.labels), each damaged anew."""
+    reads a line as many times as its "repeat" says (linedata.labels), and one ending in a broken word's hyphen HYPHENED times, each damaged anew."""
     paths = shards(root, split)
     if shuffle:
         random.Random(epoch).shuffle(paths)
@@ -51,7 +54,8 @@ def lines(root, split, charset, epoch=0, part=(0, 1), damage=None, shuffle=False
             text = normalize(meta["text"])
             if not plain(meta) or not text or not charset.covers(text):
                 continue
-            for again in range(meta.get("repeat", 1) if shuffle else 1):
+            times = max(meta.get("repeat", 1), HYPHENED if BROKEN.search(text) else 1)
+            for again in range(times if shuffle else 1):
                 s = seed(f"{key}+{again}" if again else key, epoch)
                 img = Image.open(io.BytesIO(png))
                 img = degrade_line(img, damage or profile(random.Random(s)), s)

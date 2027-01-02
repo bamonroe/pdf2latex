@@ -77,7 +77,7 @@ def push_code():
 
 def stage(init):
     push_code()
-    print(base.gpuq("push", str(DATA), VOLUME, "data"))
+    print(base.gpuq("push", str(DATA), VOLUME, "data", "--replace"))
     for run in init:
         print(base.gpuq("push", str(MODELS / run / "best.pt"), VOLUME, f"init/{run}.pt"))
 
