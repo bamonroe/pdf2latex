@@ -970,7 +970,9 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       year), or holding a question, whose mark the reader has no symbol for
       and reads as a letter, stays the recognizer's. With these, run23's
       exact maths lines on the held-out test go from 911 to 917 of 1,375
-      and plain ones from 5,175 to 5,183 of 5,837 (2027-01-02).
+      and plain ones from 5,175 to 5,183 of 5,837 (2027-01-02). An ordinary
+      word alone in `\mathrm` is the recognizer's too (`upright`), and a
+      number's digits are written together (`tight`: `3.772`).
     - Each formula becomes one word carrying its LaTeX (`source.Word.latex`),
       a run of its own (`Run.latex`), set as it is in `$...$`
       (`typeset.inline.given`), with the punctuation it ends with set after
@@ -1054,7 +1056,8 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       footnotes, where "170 The American …" had passed for footnote 170.
     - **Footnotes** (`typeset/footnotes.py`): an `abandon` paragraph is a
       footnote when it starts in the lower half of the page, is set smaller
-      than the page's commonest size, and starts with its mark. The mark is
+      than the page's commonest size (or has its mark raised in the page's
+      text), and starts with its mark. The mark is
       a raised number or note symbol, one typed before the first word, or a
       block of just the mark before it (the text layer often splits a raised
       mark off). An unmarked paragraph like it goes on with the footnote

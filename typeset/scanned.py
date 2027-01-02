@@ -81,7 +81,7 @@ def words(text, box, maths=None):
         if k == scanmaths.MARK:
             pieces.append((t, None, False, True))
         elif k:
-            pieces.append((scanmaths.plain(t, True) or t, t, True, False))
+            pieces.append((scanmaths.plain(t, True) or t, scanmaths.tight(t), True, False))
         else:
             after = pieces and (pieces[-1][1] and re.match("-[A-Za-z]", t) or pieces[-1][3] and t[0] in ",.;:")
             pieces += [(w, None, n > 0 or not after, False) for n, w in enumerate(t.split())]

@@ -34,6 +34,7 @@ WORD = 4                # letters in a row that make a word; fewer may be a prod
 SHORT = set("a and any are as at but by can for get has if in is it let not of on or set so that the then to we".split())
 
 NUMERALS = re.compile(r"(?=.*\d)[\d\[(][\d\[\](),. \-]*(?:(?<=\d) [a-z](?: [\[\](),.\-\d]+)*)?(?: [\d\[\](),. \-]+)*")
+UPRIGHT = re.compile(r"\\mathrm \{ ((?:[A-Za-z] )+(?:- )?)\}(?: \^ \{ (?:\\infty|\\prime|'') \})?")
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 CITED = re.compile(rf"\bpp?\.\s*\d+\s*[-–]|\b(?:{MONTHS})\s+(?:1[89]|20)\d\d\w?\s*,")       # a reference's pages, its issue
 
@@ -118,13 +119,32 @@ def unspelled(maths, text):
 
 def numerals(maths, text):
     """A formula of digits, brackets and commas alone ("[ 1 9 9 3 ]", "1 9 8 8 b , 3 7 ( 3 )", "7 - 1 0") as the
-    recognizer's text has it, when it has it: a year, a citation or a page range, not maths. Else None."""
+    recognizer's text has it, when it has it (but for a full stop at its end): a year, a citation or a page range,
+    not maths. Else None."""
+    if re.search(r"\d \.$", maths) and (said := numerals(maths[:-2], text)):
+        return said + "."
     if not NUMERALS.fullmatch(" ".join(t for t in maths.split() if t not in SPACING)):
         return None
     tokens = [t for t in maths.split() if t not in SPACING]
     m = re.search(r"(?<![\d.])" + r"\s*".join("[-–—]" if t == "-" else re.escape(c) for t in tokens for c in t)
                   + r"(?!\d)", text)
     return m.group(0) if m else None
+
+
+def upright(maths, text):
+    """A formula that is one ordinary word in \\mathrm, its closing quote perhaps read as a script ("\\mathrm
+    { E v i d e n c e } ^ { \\infty }"), as the recognizer's text has it with its marks (Evidence.”). Else None."""
+    m = UPRIGHT.fullmatch(maths)
+    word = m and m.group(1).replace(" ", "")
+    if not word or not ordinary(word.rstrip("-")):
+        return None
+    found = re.search(r"(?<![A-Za-z])" + re.escape(word) + r"(?![A-Za-z])[^\sA-Za-z]*", text)
+    return found.group(0) if found else None
+
+
+def tight(maths):
+    """A formula with its numbers' digits together: "z = 3 . 7 7 2" is "z = 3.772"."""
+    return re.sub(r"(?<![\\\w])\d(?: \d)*(?: \.(?: \d)+)?(?!\w)", lambda m: m.group(0).replace(" ", ""), maths)
 
 
 def based(got):
@@ -161,8 +181,8 @@ def joined(got):
 
 
 def trusted(latex, text):
-    """The reading's parts, its spelled-out words made text (unspelled), its plain numbers too
-    (numerals) and its bare scripts put right (based), when it holds maths and is like the recognizer's text, else
+    """The reading's parts, its spelled-out words made text (unspelled), its plain numbers and
+    upright words too (numerals, upright) and its bare scripts put right (based), when it holds maths and is like the recognizer's text, else
     None. A line of a list of references (CITED), or with a question (ASKED), whose mark the reader has no symbol for
     and reads as some letter, stays the recognizer's. A reading whose
     braces do not balance, or whose maths holds a tie (a SPACE token outside \\text: a \\text closed early, its
@@ -171,7 +191,7 @@ def trusted(latex, text):
     if not balanced(latex) or CITED.search(text) or ASKED.search(text) and "?" not in latex:
         return None
     got = [p for k, t in parts(latex) for p in (unspelled(t, text) if k else [(k, t)])]
-    got = [(False, said) if k and (said := numerals(t, text)) else (k, t) for k, t in got]
+    got = [(False, said) if k and (said := numerals(t, text) or upright(t, text)) else (k, t) for k, t in got]
     got = based(got)
     if not any(k for k, _ in got) or any(k and "~" in t.split() or not k and "\\" in t for k, t in got):
         return None

@@ -1,7 +1,7 @@
 r"""Footnotes for the reflowing mode (typeset.reflow): the layout detector labels a page's footnotes **abandon**,
 as it does its running heads and page numbers, so a footnote is told from them by its place, size and mark:
 - it starts in the page's lower part (below LOW of its height) and is set smaller than the page's text (the
-  median size of its letters);
+  median size of its letters), or its mark is raised in that text;
 - it starts with its mark: a superscript run, or a number or note symbol before its first word, or a block
   of just the mark (the text layer often gives a raised mark a block of its own) before it;
 - an unmarked paragraph like it is the one before it going on (a footnote the text layer cut into blocks), or,
@@ -33,6 +33,7 @@ MARK = re.compile(r"^\s*(\d{1,3}|[*†‡§¶]{1,3})(\.?)(?=\s*[^\s\d.,)%])")
 DOTTED = re.compile(r"\s*\d{1,3}\.")
 SPECK = re.compile(r"\s*['‘’`|lI!]\s+(?=[A-Z])")          # a raised 1 as the line recognizer may read it
 ALONE = re.compile(r"\s*(\d{1,3}|[*†‡§¶]{1,3})\s*")
+SIGN = re.compile(r"\s*[*†‡§¶]{1,3}\s*")
 MACROS = (r"\newcommand\fn[2]{{\renewcommand\thefootnote{#1}\footnote{#2}}}" "\n"
           r"\newcommand\fntext[2]{{\renewcommand\thefootnote{#1}\footnotetext{#2}}}" "\n")
 
@@ -49,7 +50,7 @@ def marked(p):
     if not p.runs:
         return None
     first = p.runs[0]
-    if first.sup and ALONE.fullmatch(first.text) and len(p.runs) > 1:
+    if (first.sup or SIGN.fullmatch(first.text)) and ALONE.fullmatch(first.text) and len(p.runs) > 1:
         return first.text.strip(), dataclasses.replace(p, runs=p.runs[1:])
     m = MARK.match(first.text)
     if not m:
@@ -127,14 +128,16 @@ def notes(page, dropped, kept, page_height, sure=()):
     out, mark = [], ""
     for it in dropped:
         p = it.para
-        if not any(it is s for s in sure) and (it.box[1] < LOW * page_height or p.size > SMALLER * size):
+        got = marked(p)
+        raised = got and any(anchored(t.body, got[0], "") is not None for t in kept)
+        if not any(it is s for s in sure) and (it.box[1] < LOW * page_height
+                                               or p.size > SMALLER * size and not raised):
             continue
         words = " ".join(r.text for r in p.runs)
         if alone := ALONE.fullmatch(words):          # a mark the text layer gave as a block of its own
             mark = alone.group(1)
             continue
-        got = marked(p)
-        if got:
+        if got and re.search("[A-Za-z]{2}", words):   # not a page number read as "89 I"
             out.append(Note(page, got[0], latex.text(got[1])))
         elif mark or len(words.split()) >= WORDS:
             out.append(Note(page, mark, it.body))

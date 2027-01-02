@@ -432,6 +432,7 @@ def test_scanned_numbers_and_references_are_not_maths():
     assert scanmaths.numerals("[ 1 9 9 3 ]", "Holt [1993] and") == "[1993]"
     assert scanmaths.numerals("1 9 8 8 b , 3 7 ( 3 )", "December 1988b, 37(3), pp.") == "1988b, 37(3)"
     assert scanmaths.numerals("7 - 1 0", "rounds 7-10 the") == "7-10"
+    assert scanmaths.numerals("3 4 7 - 6 9 .", "347-69") == "347-69."
     assert scanmaths.numerals("z = 3", "z = 3") is None and scanmaths.numerals("- 1", "-1") is None
     assert scanmaths.numerals("1 2", "the 1.2 and 123") is None
     assert scanmaths.trusted(r"\text { Experiments } \gamma", "Experiments?") is None
@@ -452,3 +453,31 @@ def test_parts_of_a_paragraph_join_over_a_hyphen_and_references_stay_apart():
     new = reflow.Item("para", reflow.para_box(new), "Indented", para=new)
     assert len(reflow.joined([new, entry(100, 0), entry(124, 0)])) == 2
     assert len(reflow.joined([new, entry(100, 9), entry(124, 9)])) == 3
+
+
+def test_an_upright_word_is_the_recognizers():
+    from typeset import scanmaths
+    assert scanmaths.upright(r"\mathrm { E v i d e n c e } ^ { \infty }", "Experimental Evidence.” Mimeo,") == "Evidence.”"
+    assert scanmaths.upright(r"\mathrm { P r o b - }", "Gardner, Roy. “Prob-") == "Prob-"
+    assert scanmaths.upright(r"\mathrm { V a r }", "the Var of") is None
+    assert scanmaths.upright(r"\mathrm { E v i d e n c e }", "nothing like it") is None
+
+
+def test_a_numbers_digits_are_set_together():
+    from typeset import scanmaths
+    assert scanmaths.tight("z = 3 . 7 7 2") == "z = 3.772"
+    assert scanmaths.tight(r"x _ { 1 2 } + 3 , 4") == r"x _ { 12 } + 3 , 4"
+
+
+def test_a_dropped_note_as_large_as_the_text_is_told_by_its_mark():
+    from typeset import footnotes
+    R = paragraphs.Run
+    body = _note_item([R("By James Andreoni"), R("*", sup=True)], 100, 10)
+    body.body = r"By James Andreoni\textsuperscript{*}"
+    note = _note_item([R("*Department of Economics.")], 600, 10)
+    assert [(n.mark, n.body) for n in footnotes.notes(1, [note], [body], 792)] == [("*", "Department of Economics.")]
+    assert footnotes.notes(1, [note], [_note_item([R("Body text")], 100, 10)], 792) == []
+    apart = _note_item([R("*"), R("Department of Economics.")], 600, 8)
+    number = _note_item([R("89 I")], 760, 8)
+    assert [(n.mark, n.body) for n in footnotes.notes(1, [apart, number], [body], 792)] == \
+        [("*", "Department of Economics.")]
