@@ -628,7 +628,24 @@ text and `$...$` maths together.
     - The rest are damage, mostly an ordinary word set as maths
       (`I n s t r u c t i o n s`).
     - On the owner's papers run23 is 3 maths lines up and 15 plain ones
-      down, so run22 stays until the rule refuses words set as maths.
+      down.
+  - **run23 reads the typesetter's lines from 2027-01-02.** The rule now makes
+    words spelled out as maths text again (`scanmaths.unspelled`, see
+    [Typesetting](#typesetting)), and the same readings were scored again as
+    the typesetter sets them (`compare --typeset`), also by their characters
+    alone, whichever of them are maths:
+
+    | lines set right         | run22 exact | run23 exact | run22 characters | run23 characters |
+    |-------------------------|-------------|-------------|------------------|------------------|
+    | maths, 1,375            | 863         | 889         | 1,013            | 1,029            |
+    | plain text, 5,837       | 5,198       | 5,175       | 5,378            | 5,376            |
+
+    - On plain text the two read the same characters. The 23 exact lines
+      between them are nearly all what is called maths: of the 25 lines only
+      run23 loses, about 14 set a lone variable as maths, rightly, where the
+      teacher left it as text; most others a bracket, a year or a number.
+    - The rule was written looking at these lines, so its own small gain (4 to
+      6 maths lines, 8 to 11 plain) is not a held-out result.
   - Its limits: a line is in it only if the teacher's reading lined up with
     ours, so lines both lost, and formulas broken over two lines, are not
     tested. The maths-free lines are the ones the recognizer and the teacher
@@ -917,8 +934,8 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       page with `/Rotate`, pdftotext gives the unrotated size, which put a
       spread's text in the wrong place.
   - **Inline maths** (`typeset/scanmaths.py`, from 2026-12-13): every line
-    is read again by the equation reader trained on scanned lines (run22,
-    `--mix inline1`), cut from the straightened page at the box the
+    is read again by the equation reader trained on scanned lines (run23,
+    `--mix inline1`; run22 until 2027-01-02), cut from the straightened page at the box the
     recognizer read and read at the size its height gives, all of a page's
     lines in one call (about half a second a line on the CPU).
     - The reading is text in `\text { ... }` with maths between. A line
@@ -926,6 +943,12 @@ scanned pages by our line recognizer (from 2026-11-29; see scanned pages below).
       least 0.5 alike the recognizer's; otherwise the recognizer's reading
       stays, since the reader has seen far fewer lines of prose and a
       reader lost on a line reads something else entirely.
+    - A word the reader spelled out as maths (`I n s t r u c t i o n s`) is
+      made text again, and the line's real maths kept (`unspelled`): three
+      or more single letters in a row outside braces that the recognizer
+      read as whole words, each of four letters or more (not all capitals)
+      or a common short one (`if`, `for`). Shorter ones stay, being as
+      likely products or names (`z y x`, `B d D`), as do those with a script.
     - Each formula becomes one word carrying its LaTeX (`source.Word.latex`),
       a run of its own (`Run.latex`), set as it is in `$...$`
       (`typeset.inline.given`), with the punctuation it ends with set after

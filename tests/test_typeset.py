@@ -348,6 +348,13 @@ def test_scanned_inline_maths():
     assert scanmaths.trusted(r"\text { states 0, 1,\ldots, S and } y", "states 0, 1, S and y") is None
     assert scanmaths.trusted(r"\text { Let } ^ { c } x", "Let c x") is None                 # a script on nothing
     assert scanmaths.line_points(60, scanned.BOX_SIZE) > 0
+    spelled = lambda latex, text: scanmaths.joined(scanmaths.trusted(latex, text) or [(False, text)])  # noqa: E731
+    assert spelled(r"\text { PART 4: } I n s t r u c t i o n s :", "PART 4: Instructions:") == r"\text { PART 4: Instructions: }"
+    assert spelled(r"W r i t e k = 2", "Write k 5 2") == r"\text { Write } k = 2"
+    assert spelled(r"\text { every } R - m o d u l e", "every R-module") == r"\text { every } R \text { -module }"
+    for name in ("z y x", "B d D", r"R _ { s p a c e }", "a n n _ { K }"):        # maths, or a name with a script
+        assert scanmaths.unspelled(name, "zyx BdD Rspace ann") == [(True, name)]
+    assert scanmaths.trusted(r"\text { Let it be } \qquad", "Let it be") is None           # only space: no maths
     ws = scanned.words("ignored", (0, 0, 100, 14.8), scanmaths.parts(r"\text { Let } x _ { k } \text { be. }"))
     assert [w.text for w in ws] == ["Let", "x _ { k }", "be."] and ws[1].latex == "x _ { k }" and not ws[0].latex
     p = paragraphs.paragraph([Line((0, 0, 100, 14.8), ws)], None)

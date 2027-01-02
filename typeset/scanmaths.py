@@ -1,11 +1,12 @@
 r"""Inline maths on scanned pages: each line the line finder cut (typeset.scanned) read again by the equation reader
-trained on scanned lines (run22 on, inline1's mix: linedata.inline), whose reading is one canonical LaTeX line,
+trained on scanned lines (run23, inline1's mix: linedata.inline), whose reading is one canonical LaTeX line,
 its text in \text { ... } and its maths between.
 
 The line recognizer reads plain text only, so a line of maths came out as nonsense ("k 5 15"); the reader reads
 the maths as LaTeX but has seen far fewer lines of prose. So a line takes the reader's reading only when it
 holds maths and its letters and digits are like enough to the recognizer's (LIKE; a reader lost on a line reads
-something else entirely), else it keeps the recognizer's. Its maths becomes words of their own carrying their
+something else entirely), else it keeps the recognizer's. An ordinary word the reader spelled out as maths
+("I n s t r u c t i o n s") is made text again (unspelled). Its maths becomes words of their own carrying their
 LaTeX (source.Word.latex), set as $...$ (typeset.latex.text); its text, words as the recognizer's are.
 
 A line is cut from the straightened page at the box the recognizer read, as the training crops were
@@ -20,10 +21,13 @@ from linedata.inline import plain
 from lineocr.pagelines import CROP_BOX, FONT_BOX, straighten
 from typeset.readings import balanced
 
-MODEL = os.environ.get("TYPESET_LINE_READER", "state/models/eqreader/run22/last.pt")  # --lines sets it
+MODEL = os.environ.get("TYPESET_LINE_READER", "state/models/eqreader/run23/last.pt")  # --lines sets it
 LIKE = 0.5              # least likeness of the reader's and the recognizer's readings' plain characters
 TEXT = re.compile(r"\\text \{ (.*?) \}")
 PUNCTUATION = {",", ".", ";", ":"}
+SPACING = {"\\,", "\\:", "\\;", "\\!", "\\quad", "\\qquad"}
+WORD = 4                # letters in a row that make a word; fewer may be a product or a name (z y x, B d D, s g n)
+SHORT = set("a and any are as at but by can for get has if in is it let not of on or set so that the then to we".split())
 
 
 def line_points(height, box_size):
@@ -47,7 +51,7 @@ def parts(latex):
 
 def add(out, maths):
     maths = maths.strip()
-    if not maths:
+    if set(maths.split()) <= SPACING:
         return
     if set(maths.split()) <= PUNCTUATION and out and not out[-1][0]:
         out[-1] = (False, out[-1][1] + maths.replace(" ", ""))
@@ -55,14 +59,72 @@ def add(out, maths):
     out.append((True, maths))
 
 
+def spelled(run, words):
+    """The recognizer's words that a run of single letters spells ("Writek" -> ["Write", "k"]), or None."""
+    for a in range(len(words)):
+        b, got = a, ""
+        while b < len(words) and len(got) < len(run):
+            got += words[b]
+            b += 1
+        if got == run:
+            return words[a:b]
+    return None
+
+
+def ordinary(word):
+    """Whether a run of letters the recognizer read as one word is a word and not maths."""
+    return len(word) >= WORD and not word.isupper() or word.lower() in SHORT and len(word) > 1
+
+
+def unspelled(maths, text):
+    """A formula as parts, the ordinary words in it that the recognizer read as words made text: runs of three or
+    more single letters outside any braces. A word with a script stays, being a name (a n n _ { K }); a hyphen
+    before a word goes with it (R - m o d u l e), as does the punctuation after it."""
+    tokens, words = maths.split(), re.findall(r"[A-Za-z]+", text)
+    out, start, k, depth = [], 0, 0, 0
+    while k < len(tokens):
+        depth += (tokens[k] == "{") - (tokens[k] == "}")
+        end = k
+        while not depth and end < len(tokens) and re.fullmatch("[A-Za-z]", tokens[end]):
+            end += 1
+        if end - k < 3:
+            k = max(end, k + 1)
+            continue
+        for word in spelled("".join(tokens[k:end]), words) or []:
+            after = k + len(word)
+            if ordinary(word) and tokens[after:after + 1] not in (["^"], ["_"], ["'"]):
+                hyphen = k - 1 > start and tokens[k - 1] == "-" and "-" + word in text
+                add(out, " ".join(tokens[start:k - hyphen]))
+                tail = after
+                while tail < len(tokens) and (tokens[tail] in PUNCTUATION or tokens[tail] == "-" and word + "-" in text):
+                    tail += 1
+                out.append((False, "-" * hyphen + word + "".join(tokens[after:tail])))
+                start = tail
+            k = after
+        k = end
+    add(out, " ".join(tokens[start:]))
+    return out
+
+
+def joined(got):
+    """Parts as one reading again, texts side by side run together."""
+    out = []
+    for k, t in got:
+        if out and not k and not out[-1][0]:
+            out[-1] = (k, out[-1][1] + " " + t)
+        else:
+            out.append((k, t))
+    return " ".join(t if k else rf"\text {{ {t} }}" for k, t in out)
+
+
 def trusted(latex, text):
-    """The reading's parts when it holds maths and is like the recognizer's text, else None. A reading whose
+    """The reading's parts, its spelled-out words made text (unspelled), when it holds maths and is like the recognizer's text, else None. A reading whose
     braces do not balance, or whose maths holds a tie (a SPACE token outside \\text: a \\text closed early, its
     words spelled out as maths, ") ~ p r o p o s e d ~ b y }"), or whose text holds a command ("0, 1,\\ldots, S"
     in \\text), or a formula the grammar does not take (parses) would not compile or would read wrong."""
     if not balanced(latex):
         return None
-    got = parts(latex)
+    got = [p for k, t in parts(latex) for p in (unspelled(t, text) if k else [(k, t)])]
     if not any(k for k, _ in got) or any(k and "~" in t.split() or not k and "\\" in t for k, t in got):
         return None
     if any(k and not parses(t) for k, t in got):

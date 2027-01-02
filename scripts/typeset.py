@@ -26,7 +26,7 @@ where it has run and the LaTeX compiles, before the reader's (typeset/teacher.py
 reader (MODEL, default state/models/eqreader/run21/last.pt) and sets every reading that compiles; readings
 whose ink overlaps the original's little are flagged to review (scripts/review.py equations).
 
---lines reads scanned lines' inline maths with MODEL (default state/models/eqreader/run22/last.pt;
+--lines reads scanned lines' inline maths with MODEL (default state/models/eqreader/run23/last.pt;
 typeset/scanmaths.py), for --scanned.
 
 DIR defaults to scratch/typeset. Needs the corpus database for sample.

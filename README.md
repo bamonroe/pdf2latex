@@ -288,6 +288,7 @@ systemd-run --user --unit=held-test --working-directory=$PWD --setenv=JOBS=4 --s
   scripts/held-test.sh inline-held-v1 gpt-6.1-terra-high gpt-6.2-sol-high run22/10000 run23/10000   # once, on the host
 python3 scripts/queue-lines.py run23/10000 run24/10000    # later readers: read the lines on the GPU queue
 scripts/dev.sh run python3 scripts/inline-lines.py compare run23 run24
+scripts/dev.sh run python3 scripts/inline-lines.py compare run23 run24 --typeset   # as the typesetter sets them
 ```
 
 `held-test.sh` has Codex judge the maths lines, a stronger Codex model correct
@@ -375,7 +376,7 @@ random scanned pages rather than born-digital ones (`--jobs 4` is plenty: each
 page runs its own recognizer). Scans get no drawings layer, since that would be
 the whole scan, but their figures are still cut out. Every word is set in
 roman, since the recognizer reads no bold or italic. Each line is also read by
-the equation reader trained on scanned lines (`state/models/eqreader/run22/last.pt`),
+the equation reader trained on scanned lines (`state/models/eqreader/run23/last.pt`),
 whose reading replaces the recognizer's where it finds maths in the line, so
 inline maths comes out as `$...$`; that adds about half a second a line. `--lines MODEL`
 reads the lines with another checkpoint instead, to compare runs. Add `--equations` to read
