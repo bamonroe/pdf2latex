@@ -38,20 +38,26 @@ def prepare(img, height=HEIGHT):
     return 1.0 - np.asarray(img, dtype=np.float32) / 255.0
 
 
-def lines(root, split, charset, epoch=0, part=(0, 1), damage=None):
+def lines(root, split, charset, epoch=0, part=(0, 1), damage=None, shuffle=False):
     """(key, image array, label ids, text) for the split's usable plain lines, in shard order. part=(i, n)
-    takes every nth shard from the ith; damage fixes the profile (None: chosen per crop)."""
-    for path in shards(root, split)[part[0]::part[1]]:
+    takes every nth shard from the ith; damage fixes the profile (None: chosen per crop). shuffle (training) takes
+    the shards in the epoch's own order, so a run resumed in short pieces does not keep to the first ones, and
+    reads a line as many times as its "repeat" says (linedata.labels), each damaged anew."""
+    paths = shards(root, split)
+    if shuffle:
+        random.Random(epoch).shuffle(paths)
+    for path in paths[part[0]::part[1]]:
         for key, png, meta in samples(path):
             text = normalize(meta["text"])
             if not plain(meta) or not text or not charset.covers(text):
                 continue
-            s = seed(key, epoch)
-            img = Image.open(io.BytesIO(png))
-            img = degrade_line(img, damage or profile(random.Random(s)), s)
-            x = prepare(img)
-            if x.shape[1] <= MAX_WIDTH and x.shape[1] // STRIDE > len(text):   # CTC needs a frame a character
-                yield key, x, charset.encode(text), text
+            for again in range(meta.get("repeat", 1) if shuffle else 1):
+                s = seed(f"{key}+{again}" if again else key, epoch)
+                img = Image.open(io.BytesIO(png))
+                img = degrade_line(img, damage or profile(random.Random(s)), s)
+                x = prepare(img)
+                if x.shape[1] <= MAX_WIDTH and x.shape[1] // STRIDE > len(text):   # CTC needs a frame a character
+                    yield key, x, charset.encode(text), text
 
 
 def batches(items, budget, pool=4000, rng=None):

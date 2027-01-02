@@ -4,10 +4,13 @@
 usage: scripts/dev.sh run python3 scripts/line-data.py COMMAND ...
   build [--out DIR] [--jobs N] [--limit DOCUMENTS] [--documents ID,...]
                     crops and labels for every document not yet built (resumable by document)
+  clean [--from DIR] [--to DIR]
+                    a copy of the data with the labels its PDFs give wrong put right or left out
+                    (linedata/labels.py; unchanged documents are hard links)
   summary [--out DIR]
                     lines kept and dropped, by reason and split, from DIR/index.jsonl
 
-DIR defaults to state/lines/v1. Needs the corpus database's classify and works stages.
+DIR defaults to state/lines/v1, clean's --to to state/lines/v1-clean. Needs the corpus database's classify and works stages.
 """
 import argparse
 import json
@@ -17,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from corpus import db  # noqa: E402
+from linedata import labels  # noqa: E402
 from linedata.build import build  # noqa: E402
 
 OUT = "state/lines/v1"
@@ -48,7 +52,15 @@ def main():
     b.add_argument("--limit", type=int, help="at most this many documents")
     b.add_argument("--documents", type=lambda v: {int(i) for i in v.split(",")}, help="only these document ids")
     sub.add_parser("summary").add_argument("--out", default=OUT)
+    c = sub.add_parser("clean")
+    c.add_argument("--from", dest="root", default=OUT)
+    c.add_argument("--to", default=OUT + "-clean")
+    c.add_argument("--jobs", type=int, default=8)
     args = ap.parse_args()
+    if args.command == "clean":
+        for name, counts in labels.clean(args.root, args.to, args.jobs).items():
+            print(name, " ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+        return None
     if args.command == "summary":
         return summary(args.out)
 

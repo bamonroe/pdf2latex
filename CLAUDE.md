@@ -72,6 +72,7 @@ and crops of those papers set as pages and cut where the layout detector boxes t
 `scripts/judge-readings.py` (on the host) scores big vision models (Codex, Claude, OpenCode Zen) as judges of equation readings against the owner's review-desk verdicts;
 `scripts/judge-taught.sh` runs a judge over the teacher's readings unattended (waiting out Codex's usage limit) and keeps what it passes as a training set; `scripts/refresh-taught.sh` pushes that set to the queue hourly while the judge is still going.
 `scripts/queue-train.py` trains the equation reader on the GPU queue in resumable 1,000-step chunk jobs; GPU work, and heavy CPU work such as reading thousands of lines with a model, goes through the queue, never straight on the host.
+`scripts/queue-lineocr.py` trains the line recognizer there the same way, on the line data `line-data.py clean` has mended.
 `scripts/queue-sets.py` builds synthetic equation sets as CPU jobs on the queue, in the slim renderer image (`docker/render/Containerfile`).
 `scripts/queue-reflow.py` reflows a whole scanned corpus paper into one LaTeX document as a CPU job on the queue.
 `scripts/queue-corpus.py` runs the corpus's GPU layout steps (DocLayout-YOLO, the PaddleOCR-VL teacher) as queue jobs on database copies and imports their results.

@@ -51,6 +51,14 @@ def test_lines_read_from_a_shard_skip_maths_and_uncovered_text(tmp_path):
     got = list(data.lines(tmp_path, "val", cs, damage="heavy"))
     assert [(k, t) for k, _, _, t in got] == [("1-0001-000", "ab ab")]
     again = list(data.lines(tmp_path, "val", cs, damage="heavy"))
+    (tmp_path / "val").rename(tmp_path / "train")
+    meta = {"text": "ab ab", "math": False, "unmapped": False, "repeat": 3}
+    with tarfile.open(tmp_path / "train" / "1.tar", "w") as tar:
+        for name, blob in [("1-0001-000.png", buf.getvalue()), ("1-0001-000.json", json.dumps(meta).encode())]:
+            info = tarfile.TarInfo(name)
+            info.size = len(blob)
+            tar.addfile(info, io.BytesIO(blob))
+    assert len(list(data.lines(tmp_path, "train", cs, shuffle=True))) == 3 and len(list(data.lines(tmp_path, "train", cs))) == 1
     assert got[0][1].shape[0] == data.HEIGHT and np.array_equal(got[0][1], again[0][1])
 
 
@@ -59,6 +67,17 @@ def test_error_rates():
     r.add("the cat", "the cut")
     r.add("ok", "ok")
     assert r.summary() == {"lines": 2, "cer": round(1 / 9, 4), "wer": round(1 / 3, 4), "exact": 0.5}
+
+
+def test_weights_are_adopted_by_character():
+    torch = pytest.importorskip("torch")
+    from lineocr import train
+    from lineocr.model import LineOCR
+    old, new = (LineOCR(n, dim=32, layers=1, heads=2) for n in (4, 3))
+    fresh = new.out.bias[2].item()
+    train.adopt(new, charset.Charset("cz"), {"chars": list("abc"), "model": old.state_dict()})
+    assert torch.equal(new.out.weight[1], old.out.weight[3]) and torch.equal(new.out.weight[0], old.out.weight[0])
+    assert new.out.bias[2].item() == fresh and torch.equal(new.project.weight, old.project.weight)
 
 
 def test_model_gives_a_frame_per_four_columns():

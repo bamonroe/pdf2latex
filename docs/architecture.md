@@ -460,6 +460,21 @@ The full build (2026-11-19, 971 documents, 70 minutes with 20 processes, 12 GB):
 check alone (one page of document 705). Nearly all the 67,000 lines dropped for
 height are plot markers and axis labels under 3 pt, in a few figure-heavy papers.
 
+**Cleaned labels** (`linedata/labels.py`, `line-data.py clean`, 2027-01-02): the
+page check passes a page whose text layer is right but for a few characters, and
+run1 learned those slips and made them on scans. `state/lines/v1-clean` is v1 with
+them mended; unchanged documents are hard links. Over all splits:
+
+- Small capitals cut after their large first letter ("T HE R ECURSIVE", in about
+  100 papers) and words cut at a ligature ("fi rst") are joined where the data's own
+  word counts show one word: 1,929 lines. Lines with small capitals so mended are
+  read four times an epoch (`repeat`), each with its own damage.
+- 241 lines are refused: words cut elsewhere ("treatm ents"), and cut small
+  capitals of unknown names with nothing in the line to confirm the cut.
+- Five papers (documents 240, 245, 246, 263 and 280; 5,217 lines) whose font gives
+  brackets as "Ž" and "." are left out whole, since a line with only the closing
+  bracket cannot be told from a sound one.
+
 ## Line recognizer
 
 `lineocr/` is the lean line recognizer of our own (`scripts/line-ocr.py`): a
@@ -490,7 +505,9 @@ memory, usable on the CPU).
   services. AdamW at 1e-3, with a 2,000-step warm-up and a cosine decay, in
   bfloat16. Every 5,000 steps it scores 1,500 fixed validation lines at each
   profile and saves `last.pt`, plus `best.pt` when it scores best. A stopped
-  run resumes from `last.pt`.
+  run resumes from `last.pt`, with the shards in a new order. A new run may start
+  from another's weights (`--init`); characters the two sets share keep their rows
+  of the last layer. On the queue it trains in chunk jobs (`scripts/queue-lineocr.py`).
 - **Scoring** (`lineocr/score.py`): character and word error rates and exact
   lines, per profile, on a fixed sample of a split. Tesseract reads the same
   damaged 300 dpi crops as single lines for comparison.
